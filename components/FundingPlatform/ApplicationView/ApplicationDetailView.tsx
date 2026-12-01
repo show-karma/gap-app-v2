@@ -22,6 +22,7 @@ import { IntegrationsTab } from "@/components/FundingPlatform/ApplicationView/In
 import MoreActionsDropdown from "@/components/FundingPlatform/ApplicationView/MoreActionsDropdown";
 import { StatusChangeInline } from "@/components/FundingPlatform/ApplicationView/StatusChangeInline";
 import { TabPanel } from "@/components/FundingPlatform/ApplicationView/TabPanel";
+import { APPLICATION_TAB_DESCRIPTIONS } from "@/components/FundingPlatform/ApplicationView/tabDescriptions";
 import { Button } from "@/components/Utilities/Button";
 import { Link } from "@/src/components/navigation/Link";
 import { AdminOnly } from "@/src/core/rbac";
@@ -80,6 +81,7 @@ export default function ApplicationDetailView({
     isAdmin,
     isReviewer,
     canViewNotes,
+    canViewReviewerDiscussion,
     showIntegrationsTab,
     hasExternalPrompt,
     hasInternalPrompt,
@@ -166,7 +168,7 @@ export default function ApplicationDetailView({
       label: "Application",
       icon: TabIcons.Application,
       content: (
-        <TabPanel>
+        <TabPanel description={APPLICATION_TAB_DESCRIPTIONS.application}>
           <ApplicationTab
             application={application}
             program={program}
@@ -226,7 +228,7 @@ export default function ApplicationDetailView({
             label: "Simocracy",
             icon: TabIcons.Integrations,
             content: (
-              <TabPanel>
+              <TabPanel description={APPLICATION_TAB_DESCRIPTIONS.simocracy}>
                 <IntegrationsTab
                   referenceNumber={application.referenceNumber}
                   feedbackAdmin={isAdmin}
@@ -242,7 +244,7 @@ export default function ApplicationDetailView({
       label: "Comments",
       icon: TabIcons.Discussion,
       content: (
-        <TabPanel>
+        <TabPanel description={APPLICATION_TAB_DESCRIPTIONS.comments}>
           <DiscussionTab
             applicationId={application.referenceNumber}
             comments={comments}
@@ -266,18 +268,18 @@ export default function ApplicationDetailView({
         </TabPanel>
       ),
     },
-    ...(canViewNotes
+    ...(canViewReviewerDiscussion
       ? [
           {
             id: "reviewer-discussion",
             label: "Reviewer Discussion",
             icon: TabIcons.ReviewerDiscussion,
             content: (
-              <TabPanel>
+              <TabPanel description={APPLICATION_TAB_DESCRIPTIONS.reviewerDiscussion}>
                 <ReviewerDiscussionTab
                   referenceNumber={application.referenceNumber}
                   programId={programId}
-                  canView={canViewNotes}
+                  canView={canViewReviewerDiscussion}
                   isAdmin={isAdmin}
                   currentUserAddress={currentUserAddress}
                 />
@@ -286,9 +288,8 @@ export default function ApplicationDetailView({
           } satisfies TabConfig,
         ]
       : []),
-    // Private notes tab — reviewer/admin-only. Conditional spread fails closed:
-    // no "Notes" entry exists in the tab bar for a non-reviewer or while
-    // permissions resolve (DEV-515 no-glimpse). The BE endpoint is the real guard.
+    // Admin-only. Conditional spread fails closed: no "Notes" entry exists while
+    // permissions resolve. The BE endpoint is the real guard.
     ...(canViewNotes
       ? [
           {
@@ -296,7 +297,7 @@ export default function ApplicationDetailView({
             label: "Notes",
             icon: TabIcons.Notes,
             content: (
-              <TabPanel>
+              <TabPanel description={APPLICATION_TAB_DESCRIPTIONS.notes}>
                 <PrivateNotesTab
                   referenceNumber={application.referenceNumber}
                   canViewNotes={canViewNotes}

@@ -94,6 +94,7 @@ export const AIAnalysisTab: FC<AIAnalysisTabProps> = ({
             isLoading={false}
             isEnabled={true}
             programName={program?.name}
+            hideTitle
           />
         ) : (
           <EmptyEvaluationState
@@ -107,6 +108,7 @@ export const AIAnalysisTab: FC<AIAnalysisTabProps> = ({
           <InternalAIEvaluationDisplay
             evaluation={application.internalAIEvaluation?.evaluation || null}
             programName={program?.name}
+            hideTitle
           />
         ) : (
           <EmptyEvaluationState

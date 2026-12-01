@@ -5,6 +5,8 @@ import pluralize from "pluralize";
 import { useCallback, useMemo } from "react";
 import { ApplicationDataView } from "@/components/FundingPlatform/ApplicationView/ApplicationTab/ApplicationDataView";
 import { IntegrationsTab } from "@/components/FundingPlatform/ApplicationView/IntegrationsTab";
+import { TabDescription } from "@/components/FundingPlatform/ApplicationView/TabPanel";
+import { APPLICATION_TAB_DESCRIPTIONS } from "@/components/FundingPlatform/ApplicationView/tabDescriptions";
 import { useApplicationIntegrations } from "@/hooks/useApplicationIntegrations";
 import { useAuth } from "@/hooks/useAuth";
 import { isIntegrationEnabled } from "@/services/fundingApplicationIntegrations.service";
@@ -16,6 +18,7 @@ import { Role } from "@/src/core/rbac/types/role";
 import { CommentTimeline } from "@/src/features/application-comments/components/CommentTimeline";
 import { PublicComments } from "@/src/features/application-comments/components/PublicComments";
 import { PrivateNotesTab } from "@/src/features/application-notes/components/PrivateNotesTab";
+import { useCanAccessApplicationNotes } from "@/src/features/application-notes/hooks/use-application-note";
 import { MilestonesTab } from "@/src/features/applications/components/MilestonesTab";
 import { useApplication } from "@/src/features/applications/hooks/use-application";
 import { useApplicationAccess } from "@/src/features/applications/hooks/use-application-access";
@@ -50,6 +53,23 @@ const editableStatuses: ApplicationStatus[] = [
   "resubmitted",
 ];
 
+function InternalTabSection({
+  description,
+  children,
+}: {
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-border bg-card px-5 py-4 shadow-sm">
+      <div className="mb-6 border-b border-border pb-4">
+        <TabDescription className="mb-0">{description}</TabDescription>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function ApplicationPageClient({
   communityId,
   application,
@@ -64,12 +84,13 @@ export function ApplicationPageClient({
     isLoading: isPermissionsLoading,
   } = usePermissionContext();
   const isAdminOrReviewer = hasRoleOrHigher(Role.MILESTONE_REVIEWER) || isReviewer;
-  // Private notes are reviewer/admin-only. Gate FAILS CLOSED: false while
-  // permissions resolve, so on this public/anonymous page the Notes tab never
-  // renders (nor even a frame) for applicants/guests. The backend endpoint is
-  // the real wall — it 403s anyone who isn't a program/milestone reviewer,
-  // community admin, or staff, and the notes query only fires when this is true.
-  const canViewNotes = !isPermissionsLoading && isAdminOrReviewer;
+  // Both gates FAIL CLOSED while permissions resolve, so the internal tabs never
+  // render for applicants/guests. The backend endpoints are the real wall.
+  const canViewReviewerDiscussion = !isPermissionsLoading && isAdminOrReviewer;
+  const canViewNotes = useCanAccessApplicationNotes({
+    referenceNumber: application.referenceNumber,
+    enabled: canViewReviewerDiscussion,
+  });
 
   const [selectedTab, setActiveTab] = useUrlTabState();
 
@@ -194,7 +215,7 @@ export function ApplicationPageClient({
     if (hasCommentsSurface) {
       list.push({ key: "comments", label: "Comments", Icon: TAB_ICONS.comments });
     }
-    if (canViewNotes) {
+    if (canViewReviewerDiscussion) {
       list.push({
         key: "reviewer-discussion",
         label: "Reviewer Discussion",
@@ -204,7 +225,6 @@ export function ApplicationPageClient({
     if (showSimocracy) {
       list.push({ key: "simocracy", label: "Simocracy", Icon: TAB_ICONS.simocracy });
     }
-    // Reviewer/admin-only — never added for applicants/guests (fail-closed).
     if (canViewNotes) {
       list.push({ key: "notes", label: "Notes", Icon: TAB_ICONS.notes });
     }
@@ -214,6 +234,7 @@ export function ApplicationPageClient({
     milestoneCount,
     showPostApproval,
     hasCommentsSurface,
+    canViewReviewerDiscussion,
     canViewNotes,
     showSimocracy,
   ]);
@@ -314,22 +335,26 @@ export function ApplicationPageClient({
             />
           )}
           {hasTabs && activeTab === "comments" && commentsSection}
-          {hasTabs && activeTab === "reviewer-discussion" && canViewNotes && (
-            <ReviewerDiscussionTab
-              referenceNumber={application.referenceNumber}
-              programId={application.programId}
-              canView={canViewNotes}
-              isAdmin={isAdmin}
-            />
+          {hasTabs && activeTab === "reviewer-discussion" && canViewReviewerDiscussion && (
+            <InternalTabSection description={APPLICATION_TAB_DESCRIPTIONS.reviewerDiscussion}>
+              <ReviewerDiscussionTab
+                referenceNumber={application.referenceNumber}
+                programId={application.programId}
+                canView={canViewReviewerDiscussion}
+                isAdmin={isAdmin}
+              />
+            </InternalTabSection>
           )}
           {hasTabs && activeTab === "simocracy" && showSimocracy && (
             <IntegrationsTab referenceNumber={application.referenceNumber} />
           )}
           {hasTabs && activeTab === "notes" && canViewNotes && (
-            <PrivateNotesTab
-              referenceNumber={application.referenceNumber}
-              canViewNotes={canViewNotes}
-            />
+            <InternalTabSection description={APPLICATION_TAB_DESCRIPTIONS.notes}>
+              <PrivateNotesTab
+                referenceNumber={application.referenceNumber}
+                canViewNotes={canViewNotes}
+              />
+            </InternalTabSection>
           )}
         </div>
 

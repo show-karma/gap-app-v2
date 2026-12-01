@@ -9,7 +9,9 @@ const TAB_KEYS = new Set<ApplicationTabKey>([
   "milestones",
   "post-approval",
   "comments",
+  "reviewer-discussion",
   "simocracy",
+  "notes",
 ]);
 
 /**

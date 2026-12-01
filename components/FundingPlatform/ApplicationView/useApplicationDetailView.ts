@@ -29,6 +29,7 @@ import {
   useIsFundingPlatformReviewer,
 } from "@/src/core/rbac";
 import { usePermissionContext } from "@/src/core/rbac/context/permission-context";
+import { useCanAccessApplicationNotes } from "@/src/features/application-notes/hooks/use-application-note";
 import { useMilestonesAdminRefetch } from "@/src/features/applications/hooks/use-milestones-admin-refetch";
 import { useProgramPrompts } from "@/src/features/prompt-management";
 import { useApplicationVersionsStore } from "@/store/applicationVersions";
@@ -54,6 +55,22 @@ const KNOWN_TAB_IDS = [
   "notes",
 ] as const;
 type KnownTabId = (typeof KNOWN_TAB_IDS)[number];
+
+function syncTabParam(tabId: KnownTabId) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  if (tabId === "application") {
+    params.delete("tab");
+  } else {
+    params.set("tab", tabId);
+  }
+  const query = params.toString();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    query ? `${window.location.pathname}?${query}` : window.location.pathname
+  );
+}
 
 export function isKnownTabId(value: string | null): value is KnownTabId {
   return value !== null && (KNOWN_TAB_IDS as readonly string[]).includes(value);
@@ -86,10 +103,9 @@ export function useApplicationDetailView({
 
   const isAdmin = useIsFundingPlatformAdmin();
   const isReviewer = useIsFundingPlatformReviewer();
-  // Private notes are reviewer/admin-only. Both hooks are `!isLoading && …`, so
-  // this is FALSE while permissions resolve — the Notes tab fails closed and
-  // never flashes for an applicant (DEV-515 no-glimpse requirement).
-  const canViewNotes = isAdmin || isReviewer;
+  // Both hooks are `!isLoading && …`, so these are FALSE while permissions
+  // resolve — the internal tabs fail closed and never flash for an applicant.
+  const canViewReviewerDiscussion = isAdmin || isReviewer;
   const { isLoading: isLoadingPermissions, can } = usePermissionContext();
 
   const searchParams = useSearchParams();
@@ -106,9 +122,15 @@ export function useApplicationDetailView({
   // when admin is looking at AI Analysis or Comments). Seeded from `?tab=` so
   // deep-links land on the right active id without waiting for an onChange
   // event, validated against KNOWN_TAB_IDS.
-  const [activeTabId, setActiveTabId] = useState<KnownTabId>(() =>
+  const [activeTabId, setActiveTabIdState] = useState<KnownTabId>(() =>
     isKnownTabId(tabParam) ? tabParam : "application"
   );
+  // Mirrors the tab into `?tab=` with history.replaceState, not router.replace:
+  // a router navigation would race in-flight link clicks.
+  const setActiveTabId = useCallback((tabId: KnownTabId) => {
+    setActiveTabIdState(tabId);
+    syncTabParam(tabId);
+  }, []);
 
   // Tab the user was on when they opened a version diff, and the anchor waiting
   // to be scrolled into view once its owning tab mounts.
@@ -133,6 +155,10 @@ export function useApplicationDetailView({
     isLoading: isLoadingApplication,
     refetch: refetchApplication,
   } = useApplication(applicationId);
+  const canViewNotes = useCanAccessApplicationNotes({
+    referenceNumber: application?.referenceNumber ?? "",
+    enabled: canViewReviewerDiscussion,
+  });
 
   // Keep the milestones tab fresh on long-lived admin sessions. Active only
   // when viewing the Milestones tab AND the application is approved (the only
@@ -410,6 +436,7 @@ export function useApplicationDetailView({
     isAdmin,
     isReviewer,
     canViewNotes,
+    canViewReviewerDiscussion,
     showIntegrationsTab,
     hasExternalPrompt,
     hasInternalPrompt,

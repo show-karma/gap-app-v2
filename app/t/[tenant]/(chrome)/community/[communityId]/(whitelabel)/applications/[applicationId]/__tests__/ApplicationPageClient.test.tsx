@@ -6,6 +6,12 @@ import { ApplicationPageClient } from "../ApplicationPageClient";
 
 const mockAccess = vi.fn();
 
+vi.mock("@/src/features/application-notes/hooks/use-application-note", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/src/features/application-notes/hooks/use-application-note")
+  >()),
+  useCanAccessApplicationNotes: () => false,
+}));
 vi.mock("@/src/features/applications/hooks/use-application-access", () => ({
   useApplicationAccess: () => mockAccess(),
 }));
