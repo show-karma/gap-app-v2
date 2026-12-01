@@ -204,6 +204,7 @@ export function CommentTimeline({
             placeholder="Add a comment..."
             disabled={isSubmitting}
             isLoading={isSubmitting}
+            fullEditor
           />
         )}
       </div>

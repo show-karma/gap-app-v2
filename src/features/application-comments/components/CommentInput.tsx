@@ -5,6 +5,7 @@ import { useCallback, useMemo, useRef } from "react";
 import InviteGranteeModal from "@/components/FundingPlatform/ApplicationView/InviteGranteeModal";
 import InviteReviewerModal from "@/components/FundingPlatform/ApplicationView/InviteReviewerModal";
 import MentionAutocomplete from "@/components/FundingPlatform/ApplicationView/MentionAutocomplete";
+import { MarkdownEditor } from "@/components/Utilities/MarkdownEditor";
 import { Button } from "@/components/ui/button";
 import { useAllReviewers } from "@/hooks/useAllReviewers";
 import { useGranteeContacts } from "@/hooks/useGranteeContacts";
@@ -28,6 +29,7 @@ export function CommentInput({
   programId,
   isAdmin = false,
   referenceNumber,
+  fullEditor = false,
 }: CommentInputProps) {
   const enableMentions = !!programId;
   const editorContainerRef = useRef<HTMLDivElement>(null);
@@ -133,25 +135,60 @@ export function CommentInput({
     await onSubmit();
   }, [value, disabled, isLoading, onSubmit]);
 
+  // Capture phase so the editor never applies its own Mod-Enter newline, which
+  // desyncs its document from the cleared value after submit.
+  const handleEditorKeyDownCapture = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (
+        fullEditor &&
+        e.key === "Enter" &&
+        (e.ctrlKey || e.metaKey) &&
+        !mentionEditor.isAutocompleteOpen
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        void handleSubmit();
+        return;
+      }
+      if (enableMentions) handleKeyDownCapture(e);
+    },
+    [
+      fullEditor,
+      mentionEditor.isAutocompleteOpen,
+      handleSubmit,
+      enableMentions,
+      handleKeyDownCapture,
+    ]
+  );
+
   const effectivePlaceholder = enableMentions
     ? `${placeholder} Use @ to mention reviewers.`
     : placeholder;
 
   return (
-    <div className="flex gap-2">
+    <div className={fullEditor ? "flex flex-col gap-3" : "flex gap-2"}>
       <div
         ref={editorContainerRef}
         className="relative flex-1"
-        onKeyDownCapture={enableMentions ? handleKeyDownCapture : undefined}
+        onKeyDownCapture={fullEditor || enableMentions ? handleEditorKeyDownCapture : undefined}
       >
-        <CommentMarkdownInput
-          value={value}
-          onChange={handleContentChange}
-          onSubmit={handleSubmit}
-          placeholder={effectivePlaceholder}
-          disabled={disabled || isLoading}
-          minHeight={100}
-        />
+        {fullEditor ? (
+          <MarkdownEditor
+            value={value}
+            onChange={handleContentChange}
+            placeholder={effectivePlaceholder}
+            isDisabled={disabled || isLoading}
+          />
+        ) : (
+          <CommentMarkdownInput
+            value={value}
+            onChange={handleContentChange}
+            onSubmit={handleSubmit}
+            placeholder={effectivePlaceholder}
+            disabled={disabled || isLoading}
+            minHeight={100}
+          />
+        )}
         {enableMentions && programId && (
           <MentionAutocomplete
             programId={programId}
@@ -170,8 +207,9 @@ export function CommentInput({
           />
         )}
       </div>
-      <div className="flex flex-col justify-end gap-2">
+      <div className={fullEditor ? "flex justify-end" : "flex flex-col justify-end gap-2"}>
         <Button
+          size={fullEditor ? "sm" : undefined}
           onClick={handleSubmit}
           disabled={!value.trim() || disabled}
           isLoading={isLoading}

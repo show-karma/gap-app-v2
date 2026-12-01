@@ -97,9 +97,8 @@ export const DiscussionTab: FC<DiscussionTabProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-      {/* Comment Input at Top */}
-      <div className="mb-6 bg-zinc-50 dark:bg-zinc-700/50 rounded-lg p-4">
+    <div>
+      <div className="mb-8">
         <CommentInput
           value={commentContent}
           onChange={handleCommentChange}
@@ -111,6 +110,7 @@ export const DiscussionTab: FC<DiscussionTabProps> = ({
           programId={programId}
           isAdmin={isAdmin}
           referenceNumber={referenceNumber}
+          fullEditor
         />
       </div>
 

@@ -50,11 +50,13 @@ interface CommentsTimelineProps {
   enableMentions?: boolean;
   /** Application reference number used to fetch grantee contacts for @-mention */
   referenceNumber?: string;
-  title?: string;
+  /** Pass `null` to hide the heading when the surrounding tab already names it. */
+  title?: string | null;
   placeholder?: string;
   emptyTitle?: string;
   emptyDescription?: string;
   draftKey?: string;
+  fullEditor?: boolean;
 }
 
 // An edit by anyone other than the application owner is attributed to staff;
@@ -188,6 +190,7 @@ const CommentsTimeline: FC<CommentsTimelineProps> = ({
   emptyTitle = "No activity yet",
   emptyDescription = "Comments and status changes will appear here.",
   draftKey,
+  fullEditor = false,
 }: CommentsTimelineProps) => {
   const [isAddingComment, setIsAddingComment] = useState(false);
   const draft = useCommentDraft(draftKey ?? applicationId);
@@ -244,22 +247,23 @@ const CommentsTimeline: FC<CommentsTimelineProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <ChatBubbleLeftRightIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">{title}</h3>
+      {title && (
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <ChatBubbleLeftRightIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">{title}</h3>
+          </div>
+          {timelineItems.length > 0 && (
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              {timelineItems.length} {pluralize("item", timelineItems.length)}
+            </span>
+          )}
         </div>
-        {timelineItems.length > 0 && (
-          <span className="text-sm text-gray-500 dark:text-gray-400">
-            {timelineItems.length} {pluralize("item", timelineItems.length)}
-          </span>
-        )}
-      </div>
+      )}
 
       {/* Comment Input - Show for all users who have onCommentAdd handler */}
       {onCommentAdd && (
-        <div className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4">
+        <div className={cn(!fullEditor && "bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4")}>
           <CommentInput
             value={commentContent}
             onChange={handleCommentChange}
@@ -272,6 +276,7 @@ const CommentsTimeline: FC<CommentsTimelineProps> = ({
             programId={programId}
             isAdmin={isAdmin}
             referenceNumber={referenceNumber}
+            fullEditor={fullEditor}
           />
         </div>
       )}
