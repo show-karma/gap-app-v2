@@ -74,6 +74,8 @@ export interface CommentInputProps {
   isAdmin?: boolean;
   /** Application reference number used to fetch grantee contacts for @-mention */
   referenceNumber?: string;
+  /** Render the full Markdown editor (toolbar + preview) used by private notes. */
+  fullEditor?: boolean;
 }
 
 export interface UsePublicCommentingReturn {

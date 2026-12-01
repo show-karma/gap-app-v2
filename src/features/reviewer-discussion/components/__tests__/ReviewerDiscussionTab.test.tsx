@@ -45,8 +45,9 @@ describe("ReviewerDiscussionTab", () => {
   it("renders the thread without grantee mentions or a separate draft", () => {
     render(<ReviewerDiscussionTab referenceNumber="REF-1" programId="959" canView isAdmin />);
 
-    expect(screen.getByTestId("timeline")).toHaveTextContent("Reviewer Discussion");
+    expect(screen.getByTestId("timeline")).toBeInTheDocument();
     const props = mockTimeline.mock.calls[0][0];
+    expect(props.title).toBeNull();
     expect(props.referenceNumber).toBeUndefined();
     expect(props.statusHistory).toEqual([]);
     expect(props.draftKey).toBe("reviewer-discussion:REF-1");

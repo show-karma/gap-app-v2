@@ -2,6 +2,7 @@
 
 import { ClockIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import type { JSX } from "react";
+import { TabDescription } from "@/components/FundingPlatform/ApplicationView/TabPanel";
 import { EvaluationDisplay } from "./EvaluationComponents";
 import {
   type GenericJSON,
@@ -18,6 +19,8 @@ interface InternalAIEvaluationDisplayProps {
   evaluation: InternalAIEvaluationData | null;
   className?: string;
   programName?: string;
+  /** Hide the heading when a surrounding sub-tab already names the evaluation. */
+  hideTitle?: boolean;
 }
 
 interface EvaluationContentProps {
@@ -77,18 +80,23 @@ export function InternalAIEvaluationDisplay({
   evaluation,
   className = "",
   programName,
+  hideTitle = false,
 }: InternalAIEvaluationDisplayProps) {
   return (
     <div className={`${className}`}>
-      <div className="flex flex-col gap-1 pb-4 items-start">
-        <div className="flex items-start justify-start gap-2">
-          <LockClosedIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-          <h3 className="text-sm font-semibold">Internal AI Evaluation</h3>
+      {hideTitle ? (
+        <TabDescription>For reviewer use only - not visible to applicants</TabDescription>
+      ) : (
+        <div className="flex flex-col gap-1 pb-4 items-start">
+          <div className="flex items-start justify-start gap-2">
+            <LockClosedIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+            <h3 className="text-sm font-semibold">Internal AI Evaluation</h3>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            For reviewer use only - not visible to applicants
+          </p>
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          For reviewer use only - not visible to applicants
-        </p>
-      </div>
+      )}
 
       <div className="pt-0">
         {evaluation ? (

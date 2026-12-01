@@ -12,7 +12,13 @@ export interface TabPanelProps {
   padded?: boolean;
   /** Whether to show skeleton loader instead of spinner */
   showSkeleton?: boolean;
+  description?: string;
 }
+
+export const TabDescription: FC<{ children: ReactNode; className?: string }> = ({
+  children,
+  className,
+}) => <p className={cn("mb-5 text-sm text-muted-foreground", className)}>{children}</p>;
 
 /** Skeleton loader component for content placeholders */
 const SkeletonLoader: FC<{ className?: string }> = ({ className }) => (
@@ -55,6 +61,7 @@ export const TabPanel: FC<TabPanelProps> = ({
   isLoading = false,
   padded = true,
   showSkeleton = false,
+  description,
 }) => {
   if (isLoading) {
     return (
@@ -72,6 +79,11 @@ export const TabPanel: FC<TabPanelProps> = ({
 
   return (
     <div className={cn(padded && "p-6", "transition-opacity duration-200 ease-in-out", className)}>
+      {description && (
+        <div className="mb-6 border-b border-border pb-4">
+          <TabDescription className="mb-0">{description}</TabDescription>
+        </div>
+      )}
       {children}
     </div>
   );

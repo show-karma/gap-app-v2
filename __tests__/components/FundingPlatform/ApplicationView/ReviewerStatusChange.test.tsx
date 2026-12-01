@@ -17,6 +17,12 @@ const mockRefetchApplication = vi.fn();
 const mockPush = vi.fn();
 
 // Mock next/navigation
+vi.mock("@/src/features/application-notes/hooks/use-application-note", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/src/features/application-notes/hooks/use-application-note")
+  >()),
+  useCanAccessApplicationNotes: () => false,
+}));
 vi.mock("next/navigation", () => ({
   useParams: vi.fn(() => ({
     communityId: "test-community",

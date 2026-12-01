@@ -103,6 +103,7 @@ export function PublicComments({
               isLoading={isAddingComment}
               programId={programId}
               isAdmin={isAdmin}
+              fullEditor
             />
           </div>
         ) : (

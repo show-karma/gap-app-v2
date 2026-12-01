@@ -2,6 +2,7 @@
 
 import { ClockIcon, SunIcon } from "@heroicons/react/24/outline";
 import type { JSX } from "react";
+import { TabDescription } from "@/components/FundingPlatform/ApplicationView/TabPanel";
 import { EvaluationDisplay } from "./EvaluationComponents";
 import {
   type GenericJSON,
@@ -21,6 +22,8 @@ interface AIEvaluationDisplayProps {
   className?: string;
   hasError?: boolean;
   programName?: string;
+  /** Hide the heading when a surrounding sub-tab already names the evaluation. */
+  hideTitle?: boolean;
 }
 
 interface EvaluationContentProps {
@@ -75,6 +78,7 @@ export function AIEvaluationDisplay({
   className = "",
   hasError = false,
   programName,
+  hideTitle = false,
 }: AIEvaluationDisplayProps) {
   if (!isEnabled) {
     return null;
@@ -82,15 +86,19 @@ export function AIEvaluationDisplay({
 
   return (
     <div className={`${className}`}>
-      <div className="flex flex-col gap-1 pb-4 items-start">
-        <div className="flex items-start justify-start gap-2">
-          <SunIcon className="w-5 h-5 text-primary animate-pulse" />
-          <h3 className="text-sm font-semibold">AI Evaluation Feedback</h3>
+      {hideTitle ? (
+        <TabDescription>Real-time feedback to help improve your application</TabDescription>
+      ) : (
+        <div className="flex flex-col gap-1 pb-4 items-start">
+          <div className="flex items-start justify-start gap-2">
+            <SunIcon className="w-5 h-5 text-primary animate-pulse" />
+            <h3 className="text-sm font-semibold">AI Evaluation Feedback</h3>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Real-time feedback to help improve your application
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Real-time feedback to help improve your application
-        </p>
-      </div>
+      )}
 
       <div className="pt-0">
         {evaluation ? (

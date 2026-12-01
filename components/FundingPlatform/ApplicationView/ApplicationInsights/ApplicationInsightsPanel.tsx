@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowTopRightOnSquareIcon, ChartBarIcon, LinkIcon } from "@heroicons/react/24/outline";
+import { ArrowTopRightOnSquareIcon, LinkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { type FC, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import {
   useProjectIndicatorSeries,
 } from "@/hooks/useApplicationInsights";
 import { PAGES } from "@/utilities/pages";
+import { TabDescription } from "../TabPanel";
 import { FundingHistory, SummaryStrip } from "./FundingHistory";
 import { ActivitySection, CommitmentsSection } from "./IndicatorSections";
 import { buildActivity, buildCommitments, summarizeTrackRecord } from "./insightsModel";
@@ -25,13 +26,7 @@ const PANEL_SUBTITLE =
 
 const PanelHeader: FC<{ projectHref?: string }> = ({ projectHref }) => (
   <div className="flex flex-wrap items-start justify-between gap-2">
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <ChartBarIcon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Review Insights</h3>
-      </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400">{PANEL_SUBTITLE}</p>
-    </div>
+    <TabDescription className="mb-0">{PANEL_SUBTITLE}</TabDescription>
     {projectHref ? (
       <Link
         href={projectHref}
