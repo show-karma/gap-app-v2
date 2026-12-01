@@ -9,7 +9,7 @@ import { defaultMetadata } from "@/utilities/meta";
 const inter = localFont({
   src: "../../../public/fonts/Inter/Inter.woff2",
   variable: "--font-inter",
-  display: "optional",
+  display: "swap",
   weight: "100 900",
 });
 

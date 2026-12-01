@@ -34,8 +34,9 @@ describe("Font optimization", () => {
       expect(layoutContent).toContain('from "next/font/local"');
     });
 
-    it("should configure Inter with display optional to eliminate FOUT/CLS", () => {
-      expect(layoutContent).toContain('display: "optional"');
+    it("should configure Inter with display swap so cold loads do not stay on fallback font", () => {
+      const interBlock = layoutContent.match(/const inter = localFont\(\{[\s\S]*?\}\);/);
+      expect(interBlock?.[0]).toContain('display: "swap"');
     });
 
     it("should reference Inter.woff2 as the font source", () => {
