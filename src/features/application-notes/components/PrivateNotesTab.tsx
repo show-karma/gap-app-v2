@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Lock, RefreshCw, Save } from "lucide-react";
+import { AlertCircle, RefreshCw, Save } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import EthereumAddressToProfileName from "@/components/EthereumAddressToProfileName";
@@ -13,7 +13,7 @@ import type { ApplicationNote } from "../types";
 
 interface PrivateNotesTabProps {
   referenceNumber: string;
-  /** Resolved reviewer/admin flag. Fails closed — false hides the notes entirely. */
+  /** Resolved admin flag. Fails closed — false hides the notes entirely. */
   canViewNotes: boolean;
 }
 
@@ -31,9 +31,9 @@ function formatEditedAt(iso: string): string {
 }
 
 /**
- * DEV-515 — reviewer/admin-only private note on a funding application.
- * The permission gate is the ONE allowed `return null` (not a data state).
- * It lives in this wrapper so no hook runs for a non-reviewer.
+ * Admin-only private note on a funding application. The permission gate is the
+ * ONE allowed `return null` (not a data state); it lives in this wrapper so no
+ * hook runs for a non-admin.
  */
 export function PrivateNotesTab({ referenceNumber, canViewNotes }: PrivateNotesTabProps) {
   if (!canViewNotes) {
@@ -112,46 +112,34 @@ function NoteEditor({
     }
   };
 
-  const metaLine = note ? (
-    <>
-      Last edited by{" "}
-      {note.updatedByName || <EthereumAddressToProfileName address={note.updatedByAddress} />} ·{" "}
-      {formatEditedAt(note.updatedAt)}
-    </>
-  ) : (
-    "No note yet."
-  );
-
   return (
-    <section className="rounded-2xl border border-border bg-card shadow-sm">
-      <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-        <Lock className="h-5 w-5 text-muted-foreground" />
-        <div>
-          <h2 className="text-base font-semibold text-foreground">Private notes</h2>
-          <p className="text-[13px] text-muted-foreground">
-            Visible only to reviewers and admins of this community.
-          </p>
-        </div>
+    <div className="flex flex-col gap-3">
+      <MarkdownEditor
+        value={draft}
+        onChange={setDraft}
+        placeholder="Add a private note visible only to admins…"
+        maxLength={MAX_NOTE_LENGTH}
+        isDisabled={isSaving}
+        showCharacterCount
+        characterCountThreshold={NOTE_COUNTER_THRESHOLD}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {note && (
+            <>
+              Last edited by{" "}
+              {note.updatedByName || (
+                <EthereumAddressToProfileName address={note.updatedByAddress} />
+              )}{" "}
+              · {formatEditedAt(note.updatedAt)}
+            </>
+          )}
+        </p>
+        <Button size="sm" onClick={handleSave} disabled={!isDirty || isSaving}>
+          {isSaving ? <Spinner className="size-4" /> : <Save className="w-4 h-4" />}
+          Save
+        </Button>
       </div>
-
-      <div className="space-y-3 px-5 py-4">
-        <MarkdownEditor
-          value={draft}
-          onChange={setDraft}
-          placeholder="Add a private note visible only to reviewers…"
-          maxLength={MAX_NOTE_LENGTH}
-          isDisabled={isSaving}
-          showCharacterCount
-          characterCountThreshold={NOTE_COUNTER_THRESHOLD}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[12.5px] text-muted-foreground">{metaLine}</p>
-          <Button size="sm" onClick={handleSave} disabled={!isDirty || isSaving}>
-            {isSaving ? <Spinner className="size-4" /> : <Save className="w-4 h-4" />}
-            Save
-          </Button>
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import React from "react";
 import { getNote, saveNote } from "@/src/features/application-notes/api/notes-service";
 import { useApplicationNote } from "@/src/features/application-notes/hooks/use-application-note";
 import type { ApplicationNote } from "@/src/features/application-notes/types";
+import { HttpError } from "@/utilities/api/errors";
 
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ authenticated: true }),
@@ -91,7 +92,9 @@ describe("useApplicationNote", () => {
   });
 
   it("should expose an error state when getNote rejects", async () => {
-    mockGetNote.mockRejectedValue(new Error("Forbidden"));
+    mockGetNote.mockRejectedValue(
+      new HttpError(403, { endpoint: "/v2/applications/APP-1/notes", method: "GET" })
+    );
 
     const { result } = renderHook(
       () => useApplicationNote({ referenceNumber: "APP-1", canViewNotes: true }),
@@ -99,7 +102,8 @@ describe("useApplicationNote", () => {
     );
 
     await waitFor(() => expect(result.current.error).not.toBeNull());
-    expect(result.current.error?.message).toBe("Forbidden");
+    expect(result.current.error).toBeInstanceOf(HttpError);
+    expect(mockGetNote).toHaveBeenCalledTimes(1);
   });
 
   it("should set the note after save (optimistic + post-invalidation refetch)", async () => {

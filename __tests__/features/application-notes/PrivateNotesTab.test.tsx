@@ -76,7 +76,7 @@ describe("PrivateNotesTab", () => {
     vi.clearAllMocks();
   });
 
-  it("should render NOTHING when canViewNotes is false (no glimpse for non-reviewers)", () => {
+  it("should render NOTHING when canViewNotes is false (no glimpse for non-admins)", () => {
     const { container } = render(<PrivateNotesTab referenceNumber="APP-1" canViewNotes={false} />);
 
     expect(container).toBeEmptyDOMElement();
@@ -106,10 +106,9 @@ describe("PrivateNotesTab", () => {
 
     render(<PrivateNotesTab referenceNumber="APP-1" canViewNotes />);
 
-    expect(
-      screen.getByPlaceholderText(/private note visible only to reviewers/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/No note yet/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/private note visible only to admins/i)).toBeInTheDocument();
+    expect(screen.queryByText(/No note yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Last edited by/)).not.toBeInTheDocument();
   });
 
   it("should render the note content and last-edited attribution", () => {
