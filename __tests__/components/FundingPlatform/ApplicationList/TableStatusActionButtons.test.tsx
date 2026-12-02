@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TableStatusActionButtons } from "@/components/FundingPlatform/ApplicationList/TableStatusActionButtons";
+import { Permission } from "@/src/core/rbac/types";
+
+const rbac = vi.hoisted(() => ({ granted: null as string[] | null }));
 
 // Mock Button component
 vi.mock("@/components/Utilities/Button", () => ({
@@ -37,9 +40,9 @@ vi.mock("@/components/Utilities/Button", () => ({
   },
 }));
 
-// Mock the RBAC Can component to always render children (grant all permissions in tests)
 vi.mock("@/src/core/rbac/components/can", () => ({
-  Can: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  Can: ({ children, permission }: { children: React.ReactNode; permission: string }) =>
+    rbac.granted === null || rbac.granted.includes(permission) ? <>{children}</> : null,
 }));
 
 // Mock Heroicons
@@ -64,6 +67,7 @@ describe("TableStatusActionButtons", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    rbac.granted = null;
   });
 
   describe("TableStatusActionButton Component", () => {
@@ -153,6 +157,15 @@ describe("TableStatusActionButtons", () => {
         expect(screen.getByTestId("action-button-Request Revision")).toBeInTheDocument();
         expect(screen.getByTestId("action-button-Approve")).toBeInTheDocument();
         expect(screen.getByTestId("action-button-Reject")).toBeInTheDocument();
+      });
+
+      it("should hide Approve and Reject from reviewers who can only change status", () => {
+        rbac.granted = [Permission.APPLICATION_REVIEW, Permission.APPLICATION_CHANGE_STATUS];
+        render(<TableStatusActionButtons {...defaultProps} currentStatus="under_review" />);
+
+        expect(screen.getByTestId("action-button-Request Revision")).toBeInTheDocument();
+        expect(screen.queryByTestId("action-button-Approve")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("action-button-Reject")).not.toBeInTheDocument();
       });
 
       it("should call onStatusChange with revision_requested when Request Revision clicked", async () => {
