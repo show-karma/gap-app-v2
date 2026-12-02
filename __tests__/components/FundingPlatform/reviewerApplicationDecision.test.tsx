@@ -26,22 +26,23 @@ describe("application decision actions for a program reviewer", () => {
     grantedPermissions = getPermissionsForRoles([Role.PROGRAM_REVIEWER]);
   });
 
-  it("offers Approve and Reject on an under_review application in the detail view", () => {
+  it("offers only Request Revision on an under_review application in the detail view", () => {
     render(<StatusActionButtons currentStatus="under_review" onStatusChange={noop} />);
 
-    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Request Revision" })).toBeInTheDocument();
   });
 
-  it("offers Approve and Reject on an under_review application in the header", () => {
+  it("offers only Request Revision on an under_review application in the header", () => {
     render(<HeaderActions currentStatus="under_review" onStatusChange={noop} />);
 
-    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Request Revision" })).toBeInTheDocument();
   });
 
-  it("offers Approve and Reject on an under_review row in the applications table", () => {
+  it("offers only Request Revision on an under_review row in the applications table", () => {
     render(
       <TableStatusActionButtons
         applicationId="APP-1"
@@ -50,8 +51,18 @@ describe("application decision actions for a program reviewer", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: /Approve/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Reject/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Reject/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Request Revision/ })).toBeInTheDocument();
+  });
+
+  it("offers Approve and Reject to a program admin on an under_review application", () => {
+    grantedPermissions = getPermissionsForRoles([Role.PROGRAM_ADMIN]);
+
+    render(<StatusActionButtons currentStatus="under_review" onStatusChange={noop} />);
+
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
   });
 
   it("does not offer Approve or Reject before the review has started", () => {
