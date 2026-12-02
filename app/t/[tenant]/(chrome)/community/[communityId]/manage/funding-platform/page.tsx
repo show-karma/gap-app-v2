@@ -649,11 +649,6 @@ function FundingPlatformContent() {
                     >
                       <ClipboardDocumentListIcon className="w-3.5 h-3.5" />
                       Applications
-                      {(program.metrics?.pendingApplications || 0) > 0 && (
-                        <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400">
-                          {program.metrics?.pendingApplications}
-                        </span>
-                      )}
                     </Link>
                     <Link
                       href={
