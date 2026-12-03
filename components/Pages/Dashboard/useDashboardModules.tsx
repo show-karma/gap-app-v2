@@ -188,7 +188,7 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
   if (programsStatus !== "empty") {
     modules.push({
       key: "programs",
-      label: "My programs",
+      label: "Programs you review",
       icon: "grid",
       status: programsStatus,
       summary: programsStatus === "ready" ? buildReviewerProgramsSummary(programLinks) : undefined,

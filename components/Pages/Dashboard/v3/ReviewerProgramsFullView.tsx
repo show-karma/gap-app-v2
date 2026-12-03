@@ -76,8 +76,8 @@ export function ReviewerProgramsFullView({ links }: { links: ReviewerProgramLink
     <Section
       id="programs"
       icon="grid"
-      title="My programs"
-      sub="Programs you review — open one to see its applications"
+      title="Programs you review"
+      sub="Funding programs you're assigned to review"
       action={search}
     >
       {links.length === 0 ? (
