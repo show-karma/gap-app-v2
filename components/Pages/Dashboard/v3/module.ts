@@ -10,6 +10,7 @@ export const DASHBOARD_MODULE_KEYS = [
   "advisor",
   "projects",
   "reviews",
+  "programs",
   "communities",
   "applications",
 ] as const;
