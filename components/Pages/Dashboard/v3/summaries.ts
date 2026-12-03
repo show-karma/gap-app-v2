@@ -3,7 +3,7 @@
  * tile summaries. No hooks, no side effects — safe to call in render.
  */
 
-import { FileText, Rocket, Users } from "lucide-react";
+import { FileText, LayoutGrid, Rocket, Users } from "lucide-react";
 import pluralize from "pluralize";
 import type { DashboardAdminCommunity } from "@/hooks/useDashboardAdmin";
 import type { ProjectWithGrantsResponse } from "@/types/v2/project";
@@ -11,6 +11,7 @@ import type { Application, ApplicationStatus } from "@/types/whitelabel-entities
 import { PAGES } from "@/utilities/pages";
 import { computeProjectPendingActions, projectPendingHref } from "../utils/pending-actions";
 import type { BadgeTone, ModuleSummary, TileRow } from "./primitives";
+import type { ReviewerProgramLink } from "./reviewerProgramLinks";
 
 export function buildProjectsSummary(projects: ProjectWithGrantsResponse[]): ModuleSummary {
   const rows: TileRow[] = [...projects]
@@ -109,4 +110,16 @@ export function buildApplicationsSummary(
   }));
 
   return { big: total, rows };
+}
+
+export function buildReviewerProgramsSummary(links: ReviewerProgramLink[]): ModuleSummary {
+  return {
+    big: links.length,
+    rows: links.slice(0, 3).map((link) => ({
+      icon: LayoutGrid,
+      imageUrl: link.communityImage,
+      label: link.name,
+      href: link.href,
+    })),
+  };
 }

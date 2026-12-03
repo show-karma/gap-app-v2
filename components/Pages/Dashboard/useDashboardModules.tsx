@@ -26,10 +26,12 @@ import type { DashModule } from "./v3/module";
 import type { ModuleStatus, ModuleSummary } from "./v3/primitives";
 import { SkeletonList } from "./v3/primitives";
 import { ReviewsInboxSkeleton } from "./v3/ReviewsInboxSkeleton";
+import { type ReviewerProgramLink, toReviewerProgramLinks } from "./v3/reviewerProgramLinks";
 import {
   buildApplicationsSummary,
   buildCommunitiesSummary,
   buildProjectsSummary,
+  buildReviewerProgramsSummary,
 } from "./v3/summaries";
 import { useAdvisorData } from "./v3/useAdvisorData";
 import { useReviewsSummary } from "./v3/useReviewsSummary";
@@ -54,12 +56,14 @@ const ProjectsFullView = dynamic(
   () => import("./v3/ProjectsFullView").then((m) => m.ProjectsFullView),
   { ssr: false, loading: drillInFallback }
 );
+const ReviewerProgramsFullView = dynamic(
+  () => import("./v3/ReviewerProgramsFullView").then((m) => m.ReviewerProgramsFullView),
+  { ssr: false, loading: drillInFallback }
+);
 const ReviewsFullView = dynamic(
   () => import("./v3/ReviewsFullView").then((m) => m.ReviewsFullView),
   { ssr: false, loading: () => <ReviewsInboxSkeleton /> }
 );
-
-const EMPTY_PROGRAMS: FundingProgram[] = [];
 
 /** Collapse a data source's error/loading/empty flags into a tile status. */
 function computeStatus(isError: boolean, isLoading: boolean, isEmpty: boolean): ModuleStatus {
@@ -81,6 +85,8 @@ interface BuildDashboardModulesParams {
   reviewsStatus: ModuleStatus;
   reviewsSummary: ModuleSummary | undefined;
   reviewerPrograms: FundingProgram[] | undefined;
+  programLinks: ReviewerProgramLink[];
+  programsStatus: ModuleStatus;
   adminCommunities: DashboardAdminCommunity[];
   showAdmin: boolean;
   communitiesStatus: ModuleStatus;
@@ -109,6 +115,8 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
     reviewsStatus,
     reviewsSummary,
     reviewerPrograms,
+    programLinks,
+    programsStatus,
     adminCommunities,
     showAdmin,
     communitiesStatus,
@@ -177,6 +185,21 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
     });
   }
 
+  if (programsStatus !== "empty") {
+    modules.push({
+      key: "programs",
+      label: "My programs",
+      icon: "grid",
+      status: programsStatus,
+      summary: programsStatus === "ready" ? buildReviewerProgramsSummary(programLinks) : undefined,
+      empty: {
+        prompt: "No reviewer assignments yet. Admins can add you to their programs.",
+        cta: { label: "Browse communities", icon: "users" },
+      },
+      render: () => <ReviewerProgramsFullView links={programLinks} />,
+    });
+  }
+
   if (showAdmin) {
     modules.push({
       key: "communities",
@@ -236,8 +259,6 @@ export interface DashboardModulesState {
    *  module has appeared (`isLoading` only waits for the minimum to render the
    *  overview, not every module query). */
   isSettled: boolean;
-  /** Programs the user holds a reviewer role on, listed on the overview. */
-  reviewerPrograms: FundingProgram[];
 }
 
 /**
@@ -265,7 +286,12 @@ export function useDashboardModules(): DashboardModulesState {
     programs: reviewerPrograms,
     hasPrograms: hasReviewerPrograms,
     isLoading: isReviewerProgramsLoading,
+    error: reviewerProgramsError,
   } = useReviewerPrograms({ enabled: tokenReady });
+  const programLinks = useMemo(
+    () => toReviewerProgramLinks(reviewerPrograms ?? []),
+    [reviewerPrograms]
+  );
 
   const userAddress = address as Hex | undefined;
 
@@ -334,6 +360,11 @@ export function useDashboardModules(): DashboardModulesState {
     : 0;
 
   const projectsStatus = computeStatus(isProjectsError, isLoadingProjects, projects.length === 0);
+  const programsStatus = computeStatus(
+    Boolean(reviewerProgramsError),
+    isReviewerProgramsLoading,
+    programLinks.length === 0
+  );
   const communitiesStatus = computeStatus(
     isAdminError,
     isAdminLoading,
@@ -377,6 +408,8 @@ export function useDashboardModules(): DashboardModulesState {
     reviewsStatus,
     reviewsSummary: reviewsSummary.summary,
     reviewerPrograms,
+    programLinks,
+    programsStatus,
     adminCommunities,
     showAdmin,
     communitiesStatus,
@@ -395,6 +428,5 @@ export function useDashboardModules(): DashboardModulesState {
     isGuestDueToError,
     advisorLoading: advisor.advisorLoading,
     isSettled,
-    reviewerPrograms: reviewerPrograms ?? EMPTY_PROGRAMS,
   };
 }
