@@ -6,43 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { FundingProgram } from "@/services/fundingPlatformService";
 import { Link } from "@/src/components/navigation/Link";
-import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
+import { type ReviewerProgramLink, toReviewerProgramLinks } from "./reviewerProgramLinks";
 import { SoftIcon } from "./SoftIcon";
 import { THUMB_BASE } from "./soft-classes";
 
 const COLLAPSED_COUNT = 5;
 const SEARCH_THRESHOLD = 8;
-
-export interface ReviewerProgramLink {
-  key: string;
-  name: string;
-  communityName: string;
-  communityImage?: string;
-  href: string;
-}
-
-export function toReviewerProgramLinks(programs: FundingProgram[]): ReviewerProgramLink[] {
-  const seen = new Set<string>();
-  const links: ReviewerProgramLink[] = [];
-  for (const program of programs) {
-    const community = program.communitySlug || program.communityUID;
-    if (!community || !program.programId) continue;
-    const key = `${community}:${program.programId}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    links.push({
-      key,
-      name: program.name || program.metadata?.title || `Program ${program.programId}`,
-      communityName: program.communityName || community,
-      communityImage: program.communityImage,
-      href: PAGES.MANAGE.FUNDING_PLATFORM.APPLICATIONS(community, program.programId),
-    });
-  }
-  return links.sort(
-    (a, b) => a.communityName.localeCompare(b.communityName) || a.name.localeCompare(b.name)
-  );
-}
 
 function matches(link: ReviewerProgramLink, query: string): boolean {
   return (
