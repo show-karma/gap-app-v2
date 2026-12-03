@@ -2,7 +2,7 @@
 
 import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Spinner } from "@/components/Utilities/Spinner";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "@/src/components/navigation/Link";
@@ -11,18 +11,21 @@ import { PAGES } from "@/utilities/pages";
 
 const SESSION_RETRY_TIMEOUT_MS = 10_000;
 
+const subscribeToNothing = () => () => {};
+const readServerSession = () => null;
+
 export function ApplicationUnavailable({ communityId }: { communityId: string }) {
   const { ready, authenticated, getAccessToken } = useAuth();
   const { refresh } = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
-  const [hasSession, setHasSession] = useState<boolean | null>(null);
+  const hasSession = useSyncExternalStore<boolean | null>(
+    subscribeToNothing,
+    hasPersistedPrivySession,
+    readServerSession
+  );
   const [hasRefreshed, setHasRefreshed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const startedRef = useRef(false);
-
-  useEffect(() => {
-    setHasSession(hasPersistedPrivySession());
-  }, []);
 
   useEffect(() => {
     if (!hasSession) return;
