@@ -98,6 +98,46 @@ const Card = memo(function Card({ card }: { card: GettingStartedCard }) {
   );
 });
 
+const ROW_TITLE = "text-left text-sm font-[650] tracking-tight text-sf-heading";
+
+const LinkRow = memo(function LinkRow({ card }: { card: GettingStartedCard }) {
+  return (
+    <li className="group relative flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-sf-hover has-[:focus-visible]:bg-sf-hover has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-brand-500/40">
+      <div className={cn(THUMB_BASE, "h-8 w-8 rounded-lg")}>
+        <SoftIcon name={card.icon} className="h-[18px] w-[18px]" />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {"dialog" in card.cta ? (
+          <>
+            <span className={ROW_TITLE}>{card.title}</span>
+            <ProjectDialog
+              buttonElement={{
+                text: card.title,
+                styleClass: "absolute inset-0 z-[1] h-auto w-auto rounded-none p-0 opacity-0",
+              }}
+            />
+          </>
+        ) : (
+          <Link
+            className={cn(
+              ROW_TITLE,
+              "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+            )}
+            href={card.cta.href}
+          >
+            {card.title}
+          </Link>
+        )}
+        <p className="m-0 text-xs leading-normal text-sf-muted">{card.body}</p>
+      </div>
+      <SoftIcon
+        name="arrow"
+        className="h-4 w-4 flex-none text-sf-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-sf-heading"
+      />
+    </li>
+  );
+});
+
 interface GettingStartedViewProps {
   /**
    * Role modules the user already has. Cards that introduce one of these are
@@ -129,19 +169,28 @@ export function GettingStartedView({
 
   const isSecondary = variant === "secondary";
   const heading = isSecondary ? "Explore more on Karma" : "Get started with Karma";
-  const subtitle = isSecondary
-    ? "Other ways to make the most of your dashboard."
-    : "Pick a starting point — your dashboard fills in as you go.";
+  const subtitle = "Pick a starting point — your dashboard fills in as you go.";
+
+  if (isSecondary) {
+    return (
+      <section className="mt-6 flex flex-col gap-3" aria-labelledby="explore-more-heading">
+        <h2
+          id="explore-more-heading"
+          className="m-0 text-base font-[650] tracking-tight text-sf-heading"
+        >
+          {heading}
+        </h2>
+        <ul className="m-0 flex list-none flex-col divide-y divide-sf-line overflow-hidden rounded-sf-card border border-sf-line bg-sf-card p-0">
+          {cards.map((card) => (
+            <LinkRow key={card.key} card={card} />
+          ))}
+        </ul>
+      </section>
+    );
+  }
 
   return (
-    <section
-      className={cn(
-        "flex flex-col gap-4",
-        // As a follow-on row, set it apart from the modules above with a divider
-        // and generous breathing room so the two sections read as distinct.
-        isSecondary && "mt-6 border-t border-sf-line pt-8"
-      )}
-    >
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-[3px]">
         <h2 className="m-0 text-2xl font-bold tracking-[-0.02em] text-sf-heading">{heading}</h2>
         <p className="m-0 text-[13.5px] text-sf-muted">{subtitle}</p>
