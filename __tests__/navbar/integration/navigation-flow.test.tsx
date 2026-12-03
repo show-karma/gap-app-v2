@@ -9,7 +9,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Navbar } from "@/src/components/navbar/navbar";
 import { NavbarDesktopNavigation } from "@/src/components/navbar/navbar-desktop-navigation";
-import { NONPROFITS_ORIGIN } from "@/utilities/domains";
+import { NONPROFITS_ORIGIN, RFP_SEARCH_ORIGIN } from "@/utilities/domains";
 import { getAuthFixture } from "../fixtures/auth-fixtures";
 import {
   cleanupAfterEach,
@@ -361,10 +361,7 @@ describe("Navigation Flow Integration Tests", () => {
 
       const findFundingLink = screen.getByText("Find funding").closest("a");
       expect(findFundingLink).not.toBeNull();
-      expect(findFundingLink).toHaveAttribute(
-        "href",
-        expect.stringMatching(/funding-map|registry/i)
-      );
+      expect(findFundingLink).toHaveAttribute("href", RFP_SEARCH_ORIGIN);
     });
 
     it("should navigate then scroll when on different page", async () => {

@@ -23,6 +23,10 @@ export const STAGING_ORIGIN = `https://${STAGING_HOST}` as const;
 const NONPROFITS_HOST = `compass.${ROOT_DOMAIN}` as const;
 export const NONPROFITS_ORIGIN = `https://${NONPROFITS_HOST}` as const;
 
+/** RFP Search is a separate app on its own domain. It replaced the in-app
+ *  Funding Map, so /funding-map now redirects here. */
+export const RFP_SEARCH_ORIGIN = "https://rfpsear.ch" as const;
+
 /** Governance app lives in a separate repo and is NOT flipping in this release. */
 export const GOV_HOST = "gov.karmahq.xyz" as const;
 export const GOV_STAGING_HOST = "govstag.karmahq.xyz" as const;

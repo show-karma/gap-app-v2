@@ -163,7 +163,7 @@ async function findLink(page: Page, pattern: RegExp): Promise<Locator | null> {
   // — whereas the poll below exists for client-rendered lists and always burns
   // its full LINK_DISCOVERY_TIMEOUT_MS when the link is not in the initial HTML.
   // Running the poll first charged that timeout to every dropdown-only
-  // destination (/projects, /communities, /funding-map are reachable no other
+  // destination (/projects and /communities are reachable no other
   // way) and left too little of the 30s test budget for the navigation itself.
   const triggers = page.locator(`${APP_CHROME} button[aria-haspopup="menu"]`);
   const triggerCount = await triggers.count();
@@ -429,13 +429,6 @@ test.describe("instant navigations", () => {
   test("2. home -> communities", async ({ page }) => {
     await navigateInstantly(page, "/", /^\/communities$/, {
       url: /\/communities$/,
-      headingIsCached: true,
-    });
-  });
-
-  test("3. home -> funding map", async ({ page }) => {
-    await navigateInstantly(page, "/", /^\/funding-map$/, {
-      url: /\/funding-map$/,
       headingIsCached: true,
     });
   });

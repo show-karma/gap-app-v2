@@ -63,8 +63,8 @@ function healthyRoutes() {
     [`${CANONICAL}/projects?utm_source=x`]: () => htmlPage({ status: 200 }),
 
     // Alias hosts: exact one-hop 308 to www, preserving path + query.
-    [`${APEX}/funding-map?ref=1`]: () => redirectTo(`${CANONICAL}/funding-map?ref=1`),
-    [`${GAP}/funding-map`]: () => redirectTo(`${CANONICAL}/funding-map`),
+    [`${APEX}/communities?ref=1`]: () => redirectTo(`${CANONICAL}/communities?ref=1`),
+    [`${GAP}/communities`]: () => redirectTo(`${CANONICAL}/communities`),
 
     // Canonical project routes.
     [`${CANONICAL}/project/${SLUG}`]: () =>
@@ -166,7 +166,7 @@ describe("verifyIndexability", () => {
     const apex = byName(report, "apex-alias");
     assert.equal(apex.ok, true);
     assert.equal(apex.status, 308);
-    assert.equal(apex.location, `${CANONICAL}/funding-map?ref=1`);
+    assert.equal(apex.location, `${CANONICAL}/communities?ref=1`);
     assert.equal(byName(report, "gap-alias").ok, true);
 
     // Project routes.
@@ -365,15 +365,15 @@ describe("verifyIndexability", () => {
 describe("verifyIndexability permanent-redirect handling", () => {
   it("accepts a 301 (not only 308) permanent redirect for apex/gap alias hosts", async () => {
     const routes = healthyRoutes();
-    routes[`${APEX}/funding-map?ref=1`] = () => redirectTo(`${CANONICAL}/funding-map?ref=1`, 301);
-    routes[`${GAP}/funding-map`] = () => redirectTo(`${CANONICAL}/funding-map`, 301);
+    routes[`${APEX}/communities?ref=1`] = () => redirectTo(`${CANONICAL}/communities?ref=1`, 301);
+    routes[`${GAP}/communities`] = () => redirectTo(`${CANONICAL}/communities`, 301);
 
     const report = await runVerify(makeFetch(routes));
 
     const apex = byName(report, "apex-alias");
     assert.equal(apex.ok, true);
     assert.equal(apex.status, 301);
-    assert.equal(apex.resolved, `${CANONICAL}/funding-map?ref=1`);
+    assert.equal(apex.resolved, `${CANONICAL}/communities?ref=1`);
     assert.equal(byName(report, "gap-alias").ok, true);
   });
 
