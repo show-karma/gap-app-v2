@@ -43,7 +43,7 @@ export function TileFace({ module }: { module: DashModule }) {
         <div className={cn("h-[34px] w-[34px] rounded-[10px]", THUMB_BASE, brand && THUMB_BRAND)}>
           <SoftIcon name={icon} className="h-5 w-5" />
         </div>
-        <span className="text-[14.5px] font-[650] tracking-[-0.01em] text-sf-heading">{label}</span>
+        <span className="text-base font-[650] tracking-tight text-sf-heading">{label}</span>
         {showHeadcount && summary ? (
           <span className={cn(badgeClasses("gray"), "ml-auto")}>{summary.big}</span>
         ) : null}
