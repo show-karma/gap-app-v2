@@ -5,6 +5,14 @@ import type { Application, ApplicationStatus, FundingProgram } from "@/types/whi
 import { ApplicationPageClient } from "../ApplicationPageClient";
 
 const mockAccess = vi.fn();
+const { replace, permission } = vi.hoisted(() => ({
+  replace: vi.fn(),
+  permission: { isReviewer: false, isLoading: false },
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace, push: vi.fn(), prefetch: vi.fn() }),
+}));
 
 vi.mock("@/src/features/application-notes/hooks/use-application-note", async (importOriginal) => ({
   ...(await importOriginal<
@@ -20,9 +28,9 @@ vi.mock("@/src/core/rbac", () => ({ useIsFundingPlatformAdmin: () => false }));
 vi.mock("@/src/core/rbac/context/permission-context", () => ({
   usePermissionContext: () => ({
     hasRoleOrHigher: () => false,
-    isReviewer: false,
+    isReviewer: permission.isReviewer,
     can: () => false,
-    isLoading: false,
+    isLoading: permission.isLoading,
   }),
 }));
 vi.mock("@/src/features/applications/hooks/use-application", () => ({
@@ -80,6 +88,8 @@ function renderPage({
 describe("ApplicationPageClient edit access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permission.isReviewer = false;
+    permission.isLoading = false;
   });
 
   it("lets an application team member edit", () => {
@@ -114,5 +124,47 @@ describe("ApplicationPageClient edit access", () => {
       renderPage({ status: "revision_requested", endsAt: PAST_DEADLINE });
       expect(screen.getByRole("link", { name: "Edit" })).toBeInTheDocument();
     });
+  });
+});
+
+describe("ApplicationPageClient reviewer redirect", () => {
+  const reviewHref = "/community/filecoin/manage/funding-platform/1508/applications/APP-1";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    permission.isReviewer = true;
+    permission.isLoading = false;
+  });
+
+  it("sends a reviewer to the manage page", () => {
+    mockAccess.mockReturnValue({ isApplicant: false, isLoading: false });
+    renderPage();
+    expect(replace).toHaveBeenCalledWith(reviewHref);
+    expect(screen.queryByRole("link", { name: /Back to/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the applicant on the public page even when they also review", () => {
+    mockAccess.mockReturnValue({ isApplicant: true, isLoading: false });
+    renderPage();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("waits while permissions or access are still resolving", () => {
+    permission.isLoading = true;
+    mockAccess.mockReturnValue({ isApplicant: false, isLoading: false });
+    renderPage();
+    expect(replace).not.toHaveBeenCalled();
+
+    permission.isLoading = false;
+    mockAccess.mockReturnValue({ isApplicant: false, isLoading: true });
+    renderPage();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("does not redirect a viewer without reviewer access", () => {
+    permission.isReviewer = false;
+    mockAccess.mockReturnValue({ isApplicant: false, isLoading: false });
+    renderPage();
+    expect(replace).not.toHaveBeenCalled();
   });
 });
