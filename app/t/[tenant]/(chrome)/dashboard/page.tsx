@@ -6,6 +6,7 @@ import { SuperAdminSection } from "@/components/Pages/Dashboard/SuperAdminSectio
 import { BentoGrid } from "@/components/Pages/Dashboard/v3/BentoGrid";
 import { GettingStartedView } from "@/components/Pages/Dashboard/v3/GettingStartedView";
 import { SkeletonList } from "@/components/Pages/Dashboard/v3/primitives";
+import { ReviewerProgramsList } from "@/components/Pages/Dashboard/v3/ReviewerProgramsList";
 import { signalDashboardRoutePainted } from "@/components/Pages/Dashboard/v3/useDashboardTransition";
 
 /**
@@ -15,7 +16,7 @@ import { signalDashboardRoutePainted } from "@/components/Pages/Dashboard/v3/use
  * grid and only shows here, never on a drill-in.
  */
 export default function DashboardOverviewPage() {
-  const { modules, showSuperAdmin, advisorLoading } = useDashboardContext();
+  const { modules, showSuperAdmin, advisorLoading, reviewerPrograms } = useDashboardContext();
 
   // Resolve an in-flight close transition once the overview has painted so the
   // drill-in morphs back to its tile.
@@ -31,6 +32,7 @@ export default function DashboardOverviewPage() {
     content = (
       <div className="flex flex-col gap-[18px]">
         <BentoGrid modules={modules} />
+        <ReviewerProgramsList programs={reviewerPrograms} />
         <GettingStartedView activeModuleKeys={modules.map((m) => m.key)} variant="secondary" />
       </div>
     );

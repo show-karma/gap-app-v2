@@ -59,6 +59,8 @@ const ReviewsFullView = dynamic(
   { ssr: false, loading: () => <ReviewsInboxSkeleton /> }
 );
 
+const EMPTY_PROGRAMS: FundingProgram[] = [];
+
 /** Collapse a data source's error/loading/empty flags into a tile status. */
 function computeStatus(isError: boolean, isLoading: boolean, isEmpty: boolean): ModuleStatus {
   if (isError) return "error";
@@ -234,6 +236,8 @@ export interface DashboardModulesState {
    *  module has appeared (`isLoading` only waits for the minimum to render the
    *  overview, not every module query). */
   isSettled: boolean;
+  /** Programs the user holds a reviewer role on, listed on the overview. */
+  reviewerPrograms: FundingProgram[];
 }
 
 /**
@@ -391,5 +395,6 @@ export function useDashboardModules(): DashboardModulesState {
     isGuestDueToError,
     advisorLoading: advisor.advisorLoading,
     isSettled,
+    reviewerPrograms: reviewerPrograms ?? EMPTY_PROGRAMS,
   };
 }

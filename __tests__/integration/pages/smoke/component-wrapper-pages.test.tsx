@@ -43,6 +43,7 @@ vi.mock("@/components/Pages/Dashboard/DashboardProvider", () => ({
     modules: [{ key: "reviews" }],
     showSuperAdmin: false,
     advisorLoading: false,
+    reviewerPrograms: [],
   }),
 }));
 vi.mock("@/components/Pages/Dashboard/v3/BentoGrid", () => ({

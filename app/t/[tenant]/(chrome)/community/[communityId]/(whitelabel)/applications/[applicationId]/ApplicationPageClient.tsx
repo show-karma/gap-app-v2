@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
 import pluralize from "pluralize";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { ApplicationDataView } from "@/components/FundingPlatform/ApplicationView/ApplicationTab/ApplicationDataView";
 import { IntegrationsTab } from "@/components/FundingPlatform/ApplicationView/IntegrationsTab";
 import { TabDescription } from "@/components/FundingPlatform/ApplicationView/TabPanel";
 import { APPLICATION_TAB_DESCRIPTIONS } from "@/components/FundingPlatform/ApplicationView/tabDescriptions";
+import { Spinner } from "@/components/Utilities/Spinner";
 import { useApplicationIntegrations } from "@/hooks/useApplicationIntegrations";
 import { useAuth } from "@/hooks/useAuth";
 import { isIntegrationEnabled } from "@/services/fundingApplicationIntegrations.service";
@@ -96,7 +98,7 @@ export function ApplicationPageClient({
 
   // Use authenticated backend check for ownership
   // (SSR-fetched ownerAddress may be sanitized to "")
-  const { isApplicant: isBackendApplicant } = useApplicationAccess(
+  const { isApplicant: isBackendApplicant, isLoading: isAccessLoading } = useApplicationAccess(
     communityId,
     application?.referenceNumber
   );
@@ -179,6 +181,15 @@ export function ApplicationPageClient({
     application.programId,
     application.referenceNumber
   );
+  // Same gate as FundingPlatformGuard on the manage page, so the two pages can
+  // never bounce a viewer back and forth.
+  const shouldRedirectToReview =
+    authenticated && !isPermissionsLoading && isAdminOrReviewer && !isAccessLoading && !isApplicant;
+  const { replace } = useRouter();
+  useEffect(() => {
+    if (shouldRedirectToReview) replace(reviewHref);
+  }, [shouldRedirectToReview, reviewHref, replace]);
+
   const backHref = isApplicant
     ? PAGES.DASHBOARD
     : `${PAGES.COMMUNITY.BROWSE_APPLICATIONS(communityId)}?programId=${application.programId}`;
@@ -289,6 +300,14 @@ export function ApplicationPageClient({
       </div>
     </section>
   );
+
+  if (shouldRedirectToReview) {
+    return (
+      <div className="flex min-h-[400px] w-full items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
