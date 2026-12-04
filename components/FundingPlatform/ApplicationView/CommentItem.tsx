@@ -8,7 +8,7 @@ import {
   UserCircleIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import React, { type FC, useCallback, useMemo, useRef, useState } from "react";
+import React, { type FC, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { DeleteDialog } from "@/components/DeleteDialog";
 import EthereumAddressToProfileName from "@/components/EthereumAddressToProfileName";
 import { MarkdownEditor } from "@/components/Utilities/MarkdownEditor";
@@ -28,6 +28,8 @@ import MentionAutocomplete from "./MentionAutocomplete";
 
 const MENTION_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", "Escape"]);
 
+export const commentAnchorId = (commentId: string) => `comment-${commentId}`;
+
 interface CommentItemProps {
   comment: ApplicationComment;
   isAdmin: boolean;
@@ -36,6 +38,7 @@ interface CommentItemProps {
   onDelete?: (commentId: string) => Promise<void>;
   programId?: string;
   enableMentions?: boolean;
+  badge?: ReactNode;
 }
 
 const CommentItem: FC<CommentItemProps> = ({
@@ -46,6 +49,7 @@ const CommentItem: FC<CommentItemProps> = ({
   onDelete,
   programId,
   enableMentions = false,
+  badge,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(comment.content);
@@ -188,7 +192,10 @@ const CommentItem: FC<CommentItemProps> = ({
   };
 
   return (
-    <div className={cn("group relative", comment.isDeleted && "opacity-60")}>
+    <div
+      id={commentAnchorId(comment.id)}
+      className={cn("group relative scroll-mt-24 rounded-md", comment.isDeleted && "opacity-60")}
+    >
       <div className="flex space-x-3">
         <div className="flex-shrink-0">
           <span
@@ -220,6 +227,7 @@ const CommentItem: FC<CommentItemProps> = ({
                 >
                   {comment.authorRole}
                 </span>
+                {badge && <span className="ml-2 inline-flex align-middle">{badge}</span>}
                 {comment.isDeleted && (
                   <span className="ml-2 text-xs text-red-500 dark:text-red-400">(Deleted)</span>
                 )}
