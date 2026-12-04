@@ -17,7 +17,6 @@ export function buildProjectsSummary(projects: ProjectWithGrantsResponse[]): Mod
   const rows: TileRow[] = [...projects]
     .map((p) => ({ project: p, actions: computeProjectPendingActions(p) }))
     .sort((a, b) => b.actions.milestonesNeedingSubmission - a.actions.milestonesNeedingSubmission)
-    .slice(0, 3)
     .map(({ project, actions }) => {
       const title = project.details?.title || "Untitled project";
       const slug = project.details?.slug || project.uid;
@@ -47,7 +46,6 @@ export function buildProjectsSummary(projects: ProjectWithGrantsResponse[]): Mod
 export function buildCommunitiesSummary(communities: DashboardAdminCommunity[]): ModuleSummary {
   const rows: TileRow[] = [...communities]
     .sort((a, b) => b.pendingApplicationsCount - a.pendingApplicationsCount)
-    .slice(0, 3)
     .map((c) => ({
       icon: Users,
       imageUrl: c.logoUrl,
@@ -84,8 +82,8 @@ const APPLICATION_BADGE: Partial<Record<ApplicationStatus, { tone: BadgeTone; la
 
 /**
  * Maps an application status to its badge tone + label. Single source of truth
- * shared by the bento tile summary and the "My applications" drill-in list, so
- * the two never drift. Unknown statuses fall back to a gray raw-label badge.
+ * shared by the bento tile summary and the application lists, so the two
+ * never drift. Unknown statuses fall back to a gray raw-label badge.
  */
 export function getApplicationBadge(status: ApplicationStatus): { tone: BadgeTone; label: string } {
   return APPLICATION_BADGE[status] ?? { tone: "gray", label: status };
@@ -97,25 +95,22 @@ export function buildApplicationsSummary(
 ): ModuleSummary {
   const total = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
 
-  const rows: TileRow[] = applications.slice(0, 3).map((a) => ({
+  const rows: TileRow[] = applications.map((a) => ({
     icon: FileText,
     label: a.programTitle || a.resolvedProjectName || a.communityName || "Application",
     badge: getApplicationBadge(a.status),
-    // Link to the application's detail page when we can resolve its community;
-    // cross-community rows without a resolved slug fall back to the tile's
-    // "open module" click (the drill-in resolves + links them).
     href: a.communitySlug
       ? PAGES.COMMUNITY.APPLICATION_DETAIL(a.communitySlug, a.referenceNumber)
       : undefined,
   }));
 
-  return { big: total, rows };
+  return { big: total, rows, rowsTotal: total };
 }
 
 export function buildReviewerProgramsSummary(links: ReviewerProgramLink[]): ModuleSummary {
   return {
     big: links.length,
-    rows: links.slice(0, 3).map((link) => ({
+    rows: links.map((link) => ({
       icon: LayoutGrid,
       imageUrl: link.communityImage,
       label: link.name,

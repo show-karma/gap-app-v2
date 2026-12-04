@@ -14,7 +14,6 @@ import type { DashboardAdminCommunity } from "@/hooks/useDashboardAdmin";
 import { useDashboardAdmin } from "@/hooks/useDashboardAdmin";
 import { useReviewerPrograms } from "@/hooks/usePermissions";
 import { useTokenReady } from "@/hooks/useTokenReady";
-import type { FundingProgram } from "@/services/fundingPlatformService";
 import { usePermissionContext } from "@/src/core/rbac/context/permission-context";
 import { useStaff } from "@/src/core/rbac/hooks/use-staff-bridge";
 import type { ProjectWithGrantsResponse } from "@/types/v2/project";
@@ -25,7 +24,6 @@ import { useWhitelabel } from "@/utilities/whitelabel-context";
 import type { DashModule } from "./v3/module";
 import type { ModuleStatus, ModuleSummary } from "./v3/primitives";
 import { SkeletonList } from "./v3/primitives";
-import { ReviewsInboxSkeleton } from "./v3/ReviewsInboxSkeleton";
 import { type ReviewerProgramLink, toReviewerProgramLinks } from "./v3/reviewerProgramLinks";
 import {
   buildApplicationsSummary,
@@ -36,34 +34,10 @@ import {
 import { useAdvisorData } from "./v3/useAdvisorData";
 import { useReviewsSummary } from "./v3/useReviewsSummary";
 
-// Each drill-in view (and its heavy deps — the reviewer inbox, persona editors,
-// dialogs) is code-split so its chunk only downloads when that module is opened,
-// not on the initial /dashboard load. The overview only needs the tile summaries.
-const drillInFallback = () => <SkeletonList count={4} />;
 const AdvisorFullView = dynamic(() => import("./v3/AdvisorModule").then((m) => m.AdvisorFullView), {
   ssr: false,
-  loading: drillInFallback,
+  loading: () => <SkeletonList count={4} />,
 });
-const ApplicationsFullView = dynamic(
-  () => import("./v3/ApplicationsFullView").then((m) => m.ApplicationsFullView),
-  { ssr: false, loading: drillInFallback }
-);
-const CommunitiesFullView = dynamic(
-  () => import("./v3/CommunitiesFullView").then((m) => m.CommunitiesFullView),
-  { ssr: false, loading: drillInFallback }
-);
-const ProjectsFullView = dynamic(
-  () => import("./v3/ProjectsFullView").then((m) => m.ProjectsFullView),
-  { ssr: false, loading: drillInFallback }
-);
-const ReviewerProgramsFullView = dynamic(
-  () => import("./v3/ReviewerProgramsFullView").then((m) => m.ReviewerProgramsFullView),
-  { ssr: false, loading: drillInFallback }
-);
-const ReviewsFullView = dynamic(
-  () => import("./v3/ReviewsFullView").then((m) => m.ReviewsFullView),
-  { ssr: false, loading: () => <ReviewsInboxSkeleton /> }
-);
 
 /** Collapse a data source's error/loading/empty flags into a tile status. */
 function computeStatus(isError: boolean, isLoading: boolean, isEmpty: boolean): ModuleStatus {
@@ -77,14 +51,14 @@ interface BuildDashboardModulesParams {
   authenticated: boolean;
   advisor: ReturnType<typeof useAdvisorData>;
   projects: ProjectWithGrantsResponse[];
-  isLoadingProjects: boolean;
-  isProjectsError: boolean;
   refetchProjects: () => void;
   projectsStatus: ModuleStatus;
   showReviews: boolean;
   reviewsStatus: ModuleStatus;
   reviewsSummary: ModuleSummary | undefined;
-  reviewerPrograms: FundingProgram[] | undefined;
+  retryReviews: () => void;
+  retryPrograms: () => void;
+  retryCommunities: () => void;
   programLinks: ReviewerProgramLink[];
   programsStatus: ModuleStatus;
   adminCommunities: DashboardAdminCommunity[];
@@ -92,9 +66,8 @@ interface BuildDashboardModulesParams {
   communitiesStatus: ModuleStatus;
   applicationsStatus: ModuleStatus;
   applicationsHook: UseUserApplicationsReturn;
-  /** Top applications with their community resolved, so overview rows deep-link. */
+  /** Applications with their community resolved, so rows deep-link. */
   enrichedApplications: Application[];
-  communitySlug: string | undefined;
 }
 
 /**
@@ -107,14 +80,14 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
     authenticated,
     advisor,
     projects,
-    isLoadingProjects,
-    isProjectsError,
     refetchProjects,
     projectsStatus,
     showReviews,
     reviewsStatus,
     reviewsSummary,
-    reviewerPrograms,
+    retryReviews,
+    retryPrograms,
+    retryCommunities,
     programLinks,
     programsStatus,
     adminCommunities,
@@ -123,7 +96,6 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
     applicationsStatus,
     applicationsHook,
     enrichedApplications,
-    communitySlug,
   } = params;
 
   const modules: DashModule[] = [];
@@ -148,7 +120,8 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
   if (projectsStatus !== "empty") {
     modules.push({
       key: "projects",
-      label: "My projects",
+      label: "Your projects",
+      rowNoun: "project",
       icon: "rocket",
       status: projectsStatus,
       summary: projectsStatus === "ready" ? buildProjectsSummary(projects) : undefined,
@@ -157,31 +130,22 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
         prompt: "Create a project to track grants and milestones on Karma.",
         cta: { label: "Create project", icon: "plus" },
       },
-      render: () => (
-        <ProjectsFullView
-          projects={projects}
-          isLoading={isLoadingProjects}
-          isError={isProjectsError}
-          refetch={refetchProjects}
-        />
-      ),
     });
   }
 
   if (showReviews) {
     modules.push({
       key: "reviews",
-      label: "My reviews",
+      label: "Your reviews",
+      rowNoun: "community",
       icon: "eye",
       status: reviewsStatus,
       summary: reviewsStatus === "ready" ? reviewsSummary : undefined,
+      onRetry: retryReviews,
       empty: {
         prompt: "No reviewer assignments yet. Admins can add you to their programs.",
-        cta: { label: "Browse communities", icon: "users" },
+        cta: { label: "Browse communities", icon: "users", href: PAGES.COMMUNITIES },
       },
-      render: () => (
-        <ReviewsFullView programs={reviewerPrograms ?? []} adminCommunities={adminCommunities} />
-      ),
     });
   }
 
@@ -189,37 +153,40 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
     modules.push({
       key: "programs",
       label: "Programs you review",
+      rowNoun: "program",
       icon: "grid",
       status: programsStatus,
       summary: programsStatus === "ready" ? buildReviewerProgramsSummary(programLinks) : undefined,
+      onRetry: retryPrograms,
       empty: {
         prompt: "No reviewer assignments yet. Admins can add you to their programs.",
-        cta: { label: "Browse communities", icon: "users" },
+        cta: { label: "Browse communities", icon: "users", href: PAGES.COMMUNITIES },
       },
-      render: () => <ReviewerProgramsFullView links={programLinks} />,
     });
   }
 
   if (showAdmin) {
     modules.push({
       key: "communities",
-      label: "My communities",
+      label: "Your communities",
+      rowNoun: "community",
       icon: "users",
       status: communitiesStatus,
       summary:
         communitiesStatus === "ready" ? buildCommunitiesSummary(adminCommunities) : undefined,
+      onRetry: retryCommunities,
       empty: {
         prompt: "Create a community to run funding programs and review applications.",
         cta: { label: "Create community", icon: "plus" },
       },
-      render: () => <CommunitiesFullView />,
     });
   }
 
   if (applicationsStatus !== "empty") {
     modules.push({
       key: "applications",
-      label: "My applications",
+      label: "Your applications",
+      rowNoun: "application",
       icon: "file",
       status: applicationsStatus,
       summary:
@@ -229,11 +196,8 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
       onRetry: () => applicationsHook.refresh(),
       empty: {
         prompt: "Browse funding programs and submit your first application.",
-        cta: { label: "Explore programs", icon: "bank" },
+        cta: { label: "Explore programs", icon: "bank", href: PAGES.REGISTRY.ROOT },
       },
-      render: () => (
-        <ApplicationsFullView communitySlug={communitySlug} applicationsHook={applicationsHook} />
-      ),
     });
   }
 
@@ -287,6 +251,7 @@ export function useDashboardModules(): DashboardModulesState {
     hasPrograms: hasReviewerPrograms,
     isLoading: isReviewerProgramsLoading,
     error: reviewerProgramsError,
+    refetch: refetchReviewerPrograms,
   } = useReviewerPrograms({ enabled: tokenReady });
   const programLinks = useMemo(
     () => toReviewerProgramLinks(reviewerPrograms ?? []),
@@ -311,19 +276,15 @@ export function useDashboardModules(): DashboardModulesState {
     communities: adminCommunities,
     isLoading: isAdminLoading,
     isError: isAdminError,
+    refetch: refetchAdminCommunities,
   } = useDashboardAdmin({ enabled: tokenReady });
 
   const applicationsHook = useUserApplications(communitySlug ?? undefined, { enabled: tokenReady });
 
-  // Only the first three applications surface on the overview tile; enriching
-  // just those keeps the overview light (≤3 program-config fetches, cached and
-  // shared with the drill-in) while giving each row a resolved community so its
-  // pill deep-links to the application detail.
-  const topApplications = useMemo(
-    () => applicationsHook.applications.slice(0, 3),
-    [applicationsHook.applications]
+  const enrichedApplications = useEnrichedApplications(
+    applicationsHook.applications,
+    communitySlug ?? undefined
   );
-  const enrichedApplications = useEnrichedApplications(topApplications, communitySlug ?? undefined);
 
   const advisor = useAdvisorData(tokenReady);
 
@@ -347,7 +308,7 @@ export function useDashboardModules(): DashboardModulesState {
   useEffect(() => {
     if (!ready || authenticated) return;
     if (isWhitelabel) return;
-    // Preserve the exact target (incl. a drill-in path like /dashboard/reviews)
+    // Preserve the exact target (incl. a drill-in path like /dashboard/advisor)
     // so login returns the user where they were headed, not the home page.
     setPostLoginRedirect(
       `${window.location.pathname}${window.location.search}${window.location.hash}`
@@ -400,14 +361,14 @@ export function useDashboardModules(): DashboardModulesState {
     authenticated: Boolean(authenticated),
     advisor,
     projects,
-    isLoadingProjects,
-    isProjectsError,
     refetchProjects,
     projectsStatus,
     showReviews,
     reviewsStatus,
     reviewsSummary: reviewsSummary.summary,
-    reviewerPrograms,
+    retryReviews: reviewsSummary.retry,
+    retryPrograms: () => void refetchReviewerPrograms(),
+    retryCommunities: () => void refetchAdminCommunities(),
     programLinks,
     programsStatus,
     adminCommunities,
@@ -416,7 +377,6 @@ export function useDashboardModules(): DashboardModulesState {
     applicationsStatus,
     applicationsHook,
     enrichedApplications,
-    communitySlug: communitySlug ?? undefined,
   });
 
   return {

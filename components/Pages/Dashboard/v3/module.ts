@@ -17,6 +17,9 @@ export const DASHBOARD_MODULE_KEYS = [
 
 export type DashboardModuleKey = (typeof DASHBOARD_MODULE_KEYS)[number];
 
+/** The only module that still opens its own page; every other key expands inline. */
+export const DRILL_IN_MODULE_KEY: DashboardModuleKey = "advisor";
+
 /**
  * A dashboard role module. The orchestrator builds one per active role and
  * hands them to the bento overview, which renders a summary tile per module
@@ -31,12 +34,14 @@ export interface DashModule {
   brand?: boolean;
   status: ModuleStatus;
   summary?: ModuleSummary;
+  /** Singular noun for one row, e.g. "project", used in "View all 6 projects". */
+  rowNoun?: string;
   onRetry?: () => void;
   /** Copy + primary CTA shown on the empty tile. */
   empty: {
     prompt: string;
-    cta: { label: string; icon?: string };
+    cta: { label: string; icon?: string; href?: string };
   };
   /** Full drill-in view. */
-  render: () => React.ReactNode;
+  render?: () => React.ReactNode;
 }

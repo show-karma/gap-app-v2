@@ -1,9 +1,11 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
+import { memo } from "react";
 import { Link } from "@/src/components/navigation/Link";
 import { cn } from "@/utilities/tailwind";
 import type { DashModule } from "./module";
+import type { TileRow } from "./primitives";
 import { SoftIcon } from "./SoftIcon";
 import {
   BTN_BASE,
@@ -69,60 +71,69 @@ export function TileFace({ module }: { module: DashModule }) {
         </>
       ) : (
         <div className="flex flex-col gap-2.5">
-          {rows.map((r, i) => {
-            const rowClass =
-              "flex min-w-0 items-center gap-[9px] text-[13px] font-[550] text-sf-ink-soft";
-            const inner = (
-              <>
-                {r.imageUrl ? (
-                  <img
-                    className="h-[18px] w-[18px] flex-none rounded-[5px] bg-sf-chip object-cover"
-                    src={r.imageUrl}
-                    alt=""
-                  />
-                ) : (
-                  <r.icon className="h-[13px] w-[13px] flex-none text-sf-muted" aria-hidden />
-                )}
-                <span
-                  className={cn(
-                    "overflow-hidden text-ellipsis whitespace-nowrap",
-                    r.href && "group-hover/row:underline"
-                  )}
-                >
-                  {r.label}
-                </span>
-                {r.badge ? (
-                  <span className={cn(badgeClasses(r.badge.tone), "ml-auto flex-none")}>
-                    {r.badge.label}
-                  </span>
-                ) : null}
-              </>
-            );
-            // A row with a target deep-links to where its work lives. It sits
-            // above the tile's stretched "open module" link (relative z-[1]), so
-            // the pill/row navigates to the item, not the module overview.
-            return r.href ? (
-              <Link
-                className={cn(
-                  "group/row relative z-[1] transition-colors hover:text-sf-heading",
-                  rowClass
-                )}
-                href={r.href}
-                key={`${key}-row-${i}`}
-              >
-                {inner}
-              </Link>
-            ) : (
-              <div className={rowClass} key={`${key}-row-${i}`}>
-                {inner}
-              </div>
-            );
-          })}
+          {rows.map((r, i) => (
+            <TileRowItem key={`${key}-row-${i}`} row={r} />
+          ))}
         </div>
       )}
     </>
   );
 }
+
+const ROW_CLASS = "flex min-w-0 items-center gap-[9px] text-[13px] font-[550] text-sf-ink-soft";
+
+/**
+ * One summary row. A row with a target deep-links to where its work lives; on
+ * the advisor tile it sits above the stretched "open module" link (z-[1]).
+ */
+export const TileRowItem = memo(function TileRowItem({
+  row,
+  className,
+}: {
+  row: TileRow;
+  className?: string;
+}) {
+  const inner = (
+    <>
+      {row.imageUrl ? (
+        <img
+          className="h-[18px] w-[18px] flex-none rounded-[5px] bg-sf-chip object-cover"
+          src={row.imageUrl}
+          alt=""
+        />
+      ) : (
+        <row.icon className="h-[13px] w-[13px] flex-none text-sf-muted" aria-hidden />
+      )}
+      <span
+        className={cn(
+          "overflow-hidden text-ellipsis whitespace-nowrap",
+          row.href && "group-hover/row:underline"
+        )}
+      >
+        {row.label}
+      </span>
+      {row.badge ? (
+        <span className={cn(badgeClasses(row.badge.tone), "ml-auto flex-none")}>
+          {row.badge.label}
+        </span>
+      ) : null}
+    </>
+  );
+  return row.href ? (
+    <Link
+      className={cn(
+        "group/row relative z-[1] transition-colors hover:text-sf-heading",
+        ROW_CLASS,
+        className
+      )}
+      href={row.href}
+    >
+      {inner}
+    </Link>
+  ) : (
+    <div className={cn(ROW_CLASS, className)}>{inner}</div>
+  );
+});
 
 /** The loading (skeleton) face — a tile with no data yet. */
 export function TileFaceSkeleton() {

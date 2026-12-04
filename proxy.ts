@@ -295,17 +295,10 @@ export async function proxy(request: NextRequest) {
     return redirectToGov(request);
   }
 
-  // Dashboard redirects — the drill-ins are real nested routes now
-  // (/dashboard/[module]), not a #hash on the overview.
   // nextUrl.clone() keeps the query; `new URL(path, request.url)` would drop it.
-  if (path === "/my-projects") {
+  if (path === "/my-projects" || path === "/my-reviews") {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard/projects";
-    return NextResponse.redirect(url, 301);
-  }
-  if (path === "/my-reviews") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard/reviews";
+    url.pathname = "/dashboard";
     return NextResponse.redirect(url, 301);
   }
 

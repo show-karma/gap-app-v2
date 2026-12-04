@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Dashboard } from "@/components/Pages/Dashboard/Dashboard";
@@ -205,8 +205,8 @@ describe("Dashboard", () => {
 
   it("redirects unauthenticated users away, preserving the target path", async () => {
     // The post-login redirect preserves the exact path (incl. a drill-in like
-    // /dashboard/reviews), not a hardcoded /dashboard.
-    window.history.replaceState(null, "", "/dashboard/reviews");
+    // /dashboard/advisor), not a hardcoded /dashboard.
+    window.history.replaceState(null, "", "/dashboard/advisor");
     const replace = vi.fn();
     mockUseRouter.mockReturnValue({ replace });
     setupAuth({ authenticated: false, address: undefined, ready: true });
@@ -214,7 +214,7 @@ describe("Dashboard", () => {
     const { container } = render(<Dashboard />, { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(mockSetPostLoginRedirect).toHaveBeenCalledWith("/dashboard/reviews");
+      expect(mockSetPostLoginRedirect).toHaveBeenCalledWith("/dashboard/advisor");
       expect(replace).toHaveBeenCalledWith("/");
     });
 
@@ -241,28 +241,8 @@ describe("Dashboard", () => {
 
     render(<Dashboard />, { wrapper: createWrapper() });
 
-    // My projects should show only if the user has projects.
-    expect(screen.queryByText("My projects")).not.toBeInTheDocument();
-  });
-
-  it("drills into the full projects section from the tile", async () => {
-    mockUseQuery.mockReturnValue({
-      data: [{ uid: "project-1", details: { title: "Project One" } }],
-      isLoading: false,
-      isSuccess: true,
-      isError: false,
-      refetch: vi.fn(),
-    });
-
-    render(<Dashboard />, { wrapper: createWrapper() });
-
-    fireEvent.click(screen.getByRole("button", { name: /open my projects/i }));
-
-    // The overview <-> drill-in switch animates (AnimatePresence mode="wait"),
-    // so the new content mounts once the outgoing view's exit finishes.
-    expect(await screen.findByText("Project One")).toBeInTheDocument();
-    expect(screen.getByText("My projects")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /back to overview/i })).toBeInTheDocument();
+    // Your projects should show only if the user has projects.
+    expect(screen.queryByText("Your projects")).not.toBeInTheDocument();
   });
 
   it("does not render empty state when user has projects", () => {
@@ -344,58 +324,6 @@ describe("Dashboard", () => {
     expect(screen.getByText(/couldn.t verify your permissions/i)).toBeInTheDocument();
   });
 
-  it("hides the admin panel banner while drilled into a module, and restores it on back", async () => {
-    // Admin panel should show only for a super-admin (staff), not for a
-    // registry admin (Allo registry curator — a distinct, lesser role).
-    mockUseStaff.mockReturnValue({ isStaff: true, isLoading: false });
-    mockUseQuery.mockReturnValue({
-      data: [{ uid: "project-1", details: { title: "Project One" } }],
-      isLoading: false,
-      isSuccess: true,
-      isError: false,
-      refetch: vi.fn(),
-    });
-
-    render(<Dashboard />, { wrapper: createWrapper() });
-
-    // Overview: the admin banner sits below the bento grid.
-    expect(screen.getByText("Admin panel")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /open my projects/i }));
-
-    // Drilled in: the banner is a bento-overview affordance, so it hides. This
-    // is driven by Dashboard's own isDrilledIn state (not the BentoOverview
-    // transition), so it updates immediately — no need to await it.
-    expect(screen.queryByText("Admin panel")).not.toBeInTheDocument();
-
-    // The overview <-> drill-in switch animates (AnimatePresence mode="wait"),
-    // so the back button mounts once the drill-in's enter transition settles.
-    fireEvent.click(await screen.findByRole("button", { name: /back to overview/i }));
-
-    // Back on the overview: the banner returns.
-    expect(await screen.findByText("Admin panel")).toBeInTheDocument();
-  });
-
-  it("surfaces a recoverable projects error via the tile and drill-in", async () => {
-    mockUseQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      isSuccess: false,
-      isError: true,
-      refetch: vi.fn(),
-    });
-
-    render(<Dashboard />, { wrapper: createWrapper() });
-
-    // The tile shows a recover affordance; the full retry lives in the drill-in.
-    expect(screen.getByText("My projects")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /open my projects/i }));
-
-    expect(await screen.findByText(/Unable to load your projects/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
-  });
-
   it("does not show empty state when projects query fails", () => {
     mockUseQuery.mockReturnValue({
       data: [],
@@ -419,7 +347,7 @@ describe("Dashboard", () => {
     it("hides the communities tile for users with no admin communities", () => {
       render(<Dashboard />, { wrapper: createWrapper() });
 
-      expect(screen.queryByText("My communities")).not.toBeInTheDocument();
+      expect(screen.queryByText("Your communities")).not.toBeInTheDocument();
       expect(screen.queryByText(/No communities yet/i)).not.toBeInTheDocument();
     });
 
@@ -449,7 +377,7 @@ describe("Dashboard", () => {
 
       render(<Dashboard />, { wrapper: createWrapper() });
 
-      expect(screen.getByText("My communities")).toBeInTheDocument();
+      expect(screen.getByText("Your communities")).toBeInTheDocument();
       expect(screen.getByText(/Couldn't load this section/i)).toBeInTheDocument();
     });
 
@@ -487,7 +415,7 @@ describe("Dashboard", () => {
       // genuine "get started" empty state, so the tile is hidden entirely.
       render(<Dashboard />, { wrapper: createWrapper() });
 
-      expect(screen.queryByText("My applications")).not.toBeInTheDocument();
+      expect(screen.queryByText("Your applications")).not.toBeInTheDocument();
     });
 
     it("always orders the projects tile before the applications tile", () => {
@@ -546,10 +474,10 @@ describe("Dashboard", () => {
       expect(screen.getByText("Admin panel")).toBeInTheDocument();
     });
 
-    it("hides My reviews for a user with no reviewer role and no admin pending applications", () => {
+    it("hides Your reviews for a user with no reviewer role and no admin pending applications", () => {
       render(<Dashboard />, { wrapper: createWrapper() });
 
-      expect(screen.queryByText("My reviews")).not.toBeInTheDocument();
+      expect(screen.queryByText("Your reviews")).not.toBeInTheDocument();
     });
 
     it("shows getting-started cards when the user matches no role module", () => {
@@ -582,7 +510,7 @@ describe("Dashboard", () => {
 
       render(<Dashboard />, { wrapper: createWrapper() });
 
-      expect(screen.getByText("My projects")).toBeInTheDocument();
+      expect(screen.getByText("Your projects")).toBeInTheDocument();
       // Secondary variant heading, not the first-run one.
       expect(screen.queryByText("Get started with Karma")).not.toBeInTheDocument();
       expect(screen.getByText("Explore more on Karma")).toBeInTheDocument();
@@ -593,7 +521,7 @@ describe("Dashboard", () => {
       expect(screen.getByText("Find funders")).toBeInTheDocument();
     });
 
-    it("shows My reviews for a community admin/owner with pending applications, even without an explicit reviewer role", () => {
+    it("shows Your reviews for a community admin/owner with pending applications, even without an explicit reviewer role", () => {
       mockUseDashboardAdmin.mockReturnValue({
         communities: [
           {
@@ -613,7 +541,7 @@ describe("Dashboard", () => {
 
       render(<Dashboard />, { wrapper: createWrapper() });
 
-      expect(screen.getByText("My reviews")).toBeInTheDocument();
+      expect(screen.getByText("Your reviews")).toBeInTheDocument();
     });
   });
 });

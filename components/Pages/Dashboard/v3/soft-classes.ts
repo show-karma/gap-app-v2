@@ -49,8 +49,10 @@ export const SK = "animate-dashv3-pulse rounded-lg bg-sf-skeleton";
 /* Bento tile shell — shared by the button (BentoTile) and link (BentoTileLink)
    variants so both render an identical face. Flat bordered card (rounded-xl +
    border, no shadow), theme-driven via the --sf-* tokens. */
-export const TILE_BASE =
-  "relative flex flex-col gap-3 rounded-sf-card border border-sf-line bg-sf-card p-5 text-left transition-colors hover:bg-sf-hover";
+export const TILE_STATIC =
+  "relative flex flex-col gap-3 rounded-sf-card border border-sf-line bg-sf-card p-5 text-left";
+
+export const TILE_BASE = `${TILE_STATIC} transition-colors hover:bg-sf-hover`;
 
 /**
  * Shared `view-transition-name` for a module's tile and its `/dashboard/[module]`
