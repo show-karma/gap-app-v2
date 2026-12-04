@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import toast from "react-hot-toast";
 import { useAuth } from "@/hooks/useAuth";
-import type { ApplicationComment } from "@/types/funding-platform";
+import type { ApplicationComment, ReviewerRecommendation } from "@/types/funding-platform";
 import {
   createReviewerComment,
   deleteReviewerComment,
@@ -51,7 +51,13 @@ export function useReviewerComments(referenceNumber: string) {
   const invalidate = () => queryClient.invalidateQueries({ queryKey });
 
   const createMutation = useMutation({
-    mutationFn: (content: string) => createReviewerComment(referenceNumber, content),
+    mutationFn: ({
+      content,
+      recommendation,
+    }: {
+      content: string;
+      recommendation?: ReviewerRecommendation;
+    }) => createReviewerComment(referenceNumber, content, recommendation),
     onSuccess: (created) => {
       queryClient.setQueryData<ApplicationComment[]>(queryKey, (old) => [...(old ?? []), created]);
     },
@@ -80,8 +86,8 @@ export function useReviewerComments(referenceNumber: string) {
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
-    addComment: async (content: string) => {
-      await createMutation.mutateAsync(content);
+    addComment: async (content: string, recommendation?: ReviewerRecommendation) => {
+      await createMutation.mutateAsync({ content, recommendation });
     },
     editComment: async (commentId: string, content: string) => {
       await editMutation.mutateAsync({ commentId, content });

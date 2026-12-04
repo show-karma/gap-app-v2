@@ -122,6 +122,7 @@ export const INDEXER = {
         `/v2/applications/${referenceNumber}/reviewer-comments`,
       REVIEWER_COMMENT: (referenceNumber: string, commentId: string) =>
         `/v2/applications/${referenceNumber}/reviewer-comments/${commentId}`,
+      REVIEWER_RECOMMENDATIONS: "/v2/reviewer-recommendations",
       DELETE: (referenceNumber: string) => `/v2/funding-applications/${referenceNumber}`,
     },
     SEARCH: (query: string, limit: number = 10) =>

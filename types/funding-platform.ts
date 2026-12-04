@@ -12,6 +12,17 @@ export type FundingApplicationStatusV2 =
   | "resubmitted";
 
 // Application Comment Types
+/** Values come from the indexer's recommendation options endpoint. */
+export type ReviewerRecommendation = string;
+
+export type ReviewerRecommendationTone = "positive" | "caution" | "negative" | "neutral";
+
+export interface ReviewerRecommendationOption {
+  value: ReviewerRecommendation;
+  label: string;
+  tone: ReviewerRecommendationTone;
+}
+
 export interface ApplicationComment {
   id: string;
   applicationId: string;
@@ -27,6 +38,8 @@ export interface ApplicationComment {
     editedAt: string | Date;
     editedBy: string;
   }>;
+  /** Reviewer Discussion only: the verdict posted with this comment. */
+  recommendation?: ReviewerRecommendation | null;
   createdAt: string | Date;
   updatedAt: string | Date;
 }
