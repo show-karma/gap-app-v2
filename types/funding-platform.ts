@@ -206,6 +206,7 @@ export interface IFundingApplication {
   };
   appReviewers?: string[]; // Array of program reviewer addresses assigned to this application
   milestoneReviewers?: string[]; // Array of milestone reviewer addresses assigned to this application
+  allMilestonesReviewed?: boolean; // Set by the indexer on approved applications without milestone reviewers: every grant milestone is verified or cancelled
   postApprovalCompleted?: boolean; // Indicates if post-approval form has been completed
   // Server-resolved display name for the project/proposal. Prefers a title
   // from submitted form data; falls back to the linked Karma project's title

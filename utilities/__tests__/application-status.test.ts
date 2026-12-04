@@ -122,6 +122,27 @@ describe("isMissingMilestoneReviewer", () => {
     expect(isMissingMilestoneReviewer({ status: "approved" })).toBe(true);
   });
 
+  it("should_not_flag_an_approved_application_whose_milestones_are_all_reviewed", () => {
+    expect(
+      isMissingMilestoneReviewer({
+        status: "approved",
+        milestoneReviewers: [],
+        allMilestonesReviewed: true,
+      })
+    ).toBe(false);
+  });
+
+  it("should_flag_it_when_the_indexer_reports_open_milestones_or_sends_no_flag", () => {
+    expect(
+      isMissingMilestoneReviewer({
+        status: "approved",
+        milestoneReviewers: [],
+        allMilestonesReviewed: false,
+      })
+    ).toBe(true);
+    expect(isMissingMilestoneReviewer({ status: "approved", milestoneReviewers: [] })).toBe(true);
+  });
+
   it.each(["draft", "pending", "under_review", "revision_requested", "resubmitted", "rejected"])(
     "should_never_flag_a_%s_application",
     (status) => {
