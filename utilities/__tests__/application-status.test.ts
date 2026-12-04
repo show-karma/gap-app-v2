@@ -1,6 +1,8 @@
 import {
   formatApplicationStatus,
   getStatusUpdateErrorMessage,
+  isMissingAppReviewer,
+  isMissingMilestoneReviewer,
   isStatusConflictError,
   STATUS_CONFLICT_MESSAGE,
 } from "@/utilities/application-status";
@@ -90,5 +92,46 @@ describe("formatApplicationStatus", () => {
   it("formats other application statuses", () => {
     expect(formatApplicationStatus("under_review")).toBe("Under Review");
     expect(formatApplicationStatus("custom_status")).toBe("Custom Status");
+  });
+});
+
+describe("isMissingAppReviewer", () => {
+  it.each(["pending", "under_review", "revision_requested", "resubmitted"])(
+    "should_flag_a_%s_application_with_no_reviewer",
+    (status) => {
+      expect(isMissingAppReviewer({ status, appReviewers: [] })).toBe(true);
+      expect(isMissingAppReviewer({ status })).toBe(true);
+    }
+  );
+
+  it.each(["draft", "approved", "rejected", "withdrawn"])(
+    "should_never_flag_a_%s_application",
+    (status) => {
+      expect(isMissingAppReviewer({ status, appReviewers: [] })).toBe(false);
+    }
+  );
+
+  it("should_not_flag_an_application_that_has_a_reviewer", () => {
+    expect(isMissingAppReviewer({ status: "pending", appReviewers: ["0xabc"] })).toBe(false);
+  });
+});
+
+describe("isMissingMilestoneReviewer", () => {
+  it("should_flag_an_approved_application_with_no_milestone_reviewer", () => {
+    expect(isMissingMilestoneReviewer({ status: "approved", milestoneReviewers: [] })).toBe(true);
+    expect(isMissingMilestoneReviewer({ status: "approved" })).toBe(true);
+  });
+
+  it.each(["draft", "pending", "under_review", "revision_requested", "resubmitted", "rejected"])(
+    "should_never_flag_a_%s_application",
+    (status) => {
+      expect(isMissingMilestoneReviewer({ status, milestoneReviewers: [] })).toBe(false);
+    }
+  );
+
+  it("should_not_flag_an_approved_application_that_has_a_milestone_reviewer", () => {
+    expect(isMissingMilestoneReviewer({ status: "approved", milestoneReviewers: ["0xabc"] })).toBe(
+      false
+    );
   });
 });

@@ -64,3 +64,28 @@ export function formatApplicationStatus(status: string): string {
       .join(" ")
   );
 }
+
+const STATUSES_AWAITING_APP_REVIEWER = new Set([
+  "pending",
+  "under_review",
+  "revision_requested",
+  "resubmitted",
+]);
+
+/** Mirrors the backend's daily "applications need a reviewer" email. */
+export function isMissingAppReviewer(application: {
+  status: string;
+  appReviewers?: string[];
+}): boolean {
+  return (
+    STATUSES_AWAITING_APP_REVIEWER.has(application.status) &&
+    (application.appReviewers?.length ?? 0) === 0
+  );
+}
+
+export function isMissingMilestoneReviewer(application: {
+  status: string;
+  milestoneReviewers?: string[];
+}): boolean {
+  return application.status === "approved" && (application.milestoneReviewers?.length ?? 0) === 0;
+}

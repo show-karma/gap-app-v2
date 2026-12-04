@@ -18,6 +18,17 @@ describe("MultiSelectDropdown", () => {
     });
   });
 
+  describe("invalid", () => {
+    it("marks the trigger invalid with a red border and no message", () => {
+      render(<MultiSelectDropdown items={items} selectedIds={[]} onChange={vi.fn()} invalid />);
+
+      const trigger = screen.getByRole("combobox");
+      expect(trigger).toHaveAttribute("aria-invalid", "true");
+      expect(trigger.className).toContain("border-red-500");
+      expect(screen.queryByText(/./, { selector: "p.text-red-500" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("unknown/orphan selections", () => {
     it("hides a selected id with no matching item by default", () => {
       render(

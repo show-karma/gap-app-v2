@@ -156,6 +156,7 @@ describe("ReviewerAssignmentDropdown", () => {
       onAssignmentChange?: () => void;
       onAddReviewer?: ReturnType<typeof vi.fn>;
       isAddingReviewer?: boolean;
+      needsReviewer?: boolean;
     } = {}
   ) => {
     const {
@@ -171,6 +172,7 @@ describe("ReviewerAssignmentDropdown", () => {
         publicAddress: "0x4444444444444444444444444444444444444444",
       }),
       isAddingReviewer = false,
+      needsReviewer,
     } = props;
 
     return render(
@@ -184,6 +186,7 @@ describe("ReviewerAssignmentDropdown", () => {
           onAssignmentChange={onAssignmentChange}
           onAddReviewer={onAddReviewer}
           isAddingReviewer={isAddingReviewer}
+          needsReviewer={needsReviewer}
         />
       </QueryClientProvider>
     );
@@ -197,10 +200,16 @@ describe("ReviewerAssignmentDropdown", () => {
       expect(screen.getByTestId("placeholder")).toHaveTextContent("Select app reviewers...");
     });
 
+    it("should_prompt_to_add_reviewers_when_the_application_needs_one", () => {
+      renderComponent({ reviewerType: ReviewerType.APP, needsReviewer: true });
+
+      expect(screen.getByTestId("placeholder")).toHaveTextContent("Add Reviewers");
+    });
+
     it("should render dropdown with correct placeholder for milestone reviewers", () => {
       renderComponent({ reviewerType: ReviewerType.MILESTONE });
 
-      expect(screen.getByTestId("placeholder")).toHaveTextContent("Select milestone reviewers...");
+      expect(screen.getByTestId("placeholder")).toHaveTextContent("Add Reviewers");
     });
 
     it("should render all available reviewers as options", () => {
