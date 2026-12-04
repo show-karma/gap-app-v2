@@ -106,13 +106,13 @@ describe("canonical host preserves the query", () => {
   it("keeps the query on /my-projects", async () => {
     const location = await locationOf(`/my-projects${QUERY}`, CANONICAL_HOST);
 
-    expect(location).toBe(`https://${CANONICAL_HOST}/dashboard/projects${QUERY}`);
+    expect(location).toBe(`https://${CANONICAL_HOST}/dashboard${QUERY}`);
   });
 
   it("keeps the query on /my-reviews", async () => {
     const location = await locationOf(`/my-reviews${QUERY}`, CANONICAL_HOST);
 
-    expect(location).toBe(`https://${CANONICAL_HOST}/dashboard/reviews${QUERY}`);
+    expect(location).toBe(`https://${CANONICAL_HOST}/dashboard${QUERY}`);
   });
 
   it("keeps the query when expanding a chosen community slug to /community/<slug>", async () => {

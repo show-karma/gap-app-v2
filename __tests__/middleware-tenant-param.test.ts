@@ -291,8 +291,8 @@ describe("redirects still run before the rewrite", () => {
   });
 
   it.each([
-    ["/my-projects", "/dashboard/projects"],
-    ["/my-reviews", "/dashboard/reviews"],
+    ["/my-projects", "/dashboard"],
+    ["/my-reviews", "/dashboard"],
   ])("301s %s to %s without the tenant prefix", async (from, to) => {
     const response = await proxy(createRequest(CANONICAL_HOST, from));
 

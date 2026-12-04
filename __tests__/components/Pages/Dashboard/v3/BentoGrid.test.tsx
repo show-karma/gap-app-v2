@@ -36,21 +36,31 @@ const makeModule = (
   render: () => <div>{label} DETAIL</div>,
 });
 
-describe("BentoGrid (route-based overview)", () => {
-  it("renders one link per module pointing at /dashboard/[module]", () => {
-    const modules = [makeModule("projects", "My projects"), makeModule("reviews", "My reviews")];
+describe("BentoGrid", () => {
+  it("links the advisor tile to its own page", () => {
+    render(<BentoGrid modules={[makeModule("advisor", "Funder research")]} />);
+
+    expect(screen.getByRole("link", { name: /Funder research/i })).toHaveAttribute(
+      "href",
+      "/dashboard/advisor"
+    );
+  });
+
+  it("renders list tiles as sections with no link to a separate page", () => {
+    const modules = [
+      makeModule("projects", "Your projects"),
+      makeModule("reviews", "Your reviews"),
+    ];
     render(<BentoGrid modules={modules} />);
 
-    const projects = screen.getByRole("link", { name: /My projects/i });
-    const reviews = screen.getByRole("link", { name: /My reviews/i });
-    expect(projects).toHaveAttribute("href", "/dashboard/projects");
-    expect(reviews).toHaveAttribute("href", "/dashboard/reviews");
-    // The overview never renders a module's drill-in content — only the tiles.
+    expect(screen.getByRole("region", { name: "Your projects" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Your reviews" })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByText(/DETAIL/)).not.toBeInTheDocument();
   });
 
-  it("renders a loading tile as a non-link (nothing to navigate to yet)", () => {
-    render(<BentoGrid modules={[makeModule("communities", "My communities", "loading")]} />);
+  it("renders a loading tile as a skeleton", () => {
+    render(<BentoGrid modules={[makeModule("communities", "Your communities", "loading")]} />);
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(document.querySelector('[data-comment-anchor="tile-communities"]')).toBeInTheDocument();

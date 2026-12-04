@@ -4,7 +4,7 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { notFound, redirect, useParams } from "next/navigation";
 import { type MouseEvent, useEffect, useState } from "react";
 import { useDashboardContext } from "@/components/Pages/Dashboard/DashboardProvider";
-import { DASHBOARD_MODULE_KEYS } from "@/components/Pages/Dashboard/v3/module";
+import { DASHBOARD_MODULE_KEYS, DRILL_IN_MODULE_KEY } from "@/components/Pages/Dashboard/v3/module";
 import { SkeletonList } from "@/components/Pages/Dashboard/v3/primitives";
 import { moduleTransitionName } from "@/components/Pages/Dashboard/v3/soft-classes";
 import {
@@ -36,6 +36,7 @@ export default function DashboardModulePage() {
   const navigate = useDashboardTransition();
   const activeModule = modules.find((m) => m.key === params.module);
   const isKnownKey = (DASHBOARD_MODULE_KEYS as readonly string[]).includes(params.module);
+  const hasOwnPage = params.module === DRILL_IN_MODULE_KEY;
 
   // Tell an in-flight open transition the drill-in has painted so it can
   // capture the "after" snapshot and run the morph.
@@ -58,11 +59,14 @@ export default function DashboardModulePage() {
     return () => clearTimeout(timer);
   }, [activeModule, isSettled]);
 
+  if (!isKnownKey) {
+    notFound();
+  }
+  if (!hasOwnPage) {
+    redirect(PAGES.DASHBOARD);
+  }
+
   if (!activeModule) {
-    // A key that isn't a real module is a genuine 404, immediately.
-    if (!isKnownKey) {
-      notFound();
-    }
     // Known key: hold a skeleton while data resolves (and through the grace),
     // then — if the module still hasn't appeared — the user isn't gated for it.
     if (!isSettled || !graceExpired) {
@@ -89,7 +93,7 @@ export default function DashboardModulePage() {
         Back to overview
       </Link>
       <div style={{ viewTransitionName: moduleTransitionName(activeModule.key) }}>
-        {activeModule.render()}
+        {activeModule.render?.()}
       </div>
     </div>
   );

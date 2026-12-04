@@ -35,6 +35,8 @@ export interface TileRow {
 export interface ModuleSummary {
   big: number | string;
   rows: TileRow[];
+  /** How many rows exist when `rows` holds only the first page of them. */
+  rowsTotal?: number;
 }
 
 /* ── Section (drill-in wrapper) ───────────────────────────────── */

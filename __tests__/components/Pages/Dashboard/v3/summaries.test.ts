@@ -57,12 +57,12 @@ describe("buildProjectsSummary", () => {
     expect(summary.rows[0].badge).toEqual({ tone: "green", label: "All caught up" });
   });
 
-  it("caps preview rows at three", () => {
+  it("returns a row for every project so the tile can expand", () => {
     const summary = buildProjectsSummary(
       Array.from({ length: 5 }, (_, i) => project(`P${i}`, [{ completed: true, milestones: [] }]))
     );
     expect(summary.big).toBe(5);
-    expect(summary.rows).toHaveLength(3);
+    expect(summary.rows).toHaveLength(5);
   });
 });
 

@@ -16,6 +16,7 @@ const STATS_ONLY_FILTERS = { limit: 1 } as const;
 export interface ReviewsSummaryResult {
   status: ModuleStatus;
   summary?: ModuleSummary;
+  retry: () => void;
 }
 
 /**
@@ -43,9 +44,15 @@ export function useReviewsSummary(
     })),
   });
 
-  if (communities.length === 0) return { status: "empty" };
-  if (queries.some((q) => q.isLoading)) return { status: "loading" };
-  if (queries.length > 0 && queries.every((q) => q.isError)) return { status: "error" };
+  const retry = () => {
+    for (const q of queries) {
+      if (q.isError) void q.refetch();
+    }
+  };
+
+  if (communities.length === 0) return { status: "empty", retry };
+  if (queries.some((q) => q.isLoading)) return { status: "loading", retry };
+  if (queries.length > 0 && queries.every((q) => q.isError)) return { status: "error", retry };
 
   const perCommunity = communities.map((c, i) => ({
     id: c.id,
@@ -58,7 +65,6 @@ export function useReviewsSummary(
 
   const rows: TileRow[] = [...withWork]
     .sort((a, b) => b.action - a.action)
-    .slice(0, 3)
     .map((c) => ({
       icon: Eye,
       label: c.name,
@@ -67,5 +73,5 @@ export function useReviewsSummary(
       href: PAGES.MANAGE.ACTION_ITEMS(c.id),
     }));
 
-  return { status: "ready", summary: { big: totalAction, rows } };
+  return { status: "ready", summary: { big: totalAction, rows }, retry };
 }

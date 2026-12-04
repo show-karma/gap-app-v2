@@ -88,7 +88,7 @@ export function BentoOverview({
           <ArrowLeftIcon className="h-4 w-4" />
           Back to overview
         </button>
-        {focusedModule.render()}
+        {focusedModule.render?.()}
       </div>
     );
   }

@@ -222,6 +222,12 @@ const nextConfig: NextConfig = {
         destination: "/assets/previews/background.jpg",
         permanent: true,
       },
+      // Dashboard sections expand inline now; only the advisor keeps its page.
+      {
+        source: "/dashboard/:module(projects|reviews|programs|communities|applications)",
+        destination: "/dashboard",
+        permanent: false,
+      },
       // The foundations landing page became the homepage.
       {
         source: "/foundations",
