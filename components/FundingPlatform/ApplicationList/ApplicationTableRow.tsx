@@ -9,6 +9,7 @@ import type { MilestoneReviewer } from "@/services/milestone-reviewers.service";
 import type { ProgramReviewer } from "@/services/program-reviewers.service";
 import type { FundingApplicationStatusV2, IFundingApplication } from "@/types/funding-platform";
 import type { KycStatusResponse } from "@/types/kyc";
+import { isMissingAppReviewer, isMissingMilestoneReviewer } from "@/utilities/application-status";
 import { PAGES } from "@/utilities/pages";
 import { formatAIScore } from "../helper/getAIScore";
 import { formatInternalAIScore } from "../helper/getInternalAIScore";
@@ -80,6 +81,9 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
   const [evaluationType, setEvaluationType] = useState<EvaluationType>("external");
 
   const projectDisplayName = application.resolvedProjectName || application.referenceNumber;
+  const missingAppReviewer = showAppReviewersColumn && isMissingAppReviewer(application);
+  const missingMilestoneReviewer =
+    showMilestoneReviewersColumn && isMissingMilestoneReviewer(application);
 
   const handleAIScoreClick = (e: React.MouseEvent, type: EvaluationType) => {
     e.stopPropagation();
@@ -204,6 +208,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
                 onAssignmentChange={onReviewerAssignmentChange}
                 onAddReviewer={onAddProgramReviewer}
                 isAddingReviewer={isAddingProgramReviewer}
+                needsReviewer={missingAppReviewer}
               />
             </div>
           </td>
@@ -222,6 +227,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
                 onAssignmentChange={onReviewerAssignmentChange}
                 onAddReviewer={onAddMilestoneReviewer}
                 isAddingReviewer={isAddingMilestoneReviewer}
+                needsReviewer={missingMilestoneReviewer}
               />
             </div>
           </td>

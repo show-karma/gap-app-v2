@@ -95,6 +95,8 @@ interface MultiSelectDropdownProps {
   disabled?: boolean;
   required?: boolean;
   error?: string;
+  /** Red border without a message under the trigger. */
+  invalid?: boolean;
   isLoading?: boolean; // Optional loading state prop
   emptyActionLabel?: string;
   onEmptyAction?: () => void;
@@ -109,6 +111,8 @@ interface MultiSelectDropdownProps {
   unknownSelectionHint?: string;
 }
 
+const isMarkedInvalid = (error: string | undefined, invalid: boolean) => Boolean(error) || invalid;
+
 export const MultiSelectDropdown = ({
   items,
   selectedIds,
@@ -120,6 +124,7 @@ export const MultiSelectDropdown = ({
   disabled = false,
   required = false,
   error,
+  invalid = false,
   isLoading = false,
   emptyActionLabel,
   onEmptyAction,
@@ -128,6 +133,7 @@ export const MultiSelectDropdown = ({
   unknownSelectionHint,
 }: MultiSelectDropdownProps) => {
   const isDisabled = disabled || isLoading;
+  const isInvalid = isMarkedInvalid(error, invalid);
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -234,11 +240,12 @@ export const MultiSelectDropdown = ({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-disabled={isDisabled}
+        aria-invalid={isInvalid}
         tabIndex={isDisabled ? -1 : 0}
         className={cn(
           "relative flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-left text-sm outline-none transition-all dark:border-zinc-700 dark:bg-zinc-800",
           isOpen && !isDisabled && "border-brand-blue dark:border-brand-blue",
-          error && "border-red-500 dark:border-red-500",
+          isInvalid && "border-red-500 dark:border-red-500",
           isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
         )}
         onClick={() => !isDisabled && setIsOpen(!isOpen)}

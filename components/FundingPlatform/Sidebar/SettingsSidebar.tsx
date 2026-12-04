@@ -54,6 +54,7 @@ type SidebarItem = SidebarTabItem | SidebarLinkItem;
 
 // Module-level constant to avoid creating new Set on every render
 const EMPTY_COMPLETED_STEPS = new Set<SidebarTabKey>();
+const EMPTY_ATTENTION_STEPS = new Map<SidebarTabKey, string>();
 
 const getSidebarSections = (
   kycEnabled: boolean,
@@ -158,6 +159,8 @@ interface SettingsSidebarProps {
   programId: string;
   programTitle?: string;
   completedSteps?: Set<SidebarTabKey>;
+  /** Steps with a problem the admin should fix, e.g. no reviewers. Shown in red. */
+  attentionSteps?: Map<SidebarTabKey, string>;
   className?: string;
   kycEnabled?: boolean;
   /**
@@ -206,6 +209,7 @@ export function SettingsSidebar({
   programId,
   programTitle,
   completedSteps = EMPTY_COMPLETED_STEPS,
+  attentionSteps = EMPTY_ATTENTION_STEPS,
   className,
   kycEnabled = false,
   showNotificationConfig = false,
@@ -246,6 +250,7 @@ export function SettingsSidebar({
               {section.items.map((item) => {
                 const isActive = activeTab === item.key;
                 const isCompleted = item.href ? false : completedSteps.has(item.key);
+                const attention = item.href ? undefined : attentionSteps.get(item.key);
                 const Icon = item.icon;
 
                 return (
@@ -266,12 +271,15 @@ export function SettingsSidebar({
                         <Icon
                           className={cn(
                             "w-5 h-5",
-                            isActive
-                              ? "text-blue-600 dark:text-blue-400"
-                              : isCompleted
-                                ? "text-green-600 dark:text-green-400"
-                                : "text-gray-400 dark:text-gray-500"
+                            attention
+                              ? "text-red-600 dark:text-red-400"
+                              : isActive
+                                ? "text-blue-600 dark:text-blue-400"
+                                : isCompleted
+                                  ? "text-green-600 dark:text-green-400"
+                                  : "text-gray-400 dark:text-gray-500"
                           )}
+                          aria-hidden="true"
                         />
                         {isCompleted && !isActive && (
                           <CheckCircleIcon className="absolute -bottom-1 -right-1 w-3 h-3 text-green-600 dark:text-green-400 bg-gray-50 dark:bg-gray-900 rounded-full" />
@@ -291,17 +299,23 @@ export function SettingsSidebar({
                             <span className="text-xs text-red-500 dark:text-red-400">*</span>
                           )}
                         </div>
-                        {item.description && (
-                          <p
-                            className={cn(
-                              "text-xs mt-0.5 truncate",
-                              isActive
-                                ? "text-blue-600/70 dark:text-blue-400/70"
-                                : "text-gray-500 dark:text-gray-400"
-                            )}
-                          >
-                            {item.description}
+                        {attention ? (
+                          <p className="text-xs mt-0.5 truncate text-red-600 dark:text-red-400">
+                            {attention}
                           </p>
+                        ) : (
+                          item.description && (
+                            <p
+                              className={cn(
+                                "text-xs mt-0.5 truncate",
+                                isActive
+                                  ? "text-blue-600/70 dark:text-blue-400/70"
+                                  : "text-gray-500 dark:text-gray-400"
+                              )}
+                            >
+                              {item.description}
+                            </p>
+                          )
                         )}
                       </div>
                     </ItemSurface>

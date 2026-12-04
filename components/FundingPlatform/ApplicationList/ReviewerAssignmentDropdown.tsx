@@ -46,6 +46,7 @@ interface ReviewerAssignmentDropdownProps {
     data: AddReviewerRequest | AddMilestoneReviewerRequest
   ) => Promise<InvitedReviewer>;
   isAddingReviewer?: boolean;
+  needsReviewer?: boolean;
 }
 
 export const ReviewerAssignmentDropdown: FC<ReviewerAssignmentDropdownProps> = ({
@@ -58,6 +59,7 @@ export const ReviewerAssignmentDropdown: FC<ReviewerAssignmentDropdownProps> = (
   onAssignmentChange,
   onAddReviewer,
   isAddingReviewer = false,
+  needsReviewer = false,
 }) => {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -141,7 +143,13 @@ export const ReviewerAssignmentDropdown: FC<ReviewerAssignmentDropdownProps> = (
         items={dropdownItems}
         selectedIds={normalizedAssignedAddresses}
         onChange={assignReviewers}
-        placeholder={isLoading ? "Updating..." : `Select ${reviewerType} reviewers...`}
+        placeholder={
+          isLoading
+            ? "Updating..."
+            : needsReviewer || reviewerType === ReviewerType.MILESTONE
+              ? "Add Reviewers"
+              : `Select ${reviewerType} reviewers...`
+        }
         searchPlaceholder="Search reviewers..."
         className="min-w-[200px]"
         disabled={isLoading}
@@ -151,6 +159,7 @@ export const ReviewerAssignmentDropdown: FC<ReviewerAssignmentDropdownProps> = (
         showUnknownSelections
         formatUnknownLabel={shortAddress}
         unknownSelectionHint={`Not configured as a ${reviewerType} reviewer for this program`}
+        invalid={needsReviewer}
       />
       {communityUID ? (
         <ReviewerPickerModal
