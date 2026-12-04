@@ -143,6 +143,7 @@ export function useApplicationDetailView({
 
   // Status change inline form state
   const [selectedStatus, setSelectedStatus] = useState<ApplicationStatus | null>(null);
+  const [isVerdictOpen, setIsVerdictOpen] = useState(false);
   // Pre-flight freshness read that runs before the inline form opens. The ref
   // rejects the second of two clicks landing in the same tick; the state drives
   // the buttons' busy/disabled look so the first click never appears dead.
@@ -244,6 +245,7 @@ export function useApplicationDetailView({
   // another reviewer already moved past, and the PUT would only 409.
   const handleStatusChangeClick = async (status: ApplicationStatus) => {
     if (isCheckingStatusRef.current) return;
+    setIsVerdictOpen(false);
     if (selectedStatus === status) {
       setSelectedStatus(null);
       return;
@@ -398,6 +400,26 @@ export function useApplicationDetailView({
     return null;
   }, [application?.status, application?.projectUID, communityId, combinedProgramId]);
 
+  // Reviewers record a verdict in Reviewer Discussion; admins approve or reject.
+  const canGiveVerdict =
+    !!application &&
+    isReviewer &&
+    !isAdmin &&
+    !["draft", "approved", "rejected"].includes(application.status.toLowerCase());
+
+  const openVerdict = useCallback(() => {
+    setSelectedStatus(null);
+    setIsVerdictOpen(true);
+  }, []);
+
+  const closeVerdict = useCallback(() => setIsVerdictOpen(false), []);
+
+  const handleVerdictPosted = useCallback(() => {
+    setIsVerdictOpen(false);
+    setActiveTabId("reviewer-discussion");
+    toast.success("Verdict posted to Reviewer Discussion");
+  }, [setActiveTabId]);
+
   // Status actions require at least one status-changing permission and a
   // non-finalized application.
   const showStatusActions =
@@ -462,6 +484,12 @@ export function useApplicationDetailView({
     handleStatusChangeClick,
     handleStatusChangeConfirm,
     handleStatusChangeCancel,
+    // Reviewer verdict
+    canGiveVerdict,
+    isVerdictOpen,
+    openVerdict,
+    closeVerdict,
+    handleVerdictPosted,
     // Comments
     handleCommentAdd,
     handleCommentEdit,
