@@ -1014,9 +1014,9 @@ describe("generateLlmsTxt", () => {
     expect(output).toContain("Capabilities —");
   });
 
-  it("includes Funding Map and Knowledge Base in Landing Pages", () => {
+  it("includes Knowledge Base but not the retired Funding Map in Landing Pages", () => {
     const landingSection = output.split("## Landing Pages")[1].split("## ")[0];
-    expect(landingSection).toContain("Funding Map");
+    expect(landingSection).not.toContain("Funding Map");
     expect(landingSection).toContain("Knowledge Base");
   });
 

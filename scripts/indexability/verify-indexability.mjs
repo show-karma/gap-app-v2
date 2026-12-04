@@ -292,7 +292,7 @@ export async function verifyIndexability({
 
   // --- Alias hosts: one permanent hop (301/308) to www preserving path + query.
   // The Location is resolved against the request URL before comparison. ---
-  const apexUrl = `${apexOrigin}/funding-map?ref=1`;
+  const apexUrl = `${apexOrigin}/communities?ref=1`;
   const apexExpected = `${canonicalOrigin}${pathAndQuery(apexUrl)}`;
   await addCheck("apex-alias", apexUrl, (r) => {
     const match = permanentRedirectMatch(r.status, r.location, apexUrl, apexExpected);
@@ -306,7 +306,7 @@ export async function verifyIndexability({
       },
     };
   });
-  const gapUrl = `${gapOrigin}/funding-map`;
+  const gapUrl = `${gapOrigin}/communities`;
   const gapExpected = `${canonicalOrigin}${pathAndQuery(gapUrl)}`;
   await addCheck("gap-alias", gapUrl, (r) => {
     const match = permanentRedirectMatch(r.status, r.location, gapUrl, gapExpected);

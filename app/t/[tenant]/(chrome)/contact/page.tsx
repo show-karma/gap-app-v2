@@ -48,7 +48,7 @@ export default async function ContactPage() {
       <h2 className={styles.h2}>Builders</h2>
       <p className={styles.p}>
         Looking to apply to a program? Browse open programs at{" "}
-        <Link className={styles.a} href="/funding-map">
+        <Link className={styles.a} href={PAGES.REGISTRY.ROOT}>
           Funding Map
         </Link>
         . To create your project profile, start at{" "}

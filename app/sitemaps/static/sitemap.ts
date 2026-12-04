@@ -10,7 +10,6 @@ const staticPages = [
   "/projects",
   "/communities",
   "/funders",
-  "/funding-map",
   "/seeds",
   "/create-project-profile",
   "/knowledge",
