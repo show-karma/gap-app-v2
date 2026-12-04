@@ -83,6 +83,7 @@ interface QuestionBuilderProps {
   initialPostApprovalSchema?: FormSchema;
   onSavePostApproval?: (schema: FormSchema) => void;
   programTitle?: string;
+  /** Undefined while unknown (e.g. the reviewer fetch failed); only `false` flags the tab. */
   hasReviewers?: boolean;
   hasAIConfig?: boolean;
   /** Program data for ProgramDetailsTab - avoids V1 registry fetch */
@@ -107,7 +108,7 @@ export function QuestionBuilder({
   initialPostApprovalSchema,
   onSavePostApproval,
   programTitle,
-  hasReviewers = false,
+  hasReviewers,
   hasAIConfig = false,
   program,
   kycEnabled = false,
@@ -201,6 +202,14 @@ export function QuestionBuilder({
 
     return completed;
   }, [schema, postApprovalSchema, hasReviewers, hasAIConfig]);
+
+  const attentionSteps = useMemo(
+    () =>
+      new Map<SidebarTabKey, string>(
+        hasReviewers === false ? [["reviewers", "No reviewers added yet"]] : []
+      ),
+    [hasReviewers]
+  );
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const fieldRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const [newEmail, setNewEmail] = useState<string>("");
@@ -662,6 +671,7 @@ export function QuestionBuilder({
         programId={programId}
         programTitle={programTitle}
         completedSteps={completedSteps}
+        attentionSteps={attentionSteps}
         kycEnabled={kycEnabled}
         showNotificationConfig={hasCommunityAdminAccess}
       />

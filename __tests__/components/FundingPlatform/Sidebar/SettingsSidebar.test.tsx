@@ -152,6 +152,28 @@ describe("SettingsSidebar", () => {
     });
   });
 
+  describe("attention steps", () => {
+    it("should show the reviewers step in red with its message when flagged", () => {
+      const attentionSteps = new Map<SidebarTabKey, string>([
+        ["reviewers", "No reviewers added yet"],
+      ]);
+
+      render(<SettingsSidebar {...defaultProps} attentionSteps={attentionSteps} />);
+
+      const reviewersButton = screen.getByRole("button", { name: /reviewers/i });
+      expect(reviewersButton).toHaveTextContent("No reviewers added yet");
+      expect(reviewersButton).not.toHaveTextContent("Manage who reviews applications");
+      expect(reviewersButton.querySelector("svg")?.getAttribute("class")).toContain("text-red-600");
+    });
+
+    it("should keep the reviewers icon gray when nothing is flagged", () => {
+      render(<SettingsSidebar {...defaultProps} />);
+
+      const reviewersButton = screen.getByRole("button", { name: /reviewers/i });
+      expect(reviewersButton.innerHTML).not.toContain("text-red-600");
+    });
+  });
+
   describe("tab navigation", () => {
     // Helper to get navigation button by name pattern
     const getNavButton = (name: RegExp) => {

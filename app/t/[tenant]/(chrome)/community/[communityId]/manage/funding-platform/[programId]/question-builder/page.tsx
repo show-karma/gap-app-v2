@@ -65,7 +65,7 @@ export default function QuestionBuilderPage() {
   const { isEnabled: kycEnabled, isLoading: isLoadingKycConfig } = useKycConfig(communityId);
 
   // Derive computed values for sidebar completion status
-  const hasReviewers = reviewers && reviewers.length > 0;
+  const hasReviewers = reviewers ? reviewers.length > 0 : undefined;
   const hasAIConfig = Boolean(existingConfig?.systemPrompt);
   const programTitle = program?.metadata?.title || program?.name;
 
