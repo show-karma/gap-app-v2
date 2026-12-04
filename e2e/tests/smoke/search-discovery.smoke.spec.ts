@@ -4,19 +4,6 @@ import { assertNoJsErrors, collectJsErrors } from "../../helpers/assertions";
 import { GOTO_OPTIONS, waitForPageReady } from "../../helpers/navigation";
 
 test.describe("Smoke Tests — Search & Discovery", () => {
-  test("T-SRCH-01: funding map page loads", async ({ page, withApiMocks }) => {
-    const jsErrors = collectJsErrors(page);
-
-    await withApiMocks();
-    await page.goto("/funding-map", GOTO_OPTIONS);
-    await waitForPageReady(page);
-
-    // The funding map page should show a heading
-    await expect(page.getByRole("heading").first()).toBeVisible();
-
-    assertNoJsErrors(jsErrors);
-  });
-
   test("T-SRCH-02: communities listing shows heading", async ({ page, withApiMocks }) => {
     const jsErrors = collectJsErrors(page);
 

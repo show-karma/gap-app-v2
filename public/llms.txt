@@ -9,7 +9,6 @@ Karma is funding infrastructure for philanthropy. Foundations run grant programs
 - [For Funders](https://www.karmahq.org/funders): From intake to impact, Karma gives funders the tools to allocate grants, track milestones, measure outcomes, and grow their ecosystems.
 - [Projects](https://www.karmahq.org/projects): Discover projects with verified milestones and onchain reputation. Evaluate track records and traction.
 - [Communities](https://www.karmahq.org/communities): Explore DAOs, protocols, and organizations running funding programs on Karma.
-- [Funding Map](https://www.karmahq.org/funding-map): Browse open funding programs across ecosystems
 - [Knowledge Base](https://www.karmahq.org/knowledge): Articles on grant accountability, reputation, and impact measurement
 
 ## Developer Docs

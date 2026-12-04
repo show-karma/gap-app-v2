@@ -89,7 +89,6 @@ const SITEMAP_LABEL_MAP: Record<string, string> = {
   "/communities": "Communities",
   "/create-project-profile": "Create Project Profile",
   "/funders": "For Funders",
-  "/funding-map": "Funding Map",
   "/privacy-policy": "Privacy Policy",
   "/projects": "Projects",
   "/seeds": "Seeds",
@@ -105,7 +104,6 @@ const SITEMAP_DESCRIPTION_MAP: Record<string, string> = {
     "Create a public project profile to track funding, milestones, and updates",
   "/funders":
     "Tools for funders to allocate grants, track milestones, measure outcomes, and grow ecosystems",
-  "/funding-map": "Browse open funding programs across ecosystems",
   "/privacy-policy": "Privacy policy for the Karma platform",
   "/projects": "Discover projects with verified milestones and onchain reputation",
   "/seeds": "Seed funding and early-stage project support",
@@ -220,7 +218,6 @@ const STATIC_PAGES = [
   { path: "/projects", title: "Browse Projects" },
   { path: "/communities", title: "Browse Communities" },
   { path: "/funders", title: "For Funders" },
-  { path: "/funding-map", title: "Funding Map" },
   { path: "/knowledge", title: "Knowledge Base" },
 ];
 
@@ -1728,9 +1725,6 @@ function generateLlmsTxt(
     lines.push(`- [${page.label}](${page.url})${desc}`);
   }
   lines.push(
-    `- [Funding Map](${SITE_URL}/funding-map): Browse open funding programs across ecosystems`
-  );
-  lines.push(
     `- [Knowledge Base](${SITE_URL}/knowledge): Articles on grant accountability, reputation, and impact measurement`
   );
   lines.push("");
@@ -1754,7 +1748,6 @@ function generateLlmsTxt(
   // Site URL Index: top-level pages only (exclude /knowledge/* articles and landing page URLs)
   const landingPageUrls = new Set([
     ...landingPages.map((page) => page.url),
-    `${SITE_URL}/funding-map`,
     `${SITE_URL}/knowledge`,
   ]);
   generateSitemapSection(lines, sitemapEntries, {

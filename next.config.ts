@@ -4,7 +4,7 @@ import {
   isPreviewDeployment,
   isVercelPlatform,
 } from "./utilities/deployment-env";
-import { NONPROFITS_ORIGIN } from "./utilities/domains";
+import { NONPROFITS_ORIGIN, RFP_SEARCH_ORIGIN } from "./utilities/domains";
 import { allTokenBridgeOrigins, TOKEN_BRIDGE_PATH } from "./utilities/token-bridge/origins";
 
 const withBundleAnalyzer = require("@next/bundle-analyzer")({
@@ -246,6 +246,15 @@ const nextConfig: NextConfig = {
       {
         source: "/nonprofits/find-funders-deep-research",
         destination: NONPROFITS_ORIGIN,
+        permanent: true,
+      },
+      // The Funding Map moved to RFP Search, a separate app. Program URLs there
+      // cannot be derived from ours, so /funding-map lands on its root whatever
+      // the query string. Exact match on purpose: the registry tools under
+      // /funding-map/add-program and /funding-map/manage-programs stay here.
+      {
+        source: "/funding-map",
+        destination: RFP_SEARCH_ORIGIN,
         permanent: true,
       },
       // Donor research renamed the advisor-facing "Clients" concept to

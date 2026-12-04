@@ -1,4 +1,5 @@
 import { FUNDING_PLATFORM_DOMAINS } from "@/src/features/funding-map/utils/funding-platform-domains";
+import { RFP_SEARCH_ORIGIN } from "./domains";
 import { envVars } from "./enviromentVars";
 
 export const PAGES = {
@@ -157,8 +158,9 @@ export const PAGES = {
     TEAM: (project: string) => `/project/${project}/team`,
   },
   REGISTRY: {
-    ROOT: `/funding-map`,
-    BY_PROGRAM_ID: (programId: string) => `/funding-map?programId=${programId}`,
+    // The Funding Map itself moved to RFP Search (next.config.ts redirects
+    // /funding-map there); only the registry tools below are still in-app.
+    ROOT: RFP_SEARCH_ORIGIN,
     ADD_PROGRAM: `/funding-map/add-program`,
     MANAGE_PROGRAMS: `/funding-map/manage-programs`,
   },
