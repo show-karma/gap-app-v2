@@ -1,10 +1,16 @@
 "use client";
 
 import { AlertCircle, RefreshCw } from "lucide-react";
+import { useCallback, useMemo } from "react";
 import CommentsTimeline from "@/components/FundingPlatform/ApplicationView/CommentsTimeline";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import type { ApplicationComment } from "@/types/funding-platform";
+import { useRecommendationOptions } from "../hooks/use-recommendation-options";
 import { useReviewerComments } from "../hooks/use-reviewer-comments";
+import { getFinalRecommendations } from "../lib/recommendations";
+import { FinalRecommendations } from "./FinalRecommendations";
+import { RecommendationChip } from "./RecommendationChip";
 
 interface ReviewerDiscussionTabProps {
   referenceNumber: string;
@@ -32,6 +38,29 @@ function ReviewerDiscussionContent({
 }: Omit<ReviewerDiscussionTabProps, "canView">) {
   const { comments, isLoading, error, refetch, addComment, editComment, deleteComment } =
     useReviewerComments(referenceNumber);
+  const recommendationOptions = useRecommendationOptions();
+
+  const optionsByValue = useMemo(
+    () => new Map(recommendationOptions.options.map((option) => [option.value, option])),
+    [recommendationOptions.options]
+  );
+  const finalRecommendations = useMemo(() => getFinalRecommendations(comments), [comments]);
+  const finalIds = useMemo(
+    () => new Set(finalRecommendations.map((comment) => comment.id)),
+    [finalRecommendations]
+  );
+
+  const renderCommentBadge = useCallback(
+    (comment: ApplicationComment) =>
+      comment.recommendation ? (
+        <RecommendationChip
+          value={comment.recommendation}
+          option={optionsByValue.get(comment.recommendation)}
+          superseded={!finalIds.has(comment.id)}
+        />
+      ) : null,
+    [optionsByValue, finalIds]
+  );
 
   if (error) {
     return (
@@ -53,24 +82,33 @@ function ReviewerDiscussionContent({
   }
 
   return (
-    <CommentsTimeline
-      applicationId={referenceNumber}
-      comments={comments}
-      statusHistory={[]}
-      isAdmin={isAdmin}
-      currentUserAddress={currentUserAddress}
-      isLoading={isLoading}
-      onCommentAdd={addComment}
-      onCommentEdit={editComment}
-      onCommentDelete={deleteComment}
-      programId={programId}
-      enableMentions={!!programId}
-      title={null}
-      fullEditor
-      placeholder="Discuss this application with other reviewers..."
-      emptyTitle="No reviewer discussion yet"
-      emptyDescription="Only reviewers and admins can see this thread. Applicants never do."
-      draftKey={`reviewer-discussion:${referenceNumber}`}
-    />
+    <div className="space-y-6">
+      {finalRecommendations.length > 0 && (
+        <FinalRecommendations
+          finalRecommendations={finalRecommendations}
+          optionsByValue={optionsByValue}
+        />
+      )}
+      <CommentsTimeline
+        applicationId={referenceNumber}
+        comments={comments}
+        statusHistory={[]}
+        isAdmin={isAdmin}
+        currentUserAddress={currentUserAddress}
+        isLoading={isLoading}
+        onCommentAdd={addComment}
+        onCommentEdit={editComment}
+        onCommentDelete={deleteComment}
+        programId={programId}
+        enableMentions={!!programId}
+        title={null}
+        fullEditor
+        placeholder="Discuss this application with other reviewers..."
+        emptyTitle="No reviewer discussion yet"
+        emptyDescription="Only reviewers and admins can see this thread. Applicants never do."
+        draftKey={`reviewer-discussion:${referenceNumber}`}
+        renderCommentBadge={renderCommentBadge}
+      />
+    </div>
   );
 }

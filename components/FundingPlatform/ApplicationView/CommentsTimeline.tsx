@@ -6,7 +6,7 @@ import {
   PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import pluralize from "pluralize";
-import { type FC, memo, useMemo, useRef, useState } from "react";
+import { type FC, memo, type ReactNode, useMemo, useRef, useState } from "react";
 import EthereumAddressToProfileName from "@/components/EthereumAddressToProfileName";
 import {
   buildTimelineItems,
@@ -57,6 +57,7 @@ interface CommentsTimelineProps {
   emptyDescription?: string;
   draftKey?: string;
   fullEditor?: boolean;
+  renderCommentBadge?: (comment: ApplicationComment) => ReactNode;
 }
 
 // An edit by anyone other than the application owner is attributed to staff;
@@ -191,6 +192,7 @@ const CommentsTimeline: FC<CommentsTimelineProps> = ({
   emptyDescription = "Comments and status changes will appear here.",
   draftKey,
   fullEditor = false,
+  renderCommentBadge,
 }: CommentsTimelineProps) => {
   const [isAddingComment, setIsAddingComment] = useState(false);
   const draft = useCommentDraft(draftKey ?? applicationId);
@@ -314,6 +316,7 @@ const CommentsTimeline: FC<CommentsTimelineProps> = ({
                         onDelete={onCommentDelete ? handleDeleteComment : undefined}
                         programId={programId}
                         enableMentions={enableMentions}
+                        badge={renderCommentBadge?.(item.data)}
                       />
                     ) : item.type === "version" ? (
                       <VersionItem

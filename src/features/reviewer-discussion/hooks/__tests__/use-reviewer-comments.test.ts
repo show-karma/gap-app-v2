@@ -73,8 +73,20 @@ describe("useReviewerComments", () => {
 
     await act(() => result.current.addComment("second"));
 
-    expect(createReviewerComment).toHaveBeenCalledWith("REF-1", "second");
+    expect(createReviewerComment).toHaveBeenCalledWith("REF-1", "second", undefined);
     await waitFor(() => expect(result.current.comments).toHaveLength(2));
+  });
+
+  it("posts the recommendation with the comment", async () => {
+    vi.mocked(createReviewerComment).mockResolvedValue(
+      comment({ id: "c2", content: "final", recommendation: "advance" })
+    );
+    const { result } = renderHook(() => useReviewerComments("REF-1"), { wrapper });
+    await waitFor(() => expect(result.current.comments).toHaveLength(1));
+
+    await act(() => result.current.addComment("final", "advance"));
+
+    expect(createReviewerComment).toHaveBeenCalledWith("REF-1", "final", "advance");
   });
 
   it("rolls back an optimistic edit when the request fails", async () => {

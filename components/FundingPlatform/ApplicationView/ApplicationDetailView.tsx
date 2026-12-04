@@ -29,6 +29,8 @@ import { AdminOnly } from "@/src/core/rbac";
 import { PrivateNotesTab } from "@/src/features/application-notes/components/PrivateNotesTab";
 import { MilestonesTab } from "@/src/features/applications/components/MilestonesTab";
 import { ReviewerDiscussionTab } from "@/src/features/reviewer-discussion/components/ReviewerDiscussionTab";
+import { ReviewerVerdictButton } from "@/src/features/reviewer-discussion/components/ReviewerVerdictButton";
+import { ReviewerVerdictForm } from "@/src/features/reviewer-discussion/components/ReviewerVerdictForm";
 import { layoutTheme } from "@/src/helper/theme";
 import { cn } from "@/utilities/tailwind";
 import { isFundingProgramConfig } from "@/utilities/type-guards";
@@ -103,6 +105,11 @@ export default function ApplicationDetailView({
     handleStatusChangeClick,
     handleStatusChangeConfirm,
     handleStatusChangeCancel,
+    canGiveVerdict,
+    isVerdictOpen,
+    openVerdict,
+    closeVerdict,
+    handleVerdictPosted,
     handleCommentAdd,
     handleCommentEdit,
     handleCommentDelete,
@@ -331,7 +338,7 @@ export default function ApplicationDetailView({
       <ApplicationHeader
         application={application}
         program={program}
-        connectedToTabs={!milestoneReviewUrl && !selectedStatus}
+        connectedToTabs={!milestoneReviewUrl && !selectedStatus && !isVerdictOpen}
         kycStatus={kycStatus}
         isKycEnabled={isKycEnabled}
         coApplicants={
@@ -341,12 +348,23 @@ export default function ApplicationDetailView({
           />
         }
         statusActions={
-          showStatusActions ? (
-            <HeaderActions
-              currentStatus={application.status as ApplicationStatus}
-              onStatusChange={handleStatusChangeClick}
-              isUpdating={isUpdatingStatus}
-            />
+          showStatusActions || canGiveVerdict ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {canGiveVerdict && (
+                <ReviewerVerdictButton
+                  referenceNumber={application.referenceNumber}
+                  isOpen={isVerdictOpen}
+                  onOpen={openVerdict}
+                />
+              )}
+              {showStatusActions && (
+                <HeaderActions
+                  currentStatus={application.status as ApplicationStatus}
+                  onStatusChange={handleStatusChangeClick}
+                  isUpdating={isUpdatingStatus}
+                />
+              )}
+            </div>
           ) : undefined
         }
         moreActions={
@@ -364,6 +382,14 @@ export default function ApplicationDetailView({
           </AdminOnly>
         }
       />
+
+      {canGiveVerdict && isVerdictOpen && (
+        <ReviewerVerdictForm
+          referenceNumber={application.referenceNumber}
+          onCancel={closeVerdict}
+          onPosted={handleVerdictPosted}
+        />
+      )}
 
       {/* Status Change Inline Form — below header when a status action is selected (admin only) */}
       {selectedStatus && showStatusActions && (
@@ -401,7 +427,7 @@ export default function ApplicationDetailView({
       )}
 
       <ApplicationTabs
-        connectedToHeader={!milestoneReviewUrl && !selectedStatus}
+        connectedToHeader={!milestoneReviewUrl && !selectedStatus && !isVerdictOpen}
         defaultIndex={selectedIndex}
         tabs={tabs}
         onChange={handleTabChange}
