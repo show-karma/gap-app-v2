@@ -86,6 +86,11 @@ export function isMissingAppReviewer(application: {
 export function isMissingMilestoneReviewer(application: {
   status: string;
   milestoneReviewers?: string[];
+  allMilestonesReviewed?: boolean;
 }): boolean {
-  return application.status === "approved" && (application.milestoneReviewers?.length ?? 0) === 0;
+  return (
+    application.status === "approved" &&
+    (application.milestoneReviewers?.length ?? 0) === 0 &&
+    application.allMilestonesReviewed !== true
+  );
 }
