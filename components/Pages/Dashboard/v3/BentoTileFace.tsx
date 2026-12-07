@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
-import { memo } from "react";
+import { CheckCircle2, ChevronDown } from "lucide-react";
+import { memo, type ReactNode, useId, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Link } from "@/src/components/navigation/Link";
 import { cn } from "@/utilities/tailwind";
 import type { DashModule } from "./module";
@@ -72,7 +73,7 @@ export function TileFace({ module }: { module: DashModule }) {
       ) : (
         <div className="flex flex-col gap-2.5">
           {rows.map((r, i) => (
-            <TileRowItem key={`${key}-row-${i}`} row={r} />
+            <TileRowItem key={r.href ?? `${key}-row-${i}`} row={r} />
           ))}
         </div>
       )}
@@ -119,6 +120,13 @@ export const TileRowItem = memo(function TileRowItem({
       ) : null}
     </>
   );
+  if (row.subItems && row.href) {
+    return (
+      <ExpandableTileRow row={row} subItems={row.subItems} href={row.href} className={className}>
+        {inner}
+      </ExpandableTileRow>
+    );
+  }
   return row.href ? (
     <Link
       className={cn(
@@ -134,6 +142,67 @@ export const TileRowItem = memo(function TileRowItem({
     <div className={cn(ROW_CLASS, className)}>{inner}</div>
   );
 });
+
+function ExpandableTileRow({
+  row,
+  subItems,
+  href,
+  className,
+  children,
+}: {
+  row: TileRow;
+  subItems: NonNullable<TileRow["subItems"]>;
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(subItems.defaultExpanded);
+  const listId = useId();
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <div className="flex min-w-0 items-center gap-1">
+        <Link
+          className={cn(
+            "group/row relative z-[1] min-w-0 flex-1 transition-colors hover:text-sf-heading",
+            ROW_CLASS
+          )}
+          href={href}
+        >
+          {children}
+        </Link>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-label={`Show programs for ${row.label}`}
+          onClick={() => setOpen((value) => !value)}
+          className="relative z-[1] flex-none text-sf-muted after:absolute after:-inset-2 hover:bg-sf-hover hover:text-sf-heading"
+        >
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none",
+              open && "rotate-180"
+            )}
+          />
+        </Button>
+      </div>
+      <ul id={listId} hidden={!open} className="m-0 list-none space-y-1.5 p-0 pl-5">
+        {subItems.items.map((item) => (
+          <li key={item.href} className="min-w-0">
+            <Link
+              href={item.href}
+              className="block overflow-hidden text-ellipsis whitespace-nowrap text-xs text-sf-muted transition-colors hover:text-sf-heading hover:underline"
+            >
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /** The loading (skeleton) face — a tile with no data yet. */
 export function TileFaceSkeleton() {

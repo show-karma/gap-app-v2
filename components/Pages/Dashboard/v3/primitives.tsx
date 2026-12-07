@@ -22,6 +22,10 @@ export interface TileRow {
   /** Optional logo (project/community). Falls back to `icon` when absent. */
   imageUrl?: string;
   label: string;
+  subItems?: {
+    defaultExpanded: boolean;
+    items: Array<{ label: string; href: string }>;
+  };
   badge?: { tone: BadgeTone; label: string };
   /**
    * Deep-link to the page this row's work lives on (e.g. a project's milestones,
