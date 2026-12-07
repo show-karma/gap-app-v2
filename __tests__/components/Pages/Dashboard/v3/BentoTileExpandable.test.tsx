@@ -127,11 +127,12 @@ describe("BentoTileExpandable", () => {
         {
           icon: Rocket,
           label: "Optimism",
-          href: AI,
+          href: "/community/optimism/manage/funding-platform",
           badge: { tone: "amber" as const, label: "2 to review" },
+          badgeHref: AI,
           subItems: {
             defaultExpanded: true,
-            items: [adminEntry, { label: "Season 8", href: `${AI}?programId=12` }],
+            items: [{ label: "Season 8", href: `${AI}?programId=12` }, adminEntry],
           },
         },
         {
@@ -147,6 +148,11 @@ describe("BentoTileExpandable", () => {
     const optimism = screen.getByRole("button", { name: "Show programs for Optimism" });
     const celo = screen.getByRole("button", { name: "Show programs for Celo" });
     expect(optimism).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Optimism" })).toHaveAttribute(
+      "href",
+      "/community/optimism/manage/funding-platform"
+    );
+    expect(screen.getByRole("link", { name: "2 to review" })).toHaveAttribute("href", AI);
     expect(celo).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Season 8" })).toHaveAttribute(
       "href",

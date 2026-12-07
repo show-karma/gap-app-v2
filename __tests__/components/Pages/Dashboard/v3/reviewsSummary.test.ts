@@ -60,7 +60,8 @@ describe("buildReviewsSummary", () => {
     expect(summary.rows[0]).toMatchObject({
       label: "Filecoin",
       badge: { tone: "amber", label: "4 to review" },
-      href: AI,
+      href: "/community/filecoin/manage/funding-platform",
+      badgeHref: AI,
       subItems: { defaultExpanded: true },
     });
     expect(entries(summary.rows[0])).toEqual([
@@ -97,7 +98,7 @@ describe("buildReviewsSummary", () => {
     expect(summary.rows[0].subItems?.defaultExpanded).toBe(false);
   });
 
-  it("adds the all-programs entry before the reviewed programs when the reviewer also admins the community", () => {
+  it("adds the all-programs entry after the reviewed programs when the reviewer also admins the community", () => {
     const summary = summarize(
       [
         program(),
@@ -125,8 +126,8 @@ describe("buildReviewsSummary", () => {
         "Filecoin",
         "All caught up",
         [
-          ["All programs · Community Admin", AI],
           ["Program A", `${AI}?programId=101`],
+          ["All programs · Community Admin", AI],
         ],
       ],
     ]);

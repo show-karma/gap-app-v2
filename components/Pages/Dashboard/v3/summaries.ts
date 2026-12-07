@@ -119,7 +119,7 @@ function reviewScopeItems(community: ReviewerCommunity): NonNullable<TileRow["su
     href: PAGES.MANAGE.ACTION_ITEMS(community.id, normalizeProgramId(program.id)),
   }));
   if (community.isAdmin) {
-    items.unshift({
+    items.push({
       label: "All programs · Community Admin",
       href: PAGES.MANAGE.ACTION_ITEMS(community.id),
     });
@@ -152,7 +152,8 @@ export function buildReviewsSummary(
     label: community.community.details.name || community.id,
     subItems: reviewScopeItems(community),
     badge: reviewBadge(inbox),
-    href: PAGES.MANAGE.ACTION_ITEMS(community.id),
+    href: PAGES.MANAGE.FUNDING_PLATFORM.ROOT(community.id),
+    badgeHref: PAGES.MANAGE.ACTION_ITEMS(community.id),
   }));
 
   return { big: visible.reduce((sum, { inbox }) => sum + inbox.action, 0), rows };

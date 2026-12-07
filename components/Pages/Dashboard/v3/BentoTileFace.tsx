@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, ChevronDown } from "lucide-react";
-import { memo, type ReactNode, useId, useState } from "react";
+import { memo, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/src/components/navigation/Link";
 import { cn } from "@/utilities/tailwind";
@@ -87,6 +87,18 @@ const ROW_CLASS = "flex min-w-0 items-center gap-[9px] text-[13px] font-[550] te
  * One summary row. A row with a target deep-links to where its work lives; on
  * the advisor tile it sits above the stretched "open module" link (z-[1]).
  */
+function TileRowIcon({ row }: { row: TileRow }) {
+  return row.imageUrl ? (
+    <img
+      className="h-[18px] w-[18px] flex-none rounded-[5px] bg-sf-chip object-cover"
+      src={row.imageUrl}
+      alt=""
+    />
+  ) : (
+    <row.icon className="h-[13px] w-[13px] flex-none text-sf-muted" aria-hidden />
+  );
+}
+
 export const TileRowItem = memo(function TileRowItem({
   row,
   className,
@@ -96,15 +108,7 @@ export const TileRowItem = memo(function TileRowItem({
 }) {
   const inner = (
     <>
-      {row.imageUrl ? (
-        <img
-          className="h-[18px] w-[18px] flex-none rounded-[5px] bg-sf-chip object-cover"
-          src={row.imageUrl}
-          alt=""
-        />
-      ) : (
-        <row.icon className="h-[13px] w-[13px] flex-none text-sf-muted" aria-hidden />
-      )}
+      <TileRowIcon row={row} />
       <span
         className={cn(
           "overflow-hidden text-ellipsis whitespace-nowrap",
@@ -122,9 +126,7 @@ export const TileRowItem = memo(function TileRowItem({
   );
   if (row.subItems && row.href) {
     return (
-      <ExpandableTileRow row={row} subItems={row.subItems} href={row.href} className={className}>
-        {inner}
-      </ExpandableTileRow>
+      <ExpandableTileRow row={row} subItems={row.subItems} href={row.href} className={className} />
     );
   }
   return row.href ? (
@@ -148,28 +150,41 @@ function ExpandableTileRow({
   subItems,
   href,
   className,
-  children,
 }: {
   row: TileRow;
   subItems: NonNullable<TileRow["subItems"]>;
   href: string;
   className?: string;
-  children: ReactNode;
 }) {
   const [open, setOpen] = useState(subItems.defaultExpanded);
   const listId = useId();
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <div className="flex min-w-0 items-center gap-1">
-        <Link
-          className={cn(
-            "group/row relative z-[1] min-w-0 flex-1 transition-colors hover:text-sf-heading",
-            ROW_CLASS
-          )}
-          href={href}
-        >
-          {children}
-        </Link>
+        <div className={cn("relative z-[1] min-w-0 flex-1", ROW_CLASS)}>
+          <TileRowIcon row={row} />
+          <Link
+            href={href}
+            className="overflow-hidden text-ellipsis whitespace-nowrap transition-colors hover:text-sf-heading hover:underline"
+          >
+            {row.label}
+          </Link>
+          {row.badge && row.badgeHref ? (
+            <Link
+              href={row.badgeHref}
+              className={cn(
+                badgeClasses(row.badge.tone),
+                "ml-auto flex-none transition-opacity hover:opacity-80"
+              )}
+            >
+              {row.badge.label}
+            </Link>
+          ) : row.badge ? (
+            <span className={cn(badgeClasses(row.badge.tone), "ml-auto flex-none")}>
+              {row.badge.label}
+            </span>
+          ) : null}
+        </div>
         <Button
           variant="ghost"
           size="icon-xs"
