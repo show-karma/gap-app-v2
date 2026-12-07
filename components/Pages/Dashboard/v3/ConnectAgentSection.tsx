@@ -8,7 +8,7 @@ export function ConnectAgentSection() {
   return (
     <section
       aria-labelledby="connect-agent-title"
-      className="flex flex-col gap-4 rounded-sf-card bg-sf-card p-5 sm:flex-row sm:items-center"
+      className="flex flex-col gap-4 rounded-sf-card border border-sf-line bg-sf-card p-5 sm:flex-row sm:items-center"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <div className={cn(THUMB_BASE, "h-9 w-9 flex-none rounded-[10px]")}>
