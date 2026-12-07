@@ -34,6 +34,7 @@ interface InboxListProps {
    * sections, leaving an order the reader cannot follow.
    */
   sort?: ReviewerInboxSort;
+  heading?: string;
 }
 
 const BUCKET_DOT: Record<ReviewBucket, string> = {
@@ -173,6 +174,7 @@ const InboxListComponent: FC<InboxListProps> = ({
   kindFilter,
   onKindFilterChange,
   sort = "priority",
+  heading,
 }) => {
   const counts = useMemo(
     () => ({
@@ -218,7 +220,7 @@ const InboxListComponent: FC<InboxListProps> = ({
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
       <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-zinc-700">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
-          {getListHeading(isCommunityAdmin, byFollowUp)}
+          {heading ?? getListHeading(isCommunityAdmin, byFollowUp)}
         </h2>
         <span className="text-xs tabular-nums text-gray-500 dark:text-zinc-400">
           {isTruncated

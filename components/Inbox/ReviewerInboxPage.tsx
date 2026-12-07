@@ -39,9 +39,12 @@ import { InboxProjectFilter } from "./InboxProjectFilter";
 import { InboxSortControl } from "./InboxSortControl";
 import { InboxViewTabs } from "./InboxViewTabs";
 import { subscribeOpenNote } from "./noteNavigation";
+import { ProgramScopeEmpty, ReviewerInboxControls } from "./ReviewerInboxControls";
+import { applyReviewerFilters, type ReviewerFilters, type ReviewerScope } from "./reviewerFilters";
 import { BUCKET_RANK } from "./statusToBucket";
 import type { InboxItem } from "./types";
 import { useInboxFeed } from "./useInboxFeed";
+import { useProgramWideFeed } from "./useProgramWideFeed";
 
 const INBOX_PAGE_SIZE = 25;
 
@@ -143,12 +146,25 @@ export function ReviewerInboxPage({
   const pendingActionItems = pendingParam === "true";
   const [viewParam, setViewParam] = useQueryState("view");
   const showActionItems = isCommunityAdmin && syncSelectionToHash && viewParam === "actions";
+  const [scopeParam, setScopeParam] = useQueryState("scope");
+  const reviewerScope: ReviewerScope = scopeParam === "program" ? "program" : "mine";
+  const [reviewerFilters, setReviewerFilters] = useState<Omit<ReviewerFilters, "kind">>({
+    bucket: null,
+    search: "",
+    sort: "priority",
+  });
+  const [serverSearch, setServerSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setServerSearch(reviewerFilters.search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [reviewerFilters.search]);
+  const reviewerSearch = isCommunityAdmin ? "" : serverSearch;
 
-  const { items, stats, isLoading, isFetching, totalCount, error, refetch } = useInboxFeed({
+  const feed = useInboxFeed({
     communityId,
     includeApplications: includeApplications && !showActionItems,
     includeMilestones: includeMilestones && !showActionItems,
-    applicationFilters: { limit },
+    applicationFilters: { limit, ...(reviewerSearch ? { search: reviewerSearch } : {}) },
     attention: attentionFilter,
     kind: isCommunityAdmin ? queueKind : null,
     programId,
@@ -156,6 +172,25 @@ export function ReviewerInboxPage({
     pendingActionItems,
     inboxSort,
   });
+  const programFeed = useProgramWideFeed({
+    communityId,
+    programId,
+    search: reviewerSearch,
+    includeApplications,
+    includeMilestones,
+    enabled: !isCommunityAdmin && reviewerScope === "program",
+  });
+  const showProgramScope = !isCommunityAdmin && reviewerScope === "program";
+  const source = showProgramScope ? programFeed : feed;
+  const { stats, totalCount } = feed;
+  const { items, isLoading, isFetching, error, refetch } = source;
+  const listItems = useMemo(
+    () =>
+      isCommunityAdmin
+        ? items
+        : applyReviewerFilters(items, { ...reviewerFilters, kind: queueKind }),
+    [isCommunityAdmin, items, reviewerFilters, queueKind]
+  );
 
   const hasBothRoles = includeApplications && includeMilestones;
 
@@ -292,6 +327,7 @@ export function ReviewerInboxPage({
     void setProjectUid(null);
     void setPendingParam(null);
     setAttentionFilter(null);
+    setReviewerFilters({ bucket: null, search: "", sort: "priority" });
     resetToNewList();
   }, [setKindParam, setProgramId, setProjectUid, setPendingParam, resetToNewList]);
 
@@ -463,6 +499,26 @@ export function ReviewerInboxPage({
         )}
       </div>
 
+      {!isCommunityAdmin && (
+        <ReviewerInboxControls
+          communityId={communityId}
+          stats={stats}
+          scope={reviewerScope}
+          onScopeChange={(value) => {
+            void setScopeParam(value === "program" ? value : null);
+            resetToNewList();
+          }}
+          programId={programId}
+          onProgramChange={handleProgramChange}
+          filters={{ ...reviewerFilters, kind: queueKind }}
+          onFiltersChange={({ kind, ...rest }) => {
+            if (kind !== queueKind) handleKindChange(kind);
+            setReviewerFilters(rest);
+          }}
+          onClear={handleClearFilters}
+        />
+      )}
+
       {isCommunityAdmin && !showActionItems && (
         <div className="flex items-end justify-between gap-x-4 border-b border-gray-200 dark:border-zinc-700">
           <InboxViewTabs
@@ -537,6 +593,14 @@ export function ReviewerInboxPage({
             <div className="flex flex-wrap items-center gap-2">{scopeFilterControls}</div>
           }
         />
+      ) : showProgramScope && !programId ? (
+        <ProgramScopeEmpty>
+          <p className="font-medium text-gray-900 dark:text-white">Choose a program</p>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Pick a program in Filters to see all its applications and the milestones waiting for
+            verification, not only the ones assigned to you.
+          </p>
+        </ProgramScopeEmpty>
       ) : error ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white p-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
           <p className="text-gray-600 dark:text-gray-400">
@@ -553,14 +617,18 @@ export function ReviewerInboxPage({
               <div className="flex items-center justify-center rounded-2xl border border-gray-200 bg-white py-16 dark:border-zinc-700 dark:bg-zinc-900">
                 <Spinner />
               </div>
-            ) : items.length === 0 ? (
+            ) : listItems.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
                 <p className="text-gray-500 dark:text-gray-400">
                   {isCommunityAdmin
                     ? pendingActionItems
                       ? "Nothing with open action items matches these filters."
                       : "Nothing needs attention right now."
-                    : "Nothing assigned to you yet. New reviews will appear here."}
+                    : items.length > 0
+                      ? "Nothing matches these filters."
+                      : showProgramScope
+                        ? "This program has no applications or milestones to review yet."
+                        : "Nothing assigned to you yet. New reviews will appear here."}
                 </p>
               </div>
             ) : (
@@ -581,18 +649,19 @@ export function ReviewerInboxPage({
                   )}
                 >
                   <InboxList
-                    items={items}
+                    items={listItems}
                     selectedId={selectedId ?? undefined}
                     onSelect={handleSelect}
-                    hasBothRoles={hasBothRoles}
+                    hasBothRoles={isCommunityAdmin && hasBothRoles}
+                    heading={showProgramScope ? "All in program" : undefined}
                     isCommunityAdmin={isCommunityAdmin}
                     kindFilter={kindFilter}
                     onKindFilterChange={setKindFilter}
-                    totalCount={totalCount}
+                    totalCount={showProgramScope ? null : totalCount}
                     sort={inboxSort}
                   />
                 </div>
-                {totalCount != null && totalCount > items.length && (
+                {!showProgramScope && totalCount != null && totalCount > items.length && (
                   <Button
                     variant="secondary"
                     className="mt-3 w-full"
