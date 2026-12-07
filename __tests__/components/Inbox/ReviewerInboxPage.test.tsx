@@ -209,8 +209,17 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
     expect(screen.queryByText("Community garden")).not.toBeInTheDocument();
   });
 
-  it("keeps every stage when the URL names a filter", () => {
-    filterState.params = { programId: "prog-1" };
+  it("still opens on waiting items when the URL only scopes the list", () => {
+    filterState.params = { programId: "prog-1", kind: "milestone", scope: "program" };
+    filterState.programFeedItems = [milestone(1), waiting];
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(screen.getByText("Milestone 1")).toBeInTheDocument();
+    expect(screen.queryByText("Community garden")).not.toBeInTheDocument();
+  });
+
+  it("shows every stage when the URL asks for the all view", () => {
+    filterState.params = { view: "all", programId: "prog-1" };
     render(<ReviewerInboxPage community={community} />);
 
     expect(screen.getByText("Milestone 1")).toBeInTheDocument();

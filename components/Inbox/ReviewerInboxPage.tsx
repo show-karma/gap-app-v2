@@ -93,6 +93,10 @@ function reviewerEmptyMessage(
   return "Your programs have no applications or milestones to review yet.";
 }
 
+function isReviewBucket(value: string | null): value is ReviewBucket {
+  return value != null && value in BUCKET_META;
+}
+
 function getSelectedIdFromHash(): string | null {
   const hash = typeof window === "undefined" ? "" : window.location.hash;
   return hash.startsWith(HASH_PREFIX)
@@ -190,7 +194,7 @@ export function ReviewerInboxPage({
   const [scopeParam, setScopeParam] = useQueryState("scope");
   const reviewerScope: ReviewerScope = scopeParam === "program" ? "program" : "mine";
   const [reviewerFilters, setReviewerFilters] = useState<Omit<ReviewerFilters, "kind">>(() => ({
-    bucket: viewParam || programId || kindParam || scopeParam || projectUid ? null : "action",
+    bucket: viewParam === "all" ? null : isReviewBucket(viewParam) ? viewParam : "action",
     search: "",
     sort: "priority",
   }));
