@@ -5,11 +5,17 @@ import type { InboxItem, InboxStats } from "@/components/Inbox/types";
 import type { Community } from "@/types/v2/community";
 
 // --- Dependency mocks: keep the test focused on the selection/history logic ---
-const filterState = vi.hoisted(() => ({ isAdmin: false, setPending: vi.fn() }));
+const filterState = vi.hoisted(() => ({
+  isAdmin: false,
+  setPending: vi.fn(),
+  params: {} as Record<string, string>,
+  programFeedItems: [] as import("@/components/Inbox/types").InboxItem[],
+  programFeedArgs: [] as Array<{ enabled: boolean; search: string }>,
+}));
 vi.mock("nuqs", () => ({
   useQueryState: (key: string, options?: { defaultValue?: string }) =>
     [
-      options?.defaultValue ?? null,
+      filterState.params[key] ?? options?.defaultValue ?? null,
       key === "pendingActionItems" ? filterState.setPending : vi.fn(),
     ] as const,
 }));
@@ -56,13 +62,16 @@ vi.mock("@/components/Inbox/useInboxFeed", () => ({
 
 // Heavy detail panes → light stubs so the milestone detail is observable.
 vi.mock("@/components/Inbox/useProgramWideFeed", () => ({
-  useProgramWideFeed: () => ({
-    items: [],
-    isLoading: false,
-    isFetching: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+  useProgramWideFeed: (args: { enabled: boolean; search: string }) => {
+    filterState.programFeedArgs.push(args);
+    return {
+      items: args.enabled ? filterState.programFeedItems : [],
+      isLoading: false,
+      isFetching: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+  },
 }));
 vi.mock("@/hooks/usePermissions", () => ({
   useReviewerPrograms: () => ({ programs: [], isLoading: false }),
@@ -103,6 +112,7 @@ describe("ReviewerInboxPage selection ↔ URL hash", () => {
   beforeEach(() => {
     mockItems = [milestone(1), milestone(2)];
     filterState.isAdmin = false;
+    filterState.params = {};
     filterState.setPending.mockClear();
     window.history.replaceState({}, "", "/community/octant/manage/action-items");
   });
@@ -177,5 +187,51 @@ describe("ReviewerInboxPage selection ↔ URL hash", () => {
     expect(window.location.hash).toBe("");
     // Selection is still pure component state — the detail renders.
     expect(screen.getByText(/MILESTONE DETAIL mu-1/)).toBeInTheDocument();
+  });
+});
+
+describe("ReviewerInboxPage reviewer defaults and search", () => {
+  const waiting: InboxItem = { ...milestone(3), bucket: "waiting", title: "Community garden" };
+
+  beforeEach(() => {
+    mockItems = [milestone(1), waiting];
+    filterState.isAdmin = false;
+    filterState.params = {};
+    filterState.programFeedItems = [];
+    filterState.programFeedArgs = [];
+    window.history.replaceState({}, "", "/community/octant/manage/action-items");
+  });
+
+  it("opens on the items waiting on the reviewer when the URL has no filter", () => {
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(screen.getByText("Milestone 1")).toBeInTheDocument();
+    expect(screen.queryByText("Community garden")).not.toBeInTheDocument();
+  });
+
+  it("keeps every stage when the URL names a filter", () => {
+    filterState.params = { programId: "prog-1" };
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(screen.getByText("Milestone 1")).toBeInTheDocument();
+    expect(screen.getByText("Community garden")).toBeInTheDocument();
+  });
+
+  it("searches every reviewer program and ignores the dropdown filters", async () => {
+    filterState.params = { kind: "application" };
+    filterState.programFeedItems = [
+      { ...milestone(4), bucket: "done", title: "Garden beds", programId: "prog-2" },
+      { ...milestone(5), title: "Solar panels" },
+    ];
+    render(<ReviewerInboxPage community={community} />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search action items" }), {
+      target: { value: "garden" },
+    });
+
+    expect(await screen.findByText("Garden beds")).toBeInTheDocument();
+    expect(screen.queryByText("Solar panels")).not.toBeInTheDocument();
+    expect(screen.getByText(/filters paused/)).toBeInTheDocument();
+    expect(filterState.programFeedArgs.at(-1)).toMatchObject({ enabled: true, search: "garden" });
   });
 });

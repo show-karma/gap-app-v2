@@ -21,17 +21,22 @@ describe("ReviewerVerdictButton", () => {
     expect(onOpen).toHaveBeenCalled();
   });
 
-  it("shows the current verdict and offers to change it", () => {
+  it("shows the current verdict as one control that opens the form", async () => {
     mockMyVerdict.mockReturnValue({
       verdict: { id: "c1", recommendation: "advance" },
       option: { value: "advance", label: "Advance", tone: "positive" },
       isLoading: false,
     });
+    const onOpen = vi.fn();
 
-    render(<ReviewerVerdictButton referenceNumber="REF-1" isOpen={false} onOpen={vi.fn()} />);
+    render(<ReviewerVerdictButton referenceNumber="REF-1" isOpen={false} onOpen={onOpen} />);
 
-    expect(screen.getByText("Advance")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Change verdict" })).toBeInTheDocument();
+    const control = screen.getByRole("button", { name: "Change your verdict, currently Advance" });
+    expect(control).toHaveTextContent("Your verdict:");
+    expect(control).toHaveTextContent("Advance");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await userEvent.click(control);
+    expect(onOpen).toHaveBeenCalled();
   });
 
   it("is disabled while the form is open", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilSquareIcon } from "@heroicons/react/20/solid";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useMyVerdict } from "../hooks/use-my-verdict";
@@ -34,22 +35,37 @@ export function ReviewerVerdictButton({
     );
   }
 
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {verdict?.recommendation && (
-        <RecommendationChip value={verdict.recommendation} option={option} />
-      )}
+  if (verdict?.recommendation) {
+    const label = option?.label ?? verdict.recommendation;
+    return (
       <Button
         ref={buttonRef}
         size="sm"
-        variant={verdict ? "outline" : "default"}
+        variant="outline"
         onClick={onOpen}
         disabled={isOpen}
         aria-expanded={isOpen}
         aria-controls="reviewer-verdict-form"
+        aria-label={`Change your verdict, currently ${label}`}
+        className="gap-2"
       >
-        {verdict ? "Change verdict" : "Verdict"}
+        <span>Your verdict:</span>
+        <RecommendationChip value={verdict.recommendation} option={option} />
+        <PencilSquareIcon aria-hidden className="h-4 w-4 text-gray-500 dark:text-gray-400" />
       </Button>
-    </div>
+    );
+  }
+
+  return (
+    <Button
+      ref={buttonRef}
+      size="sm"
+      onClick={onOpen}
+      disabled={isOpen}
+      aria-expanded={isOpen}
+      aria-controls="reviewer-verdict-form"
+    >
+      Verdict
+    </Button>
   );
 }

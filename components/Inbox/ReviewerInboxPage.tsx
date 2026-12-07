@@ -2,6 +2,7 @@
 
 import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import { useQueryState } from "nuqs";
+import pluralize from "pluralize";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Utilities/Button";
 import { Spinner } from "@/components/Utilities/Spinner";
@@ -61,6 +62,7 @@ import { useInboxFeed } from "./useInboxFeed";
 import { useProgramWideFeed } from "./useProgramWideFeed";
 
 const INBOX_PAGE_SIZE = 25;
+const SEARCH_LIMIT = 100;
 
 const SCOPE_OPTIONS: InboxSegmentOption<ReviewerScope>[] = [
   { key: "mine", label: "Assigned to me" },
@@ -187,17 +189,18 @@ export function ReviewerInboxPage({
   const showActionItems = isCommunityAdmin && syncSelectionToHash && viewParam === "actions";
   const [scopeParam, setScopeParam] = useQueryState("scope");
   const reviewerScope: ReviewerScope = scopeParam === "program" ? "program" : "mine";
-  const [reviewerFilters, setReviewerFilters] = useState<Omit<ReviewerFilters, "kind">>({
-    bucket: null,
+  const [reviewerFilters, setReviewerFilters] = useState<Omit<ReviewerFilters, "kind">>(() => ({
+    bucket: viewParam || programId || kindParam || scopeParam || projectUid ? null : "action",
     search: "",
     sort: "priority",
-  });
+  }));
   const [serverSearch, setServerSearch] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => setServerSearch(reviewerFilters.search.trim()), 300);
     return () => clearTimeout(timer);
   }, [reviewerFilters.search]);
   const reviewerSearch = isCommunityAdmin ? "" : serverSearch;
+  const isSearching = reviewerSearch !== "";
 
   const feed = useInboxFeed({
     communityId,
@@ -232,14 +235,15 @@ export function ReviewerInboxPage({
   const showProgramScope = !isCommunityAdmin && reviewerScope === "program";
   const programFeed = useProgramWideFeed({
     communityId,
-    programIds: programId ? [normalizeProgramId(programId)] : reviewerProgramIds,
+    programIds: programId && !isSearching ? [normalizeProgramId(programId)] : reviewerProgramIds,
     search: reviewerSearch,
-    limit,
+    limit: isSearching ? SEARCH_LIMIT : limit,
     includeApplications,
     includeMilestones,
-    enabled: showProgramScope,
+    enabled: showProgramScope || isSearching,
   });
-  const source = showProgramScope
+  const usesProgramFeed = showProgramScope || isSearching;
+  const source = usesProgramFeed
     ? {
         ...programFeed,
         isLoading: programFeed.isLoading || isLoadingReviewerPrograms,
@@ -247,7 +251,11 @@ export function ReviewerInboxPage({
     : feed;
 
   const { stats, totalCount } = feed;
-  const listTotal = showProgramScope ? programFeed.totalCount : totalCount;
+  const listTotal = isSearching
+    ? undefined
+    : showProgramScope
+      ? programFeed.totalCount
+      : totalCount;
   const { items, isLoading, isFetching, error, refetch } = source;
   const { data: communityPrograms } = useCommunityPrograms(communityId);
   const programNames = useMemo(
@@ -264,11 +272,16 @@ export function ReviewerInboxPage({
     () =>
       isCommunityAdmin
         ? items
-        : applyReviewerFilters(items, { ...reviewerFilters, kind: queueKind }).map((item) => ({
+        : applyReviewerFilters(
+            items,
+            isSearching
+              ? { ...reviewerFilters, kind: null, bucket: null }
+              : { ...reviewerFilters, kind: queueKind }
+          ).map((item) => ({
             ...item,
             programName: programNames.get(normalizeProgramId(item.programId)) || item.subtitle,
           })),
-    [isCommunityAdmin, items, reviewerFilters, queueKind, programNames]
+    [isCommunityAdmin, items, reviewerFilters, queueKind, programNames, isSearching]
   );
   const [openedMilestone, setOpenedMilestone] = useState<InboxItem | null>(null);
 
@@ -721,6 +734,12 @@ export function ReviewerInboxPage({
               onChange={handleAttentionChange}
               kind={queueKind}
             />
+          ) : isSearching ? (
+            <output className="order-2 block w-full min-w-0 pb-3 text-sm text-gray-600 sm:order-1 sm:w-auto sm:flex-1 dark:text-gray-400">
+              {isFetching
+                ? "Searching all your programs…"
+                : `${pluralize("result", listItems.length, true)} in all your programs · filters paused`}
+            </output>
           ) : (
             <div className="order-2 w-full min-w-0 sm:order-1 sm:w-auto sm:flex-1">
               <InboxTabs
@@ -768,15 +787,17 @@ export function ReviewerInboxPage({
             )}
             <InboxFiltersMenu
               activeCount={
-                isCommunityAdmin
-                  ? [queueKind, stageFilterValue, programId, projectUid].filter(Boolean).length
-                  : [
-                      showProgramScope,
-                      queueKind,
-                      reviewerFilters.bucket,
-                      programId,
-                      reviewerFilters.sort === "recent",
-                    ].filter(Boolean).length
+                isSearching
+                  ? 0
+                  : isCommunityAdmin
+                    ? [queueKind, stageFilterValue, programId, projectUid].filter(Boolean).length
+                    : [
+                        showProgramScope,
+                        queueKind,
+                        reviewerFilters.bucket,
+                        programId,
+                        reviewerFilters.sort === "recent",
+                      ].filter(Boolean).length
               }
               onClear={handleClearFilters}
               rows={isCommunityAdmin ? adminFilterRows : reviewerFilterRows}
@@ -818,13 +839,17 @@ export function ReviewerInboxPage({
                     ? pendingActionItems
                       ? "Nothing with open action items matches these filters."
                       : "Nothing needs attention right now."
-                    : items.length > 0
-                      ? "Nothing matches these filters."
-                      : reviewerEmptyMessage(
-                          showProgramScope,
-                          programId,
-                          reviewerProgramIds.length
-                        )}
+                    : isSearching
+                      ? `Nothing in your programs matches “${reviewerSearch}”.`
+                      : items.length > 0
+                        ? reviewerFilters.bucket === "action"
+                          ? "Nothing is waiting on you right now."
+                          : "Nothing matches these filters."
+                        : reviewerEmptyMessage(
+                            showProgramScope,
+                            programId,
+                            reviewerProgramIds.length
+                          )}
                 </p>
               </div>
             ) : (
@@ -850,13 +875,15 @@ export function ReviewerInboxPage({
                     onSelect={handleSelect}
                     hasBothRoles={isCommunityAdmin && hasBothRoles}
                     heading={
-                      showProgramScope
-                        ? programId
-                          ? "All in program"
-                          : "All your programs"
-                        : undefined
+                      isSearching
+                        ? "Search results"
+                        : showProgramScope
+                          ? programId
+                            ? "All in program"
+                            : "All your programs"
+                          : undefined
                     }
-                    queueLabels={showProgramScope}
+                    queueLabels={usesProgramFeed}
                     isCommunityAdmin={isCommunityAdmin}
                     kindFilter={kindFilter}
                     onKindFilterChange={setKindFilter}
