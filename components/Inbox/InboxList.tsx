@@ -4,7 +4,12 @@ import pluralize from "pluralize";
 import React, { type FC, useMemo } from "react";
 import { InboxListItem } from "@/components/Inbox/InboxListItem";
 import { FOLLOW_UP_GROUP_LABEL, groupByFollowUp } from "@/components/Inbox/stageAge";
-import { ADMIN_BUCKET_LABEL, BUCKET_META, BUCKET_RANK } from "@/components/Inbox/statusToBucket";
+import {
+  ADMIN_BUCKET_LABEL,
+  BUCKET_DOT,
+  BUCKET_META,
+  BUCKET_RANK,
+} from "@/components/Inbox/statusToBucket";
 import type { InboxItem, ReviewBucket } from "@/components/Inbox/types";
 import { Button } from "@/components/ui/button";
 import type { ReviewerInboxSort } from "@/types/funding-platform";
@@ -35,13 +40,9 @@ interface InboxListProps {
    */
   sort?: ReviewerInboxSort;
   heading?: string;
+  /** Label buckets by who must act, not "you": the list is not the reader's own. */
+  queueLabels?: boolean;
 }
-
-const BUCKET_DOT: Record<ReviewBucket, string> = {
-  action: "bg-primary-500",
-  waiting: "bg-amber-500",
-  done: "bg-green-500",
-};
 
 const ORDERED_BUCKETS: ReviewBucket[] = (Object.keys(BUCKET_META) as ReviewBucket[]).sort(
   (a, b) => BUCKET_RANK[a] - BUCKET_RANK[b]
@@ -175,6 +176,7 @@ const InboxListComponent: FC<InboxListProps> = ({
   onKindFilterChange,
   sort = "priority",
   heading,
+  queueLabels = false,
 }) => {
   const counts = useMemo(
     () => ({
@@ -291,7 +293,7 @@ const InboxListComponent: FC<InboxListProps> = ({
                 <BucketHeader
                   bucket={group.bucket}
                   count={group.list.length}
-                  isCommunityAdmin={isCommunityAdmin}
+                  isCommunityAdmin={isCommunityAdmin || queueLabels}
                 />
               )}
               <div className="divide-y divide-gray-100 dark:divide-zinc-800">

@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  BoltIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  FireIcon,
-  InboxIcon,
-} from "@heroicons/react/24/outline";
 import type { FC } from "react";
 import React from "react";
-import { InboxStatPill } from "@/components/Inbox/InboxStatPill";
 import type { InboxStats } from "@/components/Inbox/types";
+import { cn } from "@/utilities/tailwind";
 
 interface InboxHeaderProps {
   stats: InboxStats;
@@ -48,28 +41,38 @@ const InboxHeaderComponent: FC<InboxHeaderProps> = ({
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-300">
-          <InboxIcon className="h-6 w-6" aria-hidden="true" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold leading-tight text-gray-900 dark:text-white">
-            Action Items
-          </h1>
-          <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            Everything assigned to you
-          </p>
-        </div>
-      </div>
+  const counts = [
+    { key: "action", value: stats.action, label: "waiting on you", urgent: false },
+    { key: "overdue", value: stats.overdue, label: "overdue", urgent: true },
+    { key: "waiting", value: stats.waiting, label: "in progress", urgent: false },
+    { key: "done", value: stats.done, label: "cleared", urgent: false },
+  ].filter((count) => count.key !== "overdue" || count.value > 0);
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <InboxStatPill icon={BoltIcon} value={stats.action} label="Waiting on you" tone="brand" />
-        <InboxStatPill icon={FireIcon} value={stats.overdue} label="Overdue" tone="red" />
-        <InboxStatPill icon={ClockIcon} value={stats.waiting} label="In progress" tone="amber" />
-        <InboxStatPill icon={CheckCircleIcon} value={stats.done} label="Cleared" tone="green" />
-      </div>
+  return (
+    <div>
+      <h1 className="text-base font-semibold leading-tight text-gray-900 dark:text-white">
+        Action Items
+      </h1>
+      <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-sm text-gray-500 dark:text-gray-400">
+        <span>Assigned to you:</span>
+        {counts.map((count, index) => (
+          <span
+            key={count.key}
+            className={cn(count.urgent && "font-medium text-red-600 dark:text-red-400")}
+          >
+            <span
+              className={cn(
+                "font-medium tabular-nums",
+                !count.urgent && "text-gray-900 dark:text-white"
+              )}
+            >
+              {count.value}
+            </span>{" "}
+            {count.label}
+            {index < counts.length - 1 && <span aria-hidden="true"> ·</span>}
+          </span>
+        ))}
+      </p>
     </div>
   );
 };

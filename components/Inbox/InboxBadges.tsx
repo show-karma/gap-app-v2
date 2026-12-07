@@ -63,8 +63,8 @@ const STATUS_LABEL: Record<string, string> = {
   approved: "Approved",
   rejected: "Declined",
   withdrawn: "Withdrawn",
-  completed: "Pending Verification",
-  pending_verification: "Pending Verification",
+  completed: "Pending verification",
+  pending_verification: "Pending verification",
   pending_completion: "In progress",
   verified: "Verified",
 };

@@ -81,12 +81,29 @@ const InboxViewTabsComponent: FC<InboxViewTabsProps> = ({
   const views = candidates.filter((view) => view.count > 0);
   if (views.length <= 1) return null;
 
+  return <InboxTabs label="Queue views" views={views} value={value} onChange={onChange} />;
+};
+
+export interface InboxTab<T extends string> {
+  key: T | null;
+  label: string;
+  count: number;
+}
+
+interface InboxTabsProps<T extends string> {
+  label: string;
+  views: InboxTab<T>[];
+  value: T | null;
+  onChange: (value: T | null) => void;
+}
+
+export function InboxTabs<T extends string>({ label, views, value, onChange }: InboxTabsProps<T>) {
   const selected = views.find((view) => view.key === value) ?? views[0];
 
   return (
     <div
       role="tablist"
-      aria-label="Queue views"
+      aria-label={label}
       className="flex min-w-0 items-stretch gap-1 overflow-x-auto [scrollbar-width:thin]"
     >
       {views.map((view) => {
@@ -122,7 +139,7 @@ const InboxViewTabsComponent: FC<InboxViewTabsProps> = ({
       })}
     </div>
   );
-};
+}
 
 export const InboxViewTabs = React.memo(InboxViewTabsComponent);
 InboxViewTabs.displayName = "InboxViewTabs";

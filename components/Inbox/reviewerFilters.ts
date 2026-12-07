@@ -1,5 +1,5 @@
 import type { PendingVerificationMilestone } from "@/hooks/usePendingVerificationMilestones";
-import type { IFundingApplication } from "@/types/funding-platform";
+import type { IFundingApplication, IReviewerInboxStats } from "@/types/funding-platform";
 import type { InboxItem, InboxKind, ReviewBucket } from "./types";
 
 export type ReviewerScope = "mine" | "program";
@@ -75,5 +75,17 @@ export function pendingMilestoneToInboxItem(milestone: PendingVerificationMilest
     grantUid: milestone.grantUid,
     projectSlug: milestone.projectSlug,
     milestoneUid: milestone.milestoneUid,
+  };
+}
+
+export function statsFromItems(items: InboxItem[]): IReviewerInboxStats {
+  const count = (match: (item: InboxItem) => boolean) => items.filter(match).length;
+  return {
+    action: count((item) => item.bucket === "action"),
+    waiting: count((item) => item.bucket === "waiting"),
+    done: count((item) => item.bucket === "done"),
+    overdue: count((item) => Boolean(item.overdue)),
+    applications: count((item) => item.kind === "application"),
+    milestones: count((item) => item.kind === "milestone"),
   };
 }

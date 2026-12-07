@@ -146,7 +146,7 @@ describe("ReviewerInboxPage selection ↔ URL hash", () => {
     await waitFor(() =>
       expect(screen.queryByText(/MILESTONE DETAIL mu-1/)).not.toBeInTheDocument()
     );
-    expect(screen.getByText(/Select an item on the left to start reviewing/i)).toBeInTheDocument();
+    expect(screen.getByText(/Select an item to start reviewing/i)).toBeInTheDocument();
   });
 
   it("never touches the URL hash when syncSelectionToHash is disabled (dashboard host owns it)", () => {

@@ -1,10 +1,12 @@
 "use client";
 
+import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import { useQueryState } from "nuqs";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Utilities/Button";
 import { Spinner } from "@/components/Utilities/Spinner";
 import { Button as FilterButton } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useCommunityAdminAccess } from "@/hooks/communities/useCommunityAdminAccess";
 import { useAuth } from "@/hooks/useAuth";
 import { AccessDenied } from "@/src/components/ui/AccessDenied";
@@ -36,17 +38,40 @@ import { InboxList, type InboxKindFilter as ListKindFilter } from "./InboxList";
 import { InboxMilestoneDetail } from "./InboxMilestoneDetail";
 import { InboxProgramFilter } from "./InboxProgramFilter";
 import { InboxProjectFilter } from "./InboxProjectFilter";
-import { InboxSortControl } from "./InboxSortControl";
-import { InboxViewTabs } from "./InboxViewTabs";
+import {
+  InboxSegmentedControl,
+  type InboxSegmentOption,
+  InboxSortControl,
+} from "./InboxSortControl";
+import { InboxTabs, InboxViewTabs } from "./InboxViewTabs";
 import { subscribeOpenNote } from "./noteNavigation";
-import { ProgramScopeEmpty, ReviewerInboxControls } from "./ReviewerInboxControls";
-import { applyReviewerFilters, type ReviewerFilters, type ReviewerScope } from "./reviewerFilters";
-import { BUCKET_RANK } from "./statusToBucket";
-import type { InboxItem } from "./types";
+import {
+  applyReviewerFilters,
+  type ReviewerFilters,
+  type ReviewerScope,
+  type ReviewerSort,
+  statsFromItems,
+} from "./reviewerFilters";
+import { ADMIN_BUCKET_LABEL, BUCKET_META, BUCKET_RANK } from "./statusToBucket";
+import type { InboxItem, ReviewBucket } from "./types";
 import { useInboxFeed } from "./useInboxFeed";
 import { useProgramWideFeed } from "./useProgramWideFeed";
 
 const INBOX_PAGE_SIZE = 25;
+
+const SCOPE_OPTIONS: InboxSegmentOption<ReviewerScope>[] = [
+  { key: "mine", label: "Assigned to me" },
+  { key: "program", label: "All in program" },
+];
+
+const REVIEWER_SORT_OPTIONS: InboxSegmentOption<ReviewerSort>[] = [
+  { key: "priority", label: "Priority", hint: "Waiting on you first, then in progress" },
+  { key: "recent", label: "Most recent", hint: "Latest activity first" },
+];
+
+const ORDERED_BUCKETS: ReviewBucket[] = (Object.keys(BUCKET_META) as ReviewBucket[]).sort(
+  (a, b) => BUCKET_RANK[a] - BUCKET_RANK[b]
+);
 
 const HASH_PREFIX = "#review-";
 /** How far "open this note" will page through the queue looking for its item. */
@@ -192,6 +217,18 @@ export function ReviewerInboxPage({
     [isCommunityAdmin, items, reviewerFilters, queueKind]
   );
 
+  const filterStats = useMemo(
+    () => (showProgramScope ? statsFromItems(items) : stats),
+    [showProgramScope, items, stats]
+  );
+  const bucketLabels: Record<ReviewBucket, string> = showProgramScope
+    ? ADMIN_BUCKET_LABEL
+    : {
+        action: BUCKET_META.action.label,
+        waiting: BUCKET_META.waiting.label,
+        done: BUCKET_META.done.label,
+      };
+
   const hasBothRoles = includeApplications && includeMilestones;
 
   // Selection synced to the URL hash so detail views are shareable / survive
@@ -312,6 +349,14 @@ export function ReviewerInboxPage({
     [setProgramId, setProjectUid, resetToNewList]
   );
 
+  const handleScopeChange = useCallback(
+    (value: ReviewerScope) => {
+      void setScopeParam(value === "program" ? value : null);
+      resetToNewList();
+    },
+    [setScopeParam, resetToNewList]
+  );
+
   const handleProjectChange = useCallback(
     (value: string | null) => {
       void setProjectUid(value);
@@ -326,10 +371,11 @@ export function ReviewerInboxPage({
     void setProgramId(null);
     void setProjectUid(null);
     void setPendingParam(null);
+    void setScopeParam(null);
     setAttentionFilter(null);
     setReviewerFilters({ bucket: null, search: "", sort: "priority" });
     resetToNewList();
-  }, [setKindParam, setProgramId, setProjectUid, setPendingParam, resetToNewList]);
+  }, [setKindParam, setProgramId, setProjectUid, setPendingParam, setScopeParam, resetToNewList]);
 
   // Following a note mention: show the whole queue again, select the target
   // item, and keep loading pages until it is in the list.
@@ -431,6 +477,81 @@ export function ReviewerInboxPage({
     );
   }
 
+  const programFilter = (
+    <InboxProgramFilter
+      communityId={communityId}
+      value={programId}
+      onChange={handleProgramChange}
+    />
+  );
+
+  const adminFilterRows = [
+    {
+      label: "Type",
+      control: <InboxKindFilter stats={stats} value={queueKind} onChange={handleKindChange} />,
+    },
+    {
+      label: "Stage",
+      control: (
+        <InboxAttentionFilter
+          stats={stats}
+          value={stageFilterValue}
+          onChange={handleAttentionChange}
+          kind={queueKind}
+        />
+      ),
+    },
+    { label: "Program", control: programFilter },
+    {
+      label: "Project",
+      control: (
+        <InboxProjectFilter
+          communityId={communityId}
+          programId={programId ? normalizeProgramId(programId) : null}
+          value={projectUid}
+          onChange={handleProjectChange}
+          onlyWithActionItems={false}
+        />
+      ),
+    },
+    {
+      label: "Order",
+      control: <InboxSortControl value={inboxSort} onChange={handleSortChange} />,
+    },
+  ];
+
+  const reviewerFilterRows = [
+    {
+      label: "Show",
+      control: (
+        <InboxSegmentedControl
+          label="Show"
+          value={reviewerScope}
+          options={SCOPE_OPTIONS}
+          onChange={handleScopeChange}
+        />
+      ),
+    },
+    {
+      label: "Type",
+      control: (
+        <InboxKindFilter stats={filterStats} value={queueKind} onChange={handleKindChange} />
+      ),
+    },
+    { label: "Program", control: programFilter },
+    {
+      label: "Order",
+      control: (
+        <InboxSegmentedControl
+          label="Order"
+          value={reviewerFilters.sort}
+          options={REVIEWER_SORT_OPTIONS}
+          onChange={(sort) => setReviewerFilters((current) => ({ ...current, sort }))}
+        />
+      ),
+    },
+  ];
+
   const scopeFilterControls = (
     <>
       <InboxProgramFilter
@@ -499,85 +620,79 @@ export function ReviewerInboxPage({
         )}
       </div>
 
-      {!isCommunityAdmin && (
-        <ReviewerInboxControls
-          communityId={communityId}
-          stats={stats}
-          scope={reviewerScope}
-          onScopeChange={(value) => {
-            void setScopeParam(value === "program" ? value : null);
-            resetToNewList();
-          }}
-          programId={programId}
-          onProgramChange={handleProgramChange}
-          filters={{ ...reviewerFilters, kind: queueKind }}
-          onFiltersChange={({ kind, ...rest }) => {
-            if (kind !== queueKind) handleKindChange(kind);
-            setReviewerFilters(rest);
-          }}
-          onClear={handleClearFilters}
-        />
-      )}
-
-      {isCommunityAdmin && !showActionItems && (
-        <div className="flex items-end justify-between gap-x-4 border-b border-gray-200 dark:border-zinc-700">
-          <InboxViewTabs
-            stats={stats}
-            value={pendingActionItems ? null : attentionFilter}
-            onChange={handleAttentionChange}
-            kind={queueKind}
-          />
-          <div className="flex shrink-0 items-center pb-2">
+      {!showActionItems && (
+        <div
+          className={cn(
+            "flex items-end justify-between gap-x-4 border-b border-gray-200 dark:border-zinc-700",
+            !isCommunityAdmin && "flex-wrap"
+          )}
+        >
+          {isCommunityAdmin ? (
+            <InboxViewTabs
+              stats={stats}
+              value={pendingActionItems ? null : attentionFilter}
+              onChange={handleAttentionChange}
+              kind={queueKind}
+            />
+          ) : (
+            <div className="order-2 w-full min-w-0 sm:order-1 sm:w-auto sm:flex-1">
+              <InboxTabs
+                label="Stages"
+                views={[
+                  {
+                    key: null,
+                    label: "All",
+                    count: filterStats.action + filterStats.waiting + filterStats.done,
+                  },
+                  ...ORDERED_BUCKETS.map((bucket) => ({
+                    key: bucket,
+                    label: bucketLabels[bucket],
+                    count: filterStats[bucket],
+                  })).filter((view) => view.count > 0 || view.key === reviewerFilters.bucket),
+                ]}
+                value={reviewerFilters.bucket}
+                onChange={(bucket) => setReviewerFilters((current) => ({ ...current, bucket }))}
+              />
+            </div>
+          )}
+          <div
+            className={cn(
+              "flex shrink-0 items-center gap-2 pb-2",
+              !isCommunityAdmin && "order-1 w-full sm:order-2 sm:w-auto"
+            )}
+          >
+            {!isCommunityAdmin && (
+              <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+                <MagnifyingGlassIcon
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  aria-label="Search action items"
+                  placeholder="Search"
+                  value={reviewerFilters.search}
+                  onChange={(event) =>
+                    setReviewerFilters((current) => ({ ...current, search: event.target.value }))
+                  }
+                  className="h-11 rounded-lg pl-9 xl:h-8"
+                />
+              </div>
+            )}
             <InboxFiltersMenu
               activeCount={
-                [queueKind, stageFilterValue, programId, projectUid].filter(Boolean).length
+                isCommunityAdmin
+                  ? [queueKind, stageFilterValue, programId, projectUid].filter(Boolean).length
+                  : [
+                      showProgramScope,
+                      queueKind,
+                      reviewerFilters.bucket,
+                      programId,
+                      reviewerFilters.sort === "recent",
+                    ].filter(Boolean).length
               }
               onClear={handleClearFilters}
-              rows={[
-                {
-                  label: "Type",
-                  control: (
-                    <InboxKindFilter stats={stats} value={queueKind} onChange={handleKindChange} />
-                  ),
-                },
-                {
-                  label: "Stage",
-                  control: (
-                    <InboxAttentionFilter
-                      stats={stats}
-                      value={stageFilterValue}
-                      onChange={handleAttentionChange}
-                      kind={queueKind}
-                    />
-                  ),
-                },
-                {
-                  label: "Program",
-                  control: (
-                    <InboxProgramFilter
-                      communityId={communityId}
-                      value={programId}
-                      onChange={handleProgramChange}
-                    />
-                  ),
-                },
-                {
-                  label: "Project",
-                  control: (
-                    <InboxProjectFilter
-                      communityId={communityId}
-                      programId={programId ? normalizeProgramId(programId) : null}
-                      value={projectUid}
-                      onChange={handleProjectChange}
-                      onlyWithActionItems={false}
-                    />
-                  ),
-                },
-                {
-                  label: "Order",
-                  control: <InboxSortControl value={inboxSort} onChange={handleSortChange} />,
-                },
-              ]}
+              rows={isCommunityAdmin ? adminFilterRows : reviewerFilterRows}
             />
           </div>
         </div>
@@ -593,14 +708,6 @@ export function ReviewerInboxPage({
             <div className="flex flex-wrap items-center gap-2">{scopeFilterControls}</div>
           }
         />
-      ) : showProgramScope && !programId ? (
-        <ProgramScopeEmpty>
-          <p className="font-medium text-gray-900 dark:text-white">Choose a program</p>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Pick a program in Filters to see all its applications and the milestones waiting for
-            verification, not only the ones assigned to you.
-          </p>
-        </ProgramScopeEmpty>
       ) : error ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white p-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
           <p className="text-gray-600 dark:text-gray-400">
@@ -613,7 +720,18 @@ export function ReviewerInboxPage({
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
           <aside className="min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
-            {isLoading && items.length === 0 ? (
+            {showProgramScope && !programId ? (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">Choose a program</p>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    See all its applications and the milestones waiting for verification, not only
+                    the ones assigned to you.
+                  </p>
+                </div>
+                {programFilter}
+              </div>
+            ) : isLoading && items.length === 0 ? (
               <div className="flex items-center justify-center rounded-2xl border border-gray-200 bg-white py-16 dark:border-zinc-700 dark:bg-zinc-900">
                 <Spinner />
               </div>
@@ -654,6 +772,7 @@ export function ReviewerInboxPage({
                     onSelect={handleSelect}
                     hasBothRoles={isCommunityAdmin && hasBothRoles}
                     heading={showProgramScope ? "All in program" : undefined}
+                    queueLabels={showProgramScope}
                     isCommunityAdmin={isCommunityAdmin}
                     kindFilter={kindFilter}
                     onKindFilterChange={setKindFilter}
@@ -698,10 +817,8 @@ interface InboxDetailPaneProps {
 function InboxDetailPane({ item, communityId, isCommunityAdmin }: InboxDetailPaneProps) {
   if (!item) {
     return (
-      <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
-        <p className="text-gray-500 dark:text-gray-400">
-          Select an item on the left to start reviewing.
-        </p>
+      <div className="hidden min-h-[420px] flex-col xl:flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
+        <p className="text-gray-500 dark:text-gray-400">Select an item to start reviewing.</p>
       </div>
     );
   }
