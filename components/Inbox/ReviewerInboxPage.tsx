@@ -9,6 +9,7 @@ import { Button as FilterButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCommunityAdminAccess } from "@/hooks/communities/useCommunityAdminAccess";
 import { useAuth } from "@/hooks/useAuth";
+import { useReviewerPrograms } from "@/hooks/usePermissions";
 import { useCommunityPrograms } from "@/hooks/usePrograms";
 import { AccessDenied } from "@/src/components/ui/AccessDenied";
 import {
@@ -78,6 +79,17 @@ const ORDERED_BUCKETS: ReviewBucket[] = (Object.keys(BUCKET_META) as ReviewBucke
 const HASH_PREFIX = "#review-";
 /** How far "open this note" will page through the queue looking for its item. */
 const FIND_LIMIT_MAX = 500;
+
+function reviewerEmptyMessage(
+  programScope: boolean,
+  programId: string | null,
+  programCount: number
+): string {
+  if (!programScope) return "Nothing assigned to you yet. New reviews will appear here.";
+  if (programId) return "This program has no applications or milestones to review yet.";
+  if (programCount === 0) return "You are not a reviewer of any program in this community yet.";
+  return "Your programs have no applications or milestones to review yet.";
+}
 
 function getSelectedIdFromHash(): string | null {
   const hash = typeof window === "undefined" ? "" : window.location.hash;
@@ -199,17 +211,43 @@ export function ReviewerInboxPage({
     pendingActionItems,
     inboxSort,
   });
+  const { programs: reviewerPrograms, isLoading: isLoadingReviewerPrograms } = useReviewerPrograms({
+    enabled: !isCommunityAdmin && isAuthorized,
+  });
+  const reviewerProgramIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const program of reviewerPrograms ?? []) {
+      if (
+        program.communityUID === community?.uid ||
+        program.communitySlug === community?.details?.slug
+      ) {
+        ids.add(normalizeProgramId(program.programId));
+      }
+    }
+    for (const item of feed.items) {
+      if (item.programId) ids.add(normalizeProgramId(item.programId));
+    }
+    return [...ids].sort();
+  }, [reviewerPrograms, community?.uid, community?.details?.slug, feed.items]);
+  const showProgramScope = !isCommunityAdmin && reviewerScope === "program";
   const programFeed = useProgramWideFeed({
     communityId,
-    programId,
+    programIds: programId ? [normalizeProgramId(programId)] : reviewerProgramIds,
     search: reviewerSearch,
+    limit,
     includeApplications,
     includeMilestones,
-    enabled: !isCommunityAdmin && reviewerScope === "program",
+    enabled: showProgramScope,
   });
-  const showProgramScope = !isCommunityAdmin && reviewerScope === "program";
-  const source = showProgramScope ? programFeed : feed;
+  const source = showProgramScope
+    ? {
+        ...programFeed,
+        isLoading: programFeed.isLoading || isLoadingReviewerPrograms,
+      }
+    : feed;
+
   const { stats, totalCount } = feed;
+  const listTotal = showProgramScope ? programFeed.totalCount : totalCount;
   const { items, isLoading, isFetching, error, refetch } = source;
   const { data: communityPrograms } = useCommunityPrograms(communityId);
   const programNames = useMemo(
@@ -528,6 +566,7 @@ export function ReviewerInboxPage({
   const programFilter = (
     <InboxProgramFilter
       communityId={communityId}
+      allowedProgramIds={isCommunityAdmin ? undefined : reviewerProgramIds}
       value={programId}
       onChange={handleProgramChange}
     />
@@ -768,18 +807,7 @@ export function ReviewerInboxPage({
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
           <aside className="min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
-            {showProgramScope && !programId ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
-                <div>
-                  <p className="font-medium text-gray-900 dark:text-white">Choose a program</p>
-                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    See all its applications and the milestones waiting for verification, not only
-                    the ones assigned to you.
-                  </p>
-                </div>
-                {programFilter}
-              </div>
-            ) : isLoading && items.length === 0 ? (
+            {isLoading && items.length === 0 ? (
               <div className="flex items-center justify-center rounded-2xl border border-gray-200 bg-white py-16 dark:border-zinc-700 dark:bg-zinc-900">
                 <Spinner />
               </div>
@@ -792,9 +820,11 @@ export function ReviewerInboxPage({
                       : "Nothing needs attention right now."
                     : items.length > 0
                       ? "Nothing matches these filters."
-                      : showProgramScope
-                        ? "This program has no applications or milestones to review yet."
-                        : "Nothing assigned to you yet. New reviews will appear here."}
+                      : reviewerEmptyMessage(
+                          showProgramScope,
+                          programId,
+                          reviewerProgramIds.length
+                        )}
                 </p>
               </div>
             ) : (
@@ -819,24 +849,30 @@ export function ReviewerInboxPage({
                     selectedId={selectedId ?? undefined}
                     onSelect={handleSelect}
                     hasBothRoles={isCommunityAdmin && hasBothRoles}
-                    heading={showProgramScope ? "All in program" : undefined}
+                    heading={
+                      showProgramScope
+                        ? programId
+                          ? "All in program"
+                          : "All your programs"
+                        : undefined
+                    }
                     queueLabels={showProgramScope}
                     isCommunityAdmin={isCommunityAdmin}
                     kindFilter={kindFilter}
                     onKindFilterChange={setKindFilter}
-                    totalCount={showProgramScope ? null : totalCount}
+                    totalCount={listTotal}
                     sort={inboxSort}
                   />
                 </div>
-                {!showProgramScope && totalCount != null && totalCount > items.length && (
+                {listTotal != null && listTotal > items.length && (
                   <Button
                     variant="secondary"
                     className="mt-3 w-full"
                     onClick={() => setLimit((current) => current + INBOX_PAGE_SIZE)}
                     disabled={isFetching}
                   >
-                    Show {Math.min(INBOX_PAGE_SIZE, totalCount - items.length)} more (
-                    {totalCount - items.length} remaining)
+                    Show {Math.min(INBOX_PAGE_SIZE, listTotal - items.length)} more (
+                    {listTotal - items.length} remaining)
                   </Button>
                 )}
               </div>

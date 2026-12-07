@@ -64,6 +64,9 @@ vi.mock("@/components/Inbox/useProgramWideFeed", () => ({
     refetch: vi.fn(),
   }),
 }));
+vi.mock("@/hooks/usePermissions", () => ({
+  useReviewerPrograms: () => ({ programs: [], isLoading: false }),
+}));
 vi.mock("@/hooks/usePrograms", () => ({
   useCommunityPrograms: () => ({ data: [] }),
 }));

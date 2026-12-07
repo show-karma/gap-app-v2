@@ -1,17 +1,31 @@
-import { useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { fundingPlatformService } from "@/services/fundingPlatformService";
 import { milestoneReportService } from "@/services/milestone-report.service";
-import { normalizeProgramId } from "@/utilities/normalizeProgramId";
+import type { IPaginatedApplicationsResponse } from "@/types/funding-platform";
 import { applicationToInboxItem, pendingMilestoneToInboxItem } from "./reviewerFilters";
 import type { InboxItem } from "./types";
 
-const PROGRAM_PAGE_SIZE = 50;
+function combineApplications(results: UseQueryResult<IPaginatedApplicationsResponse>[]) {
+  return {
+    items: results.flatMap((result) =>
+      (result.data?.applications ?? []).map(applicationToInboxItem)
+    ),
+    total: results.reduce((sum, result) => sum + (result.data?.pagination.total ?? 0), 0),
+    isLoading: results.some((result) => result.isLoading),
+    isFetching: results.some((result) => result.isFetching),
+    error: (results.find((result) => result.error)?.error as Error | undefined) ?? null,
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
+}
 
 interface UseProgramWideFeedOptions {
   communityId: string;
-  programId: string | null;
+  programIds: string[];
   search: string;
+  limit: number;
   includeApplications: boolean;
   includeMilestones: boolean;
   enabled: boolean;
@@ -19,6 +33,7 @@ interface UseProgramWideFeedOptions {
 
 interface ProgramWideFeed {
   items: InboxItem[];
+  totalCount: number;
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
@@ -27,51 +42,52 @@ interface ProgramWideFeed {
 
 export function useProgramWideFeed({
   communityId,
-  programId,
+  programIds,
   search,
+  limit,
   includeApplications,
   includeMilestones,
   enabled,
 }: UseProgramWideFeedOptions): ProgramWideFeed {
-  const bareProgramId = programId ? normalizeProgramId(programId) : null;
-  const active = enabled && bareProgramId !== null;
+  const active = enabled && programIds.length > 0;
 
-  const applications = useQuery({
-    queryKey: ["program-wide-applications", bareProgramId, search],
-    queryFn: () =>
-      fundingPlatformService.applications.getApplicationsByProgram(bareProgramId ?? "", {
-        limit: PROGRAM_PAGE_SIZE,
-        ...(search ? { search } : {}),
-      }),
-    enabled: active && includeApplications,
-    staleTime: 60 * 1000,
+  const applications = useQueries({
+    queries: programIds.map((programId) => ({
+      queryKey: ["program-wide-applications", programId, search, limit],
+      queryFn: () =>
+        fundingPlatformService.applications.getApplicationsByProgram(programId, {
+          limit,
+          ...(search ? { search } : {}),
+        }),
+      enabled: active && includeApplications,
+      staleTime: 60 * 1000,
+    })),
+    combine: combineApplications,
   });
 
   const milestones = useQuery({
-    queryKey: ["program-wide-milestones", communityId, bareProgramId],
-    queryFn: () =>
-      milestoneReportService.getPendingVerification(communityId, 1, PROGRAM_PAGE_SIZE, [
-        bareProgramId ?? "",
-      ]),
+    queryKey: ["program-wide-milestones", communityId, programIds, limit],
+    queryFn: () => milestoneReportService.getPendingVerification(communityId, 1, limit, programIds),
     enabled: active && includeMilestones,
     staleTime: 60 * 1000,
   });
 
   const items = useMemo(
     () => [
-      ...(applications.data?.applications ?? []).map(applicationToInboxItem),
+      ...applications.items,
       ...(milestones.data?.data ?? []).map(pendingMilestoneToInboxItem),
     ],
-    [applications.data, milestones.data]
+    [applications.items, milestones.data]
   );
 
   return {
     items,
+    totalCount: applications.total + (milestones.data?.pageInfo.totalItems ?? 0),
     isLoading: applications.isLoading || milestones.isLoading,
     isFetching: applications.isFetching || milestones.isFetching,
-    error: (applications.error as Error | null) ?? (milestones.error as Error | null) ?? null,
+    error: applications.error ?? (milestones.error as Error | null) ?? null,
     refetch: () => {
-      void applications.refetch();
+      applications.refetch();
       void milestones.refetch();
     },
   };
