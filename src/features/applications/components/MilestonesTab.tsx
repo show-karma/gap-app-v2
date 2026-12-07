@@ -1,11 +1,18 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MilestoneAuthorityNotice } from "@/src/features/applications/components/MilestoneAuthorityNotice";
 import { OffChainMilestoneRow } from "@/src/features/applications/components/OffChainMilestoneRow";
 import { OnChainMilestoneRow } from "@/src/features/applications/components/OnChainMilestoneRow";
 import { useApplicationInvoiceConfig } from "@/src/features/applications/hooks/use-application-invoice-config";
 import { useMilestoneSubmissionAuthority } from "@/src/features/applications/hooks/use-milestone-submission-authority";
+import {
+  isMilestoneCancelled,
+  isMilestoneCompleted,
+  isMilestoneVerified,
+} from "@/src/features/applications/lib/milestone-status";
 import type { MilestoneStatusEntry } from "@/types/whitelabel-entities";
 
 // Narrow structural prop — the tab only needs the milestone-relevant
@@ -29,6 +36,7 @@ interface MilestonesTabProps {
   application: MilestonesTabApplication;
   isOwner: boolean;
   invoiceRequired?: boolean;
+  onReviewMilestone?: (entry: MilestoneStatusEntry) => void;
 }
 
 /**
@@ -38,7 +46,12 @@ interface MilestonesTabProps {
  * (authored on the form) AND project-source entries (inherited from
  * grant.milestones[]) live in the same list. We just iterate.
  */
-export function MilestonesTab({ application, isOwner, invoiceRequired }: MilestonesTabProps) {
+export function MilestonesTab({
+  application,
+  isOwner,
+  invoiceRequired,
+  onReviewMilestone,
+}: MilestonesTabProps) {
   // Always fire the invoice config query — `invoiceConfig.invoiceRequired`
   // is the authoritative per-grant flag (program.metadata can lag/be unset).
   // The optional `invoiceRequired` prop only acts as a hint to skip the
@@ -61,6 +74,30 @@ export function MilestonesTab({ application, isOwner, invoiceRequired }: Milesto
   const milestoneInvoices = invoiceConfig?.milestoneInvoices ?? [];
 
   const entries = application.milestoneStatuses ?? [];
+
+  const withReview = (key: string, entry: MilestoneStatusEntry, row: ReactNode) => {
+    const reviewable =
+      onReviewMilestone &&
+      entry.milestoneUID &&
+      !isMilestoneCancelled(entry) &&
+      (isMilestoneCompleted(entry) || isMilestoneVerified(entry));
+    if (!reviewable) return <Fragment key={key}>{row}</Fragment>;
+    return (
+      <div key={key} className="space-y-2">
+        {row}
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onReviewMilestone(entry)}
+          >
+            {isMilestoneVerified(entry) ? "Open milestone" : "Review and verify"}
+          </Button>
+        </div>
+      </div>
+    );
+  };
 
   if (entries.length === 0) {
     // Lifecycle: status flips to "approved" → project gets created →
@@ -112,9 +149,10 @@ export function MilestonesTab({ application, isOwner, invoiceRequired }: Milesto
               }
               return inv.milestoneLabel === entry.title;
             });
-            return (
+            return withReview(
+              key,
+              entry,
               <OffChainMilestoneRow
-                key={key}
                 entry={entry}
                 referenceNumber={application.referenceNumber}
                 isEditable={canSubmitCompletion}
@@ -129,9 +167,10 @@ export function MilestonesTab({ application, isOwner, invoiceRequired }: Milesto
           // page" link. The indexer only emits project-source entries when
           // application.projectUID is set, so this is defensive.
           if (!application.projectUID) return null;
-          return (
+          return withReview(
+            key,
+            entry,
             <OnChainMilestoneRow
-              key={key}
               entry={entry}
               referenceNumber={application.referenceNumber}
               isEditable={canSubmitCompletion}

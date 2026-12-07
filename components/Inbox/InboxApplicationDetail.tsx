@@ -1,7 +1,7 @@
 "use client";
 
 import pluralize from "pluralize";
-import React, { type FC, useState } from "react";
+import React, { type ComponentProps, type FC, useState } from "react";
 import ApplicationDetailView from "@/components/FundingPlatform/ApplicationView/ApplicationDetailView";
 import { ActionItems } from "@/components/Inbox/ActionItems";
 import { ATTENTION_META } from "@/components/Inbox/attentionMeta";
@@ -18,6 +18,7 @@ interface InboxApplicationDetailProps {
   communityId: string;
   /** Community admins get the stage header and the follow-up log. */
   showAdminTools: boolean;
+  onReviewMilestone?: ComponentProps<typeof ApplicationDetailView>["onReviewMilestone"];
 }
 
 /**
@@ -95,6 +96,7 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
   item,
   communityId,
   showAdminTools,
+  onReviewMilestone,
 }) => {
   const rawProgramId = item.programId;
   const programId = normalizeProgramId(rawProgramId);
@@ -113,6 +115,7 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
       combinedProgramId={combinedProgramId}
       communityId={communityId}
       variant="panel"
+      onReviewMilestone={onReviewMilestone}
     />
   );
 

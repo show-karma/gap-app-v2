@@ -272,8 +272,8 @@ const InboxListComponent: FC<InboxListProps> = ({
                     item={item}
                     selected={item.id === selectedId}
                     onSelect={onSelect}
-                    hideKind={uniform.kind}
-                    hideSubtitle={uniform.subtitle}
+                    hideKind={isCommunityAdmin && uniform.kind}
+                    hideSubtitle={isCommunityAdmin && uniform.subtitle}
                   />
                 ))}
               </div>
@@ -303,8 +303,8 @@ const InboxListComponent: FC<InboxListProps> = ({
                     item={item}
                     selected={item.id === selectedId}
                     onSelect={onSelect}
-                    hideKind={uniform.kind}
-                    hideSubtitle={uniform.subtitle}
+                    hideKind={isCommunityAdmin && uniform.kind}
+                    hideSubtitle={isCommunityAdmin && uniform.subtitle}
                   />
                 ))}
               </div>

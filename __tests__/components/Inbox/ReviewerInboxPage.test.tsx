@@ -55,6 +55,19 @@ vi.mock("@/components/Inbox/useInboxFeed", () => ({
 }));
 
 // Heavy detail panes → light stubs so the milestone detail is observable.
+vi.mock("@/components/Inbox/useProgramWideFeed", () => ({
+  useProgramWideFeed: () => ({
+    items: [],
+    isLoading: false,
+    isFetching: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/hooks/usePrograms", () => ({
+  useCommunityPrograms: () => ({ data: [] }),
+}));
+
 vi.mock("@/components/Inbox/InboxMilestoneDetail", () => ({
   InboxMilestoneDetail: ({ milestoneUid }: { milestoneUid: string }) => (
     <div>MILESTONE DETAIL {milestoneUid}</div>

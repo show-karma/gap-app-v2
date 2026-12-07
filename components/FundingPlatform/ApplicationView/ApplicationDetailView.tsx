@@ -32,6 +32,7 @@ import { ReviewerDiscussionTab } from "@/src/features/reviewer-discussion/compon
 import { ReviewerVerdictButton } from "@/src/features/reviewer-discussion/components/ReviewerVerdictButton";
 import { ReviewerVerdictForm } from "@/src/features/reviewer-discussion/components/ReviewerVerdictForm";
 import { layoutTheme } from "@/src/helper/theme";
+import type { MilestoneStatusEntry } from "@/types/whitelabel-entities";
 import { cn } from "@/utilities/tailwind";
 import { isFundingProgramConfig } from "@/utilities/type-guards";
 import { isKnownTabId, useApplicationDetailView } from "./useApplicationDetailView";
@@ -51,6 +52,7 @@ interface ApplicationDetailViewProps {
    */
   variant?: "page" | "panel";
   className?: string;
+  onReviewMilestone?: (target: { entry: MilestoneStatusEntry; projectUid?: string }) => void;
 }
 
 /**
@@ -66,6 +68,7 @@ export default function ApplicationDetailView({
   communityId,
   variant = "page",
   className,
+  onReviewMilestone,
 }: ApplicationDetailViewProps) {
   const isPanel = variant === "panel";
   const {
@@ -169,6 +172,8 @@ export default function ApplicationDetailView({
     );
   }
 
+  const showMilestoneReviewLink = Boolean(milestoneReviewUrl) && !onReviewMilestone;
+
   const tabs: TabConfig[] = [
     {
       id: "application",
@@ -200,7 +205,15 @@ export default function ApplicationDetailView({
             icon: TabIcons.Milestones,
             content: (
               <TabPanel>
-                <MilestonesTab application={application} isOwner={false} />
+                <MilestonesTab
+                  application={application}
+                  isOwner={false}
+                  onReviewMilestone={
+                    onReviewMilestone
+                      ? (entry) => onReviewMilestone({ entry, projectUid: application.projectUID })
+                      : undefined
+                  }
+                />
               </TabPanel>
             ),
           } satisfies TabConfig,
@@ -338,7 +351,7 @@ export default function ApplicationDetailView({
       <ApplicationHeader
         application={application}
         program={program}
-        connectedToTabs={!milestoneReviewUrl && !selectedStatus && !isVerdictOpen}
+        connectedToTabs={!showMilestoneReviewLink && !selectedStatus && !isVerdictOpen}
         kycStatus={kycStatus}
         isKycEnabled={isKycEnabled}
         coApplicants={
@@ -405,7 +418,7 @@ export default function ApplicationDetailView({
       )}
 
       {/* Milestone Review Link — only when approved and has projectUID */}
-      {milestoneReviewUrl && (
+      {showMilestoneReviewLink && (
         <div className="my-6 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg p-4">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
@@ -417,7 +430,7 @@ export default function ApplicationDetailView({
               </p>
             </div>
             <Link
-              href={milestoneReviewUrl}
+              href={milestoneReviewUrl ?? ""}
               className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md font-medium transition-colors"
             >
               Review Milestones
@@ -427,7 +440,7 @@ export default function ApplicationDetailView({
       )}
 
       <ApplicationTabs
-        connectedToHeader={!milestoneReviewUrl && !selectedStatus && !isVerdictOpen}
+        connectedToHeader={!showMilestoneReviewLink && !selectedStatus && !isVerdictOpen}
         defaultIndex={selectedIndex}
         tabs={tabs}
         onChange={handleTabChange}

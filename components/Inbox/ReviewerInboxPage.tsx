@@ -9,6 +9,7 @@ import { Button as FilterButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCommunityAdminAccess } from "@/hooks/communities/useCommunityAdminAccess";
 import { useAuth } from "@/hooks/useAuth";
+import { useCommunityPrograms } from "@/hooks/usePrograms";
 import { AccessDenied } from "@/src/components/ui/AccessDenied";
 import {
   useIsReviewerType,
@@ -21,6 +22,7 @@ import type {
   ReviewerInboxSort,
 } from "@/types/funding-platform";
 import type { Community } from "@/types/v2/community";
+import type { MilestoneStatusEntry } from "@/types/whitelabel-entities";
 import { normalizeProgramId } from "@/utilities/normalizeProgramId";
 import { cn } from "@/utilities/tailwind";
 import { isApplicationReason } from "./attentionMeta";
@@ -209,13 +211,28 @@ export function ReviewerInboxPage({
   const source = showProgramScope ? programFeed : feed;
   const { stats, totalCount } = feed;
   const { items, isLoading, isFetching, error, refetch } = source;
+  const { data: communityPrograms } = useCommunityPrograms(communityId);
+  const programNames = useMemo(
+    () =>
+      new Map(
+        (communityPrograms ?? []).map((program) => [
+          normalizeProgramId(program.programId),
+          program.metadata?.title || program.name || "",
+        ])
+      ),
+    [communityPrograms]
+  );
   const listItems = useMemo(
     () =>
       isCommunityAdmin
         ? items
-        : applyReviewerFilters(items, { ...reviewerFilters, kind: queueKind }),
-    [isCommunityAdmin, items, reviewerFilters, queueKind]
+        : applyReviewerFilters(items, { ...reviewerFilters, kind: queueKind }).map((item) => ({
+            ...item,
+            programName: programNames.get(normalizeProgramId(item.programId)) || item.subtitle,
+          })),
+    [isCommunityAdmin, items, reviewerFilters, queueKind, programNames]
   );
+  const [openedMilestone, setOpenedMilestone] = useState<InboxItem | null>(null);
 
   const filterStats = useMemo(
     () => (showProgramScope ? statsFromItems(items) : stats),
@@ -349,6 +366,34 @@ export function ReviewerInboxPage({
     [setProgramId, setProjectUid, resetToNewList]
   );
 
+  const handleReviewMilestone = useCallback(
+    (application: InboxItem, target: { entry: MilestoneStatusEntry; projectUid?: string }) => {
+      const { entry } = target;
+      const milestoneUid = entry.milestoneUID;
+      const projectUid = target.projectUid ?? application.projectUid;
+      if (!milestoneUid || !projectUid) return;
+      const existing = items.find((item) => item.id === milestoneUid);
+      if (!existing) {
+        setOpenedMilestone({
+          id: milestoneUid,
+          kind: "milestone",
+          bucket: entry.verified ? "done" : "action",
+          status: entry.currentStatus,
+          title: entry.title,
+          project: application.title,
+          programId: application.programId,
+          programName: application.programName,
+          activitySort: 0,
+          projectUid,
+          grantUid: entry.grantUID,
+          milestoneUid,
+        });
+      }
+      selectItem(milestoneUid);
+    },
+    [items, selectItem]
+  );
+
   const handleScopeChange = useCallback(
     (value: ReviewerScope) => {
       void setScopeParam(value === "program" ? value : null);
@@ -454,8 +499,11 @@ export function ReviewerInboxPage({
   }, [items, selectedId, kindFilter, syncSelectionToHash, selectItem, isFetching, showActionItems]);
 
   const selectedItem: InboxItem | undefined = useMemo(
-    () => items.find((i) => i.id === selectedId),
-    [items, selectedId]
+    () =>
+      listItems.find((i) => i.id === selectedId) ??
+      items.find((i) => i.id === selectedId) ??
+      (openedMilestone?.id === selectedId ? openedMilestone : undefined),
+    [listItems, items, selectedId, openedMilestone]
   );
 
   if (isCheckingPermissions) {
@@ -800,6 +848,7 @@ export function ReviewerInboxPage({
               item={selectedItem}
               communityId={communityId}
               isCommunityAdmin={isCommunityAdmin}
+              onReviewMilestone={handleReviewMilestone}
             />
           </section>
         </div>
@@ -812,9 +861,18 @@ interface InboxDetailPaneProps {
   item: InboxItem | undefined;
   communityId: string;
   isCommunityAdmin: boolean;
+  onReviewMilestone: (
+    application: InboxItem,
+    target: { entry: MilestoneStatusEntry; projectUid?: string }
+  ) => void;
 }
 
-function InboxDetailPane({ item, communityId, isCommunityAdmin }: InboxDetailPaneProps) {
+function InboxDetailPane({
+  item,
+  communityId,
+  isCommunityAdmin,
+  onReviewMilestone,
+}: InboxDetailPaneProps) {
   if (!item) {
     return (
       <div className="hidden min-h-[420px] flex-col xl:flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
@@ -840,6 +898,7 @@ function InboxDetailPane({ item, communityId, isCommunityAdmin }: InboxDetailPan
         item={item}
         communityId={communityId}
         showAdminTools={isCommunityAdmin}
+        onReviewMilestone={(target) => onReviewMilestone(item, target)}
       />
     );
   }
@@ -871,7 +930,7 @@ function InboxDetailPane({ item, communityId, isCommunityAdmin }: InboxDetailPan
         grantUid={item.grantUid}
         projectSlug={item.projectSlug}
         projectTitle={item.project}
-        programName={item.subtitle}
+        programName={item.programName ?? item.subtitle}
         milestoneUid={item.milestoneUid}
         communityId={communityId}
       />
