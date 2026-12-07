@@ -21,6 +21,7 @@ import type { Application } from "@/types/whitelabel-entities";
 import { PAGES } from "@/utilities/pages";
 import { fetchMyProjects } from "@/utilities/sdk/projects/fetchMyProjects";
 import { useWhitelabel } from "@/utilities/whitelabel-context";
+import { shouldShowConnectAgent } from "./v3/connectAgent";
 import type { DashModule } from "./v3/module";
 import type { ModuleStatus, ModuleSummary } from "./v3/primitives";
 import { SkeletonList } from "./v3/primitives";
@@ -194,6 +195,7 @@ export interface DashboardModulesState {
   /** The advisor gate is the only one that can be undecided once every other
    *  module resolved empty — used to hold a skeleton before getting-started. */
   advisorLoading: boolean;
+  showConnectAgent: boolean;
   /** True once every query that decides module membership has resolved. The
    *  drill-in route gates its 404 on this so a hard load doesn't 404 before its
    *  module has appeared (`isLoading` only waits for the minimum to render the
@@ -347,6 +349,13 @@ export function useDashboardModules(): DashboardModulesState {
     showSuperAdmin,
     isGuestDueToError,
     advisorLoading: advisor.advisorLoading,
+    showConnectAgent: shouldShowConnectAgent({
+      rolesReady: tokenReady,
+      isReviewerProgramsLoading,
+      hasReviewerPrograms: Boolean(hasReviewerPrograms),
+      isAdminLoading,
+      adminCommunityCount: adminCommunities.length,
+    }),
     isSettled,
   };
 }
