@@ -14,6 +14,7 @@ import type { FC } from "react";
 import { StatTile } from "@/components/Manage/OverviewFigure";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MilestoneReportStats } from "@/services/milestone-report.service";
+import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
 
 const percent = (value: number | undefined) => `${(value ?? 0).toFixed(1)}%`;
@@ -45,9 +46,22 @@ export const CompletionBar: FC<{ completed: number; total: number; className?: s
 interface MilestoneFiguresProps {
   stats: MilestoneReportStats | undefined;
   isLoading: boolean;
+  communityId: string;
+  programId: string | null;
 }
 
-export const MilestoneFigures: FC<MilestoneFiguresProps> = ({ stats, isLoading }) => {
+export const MilestoneFigures: FC<MilestoneFiguresProps> = ({
+  stats,
+  isLoading,
+  communityId,
+  programId,
+}) => {
+  const milestonesHref = (stage?: string) =>
+    PAGES.MANAGE.ACTION_ITEMS_FILTERED(communityId, {
+      kind: "milestone",
+      stage,
+      programId: programId ?? undefined,
+    });
   if (isLoading || !stats) {
     return (
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-busy="true">
@@ -83,18 +97,21 @@ export const MilestoneFigures: FC<MilestoneFiguresProps> = ({ stats, isLoading }
       />
       <StatTile
         label="Total Milestones"
+        href={milestonesHref()}
         value={stats.totalMilestones}
         icon={<FlagIcon className="h-5 w-5 text-purple-600 dark:text-purple-400" />}
         accentColor="bg-purple-50 dark:bg-purple-900/20"
       />
       <StatTile
         label="Completed"
+        href={milestonesHref("awaiting_review")}
         value={stats.totalCompletedMilestones}
         icon={<CheckCircleIcon className="h-5 w-5 text-green-600 dark:text-green-400" />}
         accentColor="bg-green-50 dark:bg-green-900/20"
       />
       <StatTile
         label="Pending"
+        href={milestonesHref()}
         value={stats.totalPendingMilestones}
         icon={<ClockIcon className="h-5 w-5 text-orange-600 dark:text-orange-400" />}
         accentColor="bg-orange-50 dark:bg-orange-900/20"

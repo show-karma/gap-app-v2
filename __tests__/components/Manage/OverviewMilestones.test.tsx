@@ -112,4 +112,29 @@ describe("OverviewMilestones", () => {
       expect(getReport).toHaveBeenLastCalledWith("filecoin", 1, 10, "pastDueMilestones", "desc", [])
     );
   });
+
+  it("links the milestone tiles to the milestone queue, scoped to the picked program", async () => {
+    renderOverview();
+    const figures = await screen.findByLabelText("Milestone indicators");
+    const link = (label: string) => within(figures).getByText(label).closest("a");
+
+    expect(link("Total Milestones")).toHaveAttribute(
+      "href",
+      "/community/filecoin/manage/action-items?kind=milestone"
+    );
+    expect(link("Completed")).toHaveAttribute(
+      "href",
+      "/community/filecoin/manage/action-items?kind=milestone&stage=awaiting_review"
+    );
+    expect(link("Total Grants")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pick program" }));
+
+    await waitFor(() =>
+      expect(link("Pending")).toHaveAttribute(
+        "href",
+        "/community/filecoin/manage/action-items?kind=milestone&programId=959"
+      )
+    );
+  });
 });

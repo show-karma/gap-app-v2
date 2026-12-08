@@ -93,6 +93,8 @@ export function DashboardOverview({ community }: { community: Community }) {
 
   const hasPrograms = Boolean(programs && programs.length > 0);
   const fundingPlatformHref = PAGES.ADMIN.FUNDING_PLATFORM(slug);
+  const applicationsHref = (stage?: string) =>
+    PAGES.MANAGE.ACTION_ITEMS_FILTERED(slug, { kind: "application", stage });
   const viewAll = (
     <Link
       href={fundingPlatformHref}
@@ -116,7 +118,7 @@ export function DashboardOverview({ community }: { community: Community }) {
               value={stats.pendingApplications}
               icon={<ClockIcon className="w-5 h-5 text-orange-600 dark:text-orange-400" />}
               accentColor="bg-orange-50 dark:bg-orange-900/20"
-              href={fundingPlatformHref}
+              href={applicationsHref("pending_review")}
             />
             <StatTile
               label="Total Applications"
@@ -125,12 +127,14 @@ export function DashboardOverview({ community }: { community: Community }) {
                 <ClipboardDocumentListIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               }
               accentColor="bg-purple-50 dark:bg-purple-900/20"
+              href={applicationsHref()}
             />
             <StatTile
               label="Approved"
               value={stats.approvedApplications}
               icon={<FlagIcon className="w-5 h-5 text-green-600 dark:text-green-400" />}
               accentColor="bg-green-50 dark:bg-green-900/20"
+              href={applicationsHref()}
             />
           </dl>
         </section>
@@ -143,7 +147,7 @@ export function DashboardOverview({ community }: { community: Community }) {
               value={stats.activePrograms}
               icon={<CurrencyDollarIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
               accentColor="bg-blue-50 dark:bg-blue-900/20"
-              href={fundingPlatformHref}
+              href={PAGES.MANAGE.FUNDING_PLATFORM.ROOT(slug, "enabled")}
             />
             {unconfiguredCount > 0 && (
               <StatTile

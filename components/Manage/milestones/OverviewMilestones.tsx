@@ -19,7 +19,12 @@ export function OverviewMilestones({ communityId }: { communityId: string }) {
           <InboxProgramFilter communityId={communityId} value={programId} onChange={setProgramId} />
         }
       />
-      <MilestoneFigures stats={report.stats} isLoading={report.isLoading} />
+      <MilestoneFigures
+        stats={report.stats}
+        isLoading={report.isLoading}
+        communityId={communityId}
+        programId={programId}
+      />
       <div className="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
         <h3 className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">
           Milestones by grant
