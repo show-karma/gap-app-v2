@@ -1,36 +1,60 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { OverviewPrograms } from "@/components/Manage/OverviewPrograms";
 
+import type { OverviewApplicationCounts } from "@/services/community-overview.service";
+
 type Programs = Parameters<typeof OverviewPrograms>[0]["programs"];
+
+const NO_APPS: OverviewApplicationCounts = {
+  total: 0,
+  draft: 0,
+  pending: 0,
+  resubmitted: 0,
+  underReview: 0,
+  revisionRequested: 0,
+  approved: 0,
+  rejected: 0,
+};
 
 const program = (
   programId: string,
-  title: string,
+  name: string,
   isEnabled: boolean,
-  metrics: Record<string, number>
-) => ({ programId, metadata: { title }, applicationConfig: { isEnabled }, metrics });
+  applications: Partial<OverviewApplicationCounts>
+) => ({
+  programId,
+  name,
+  isEnabled,
+  hasConfig: isEnabled,
+  applications: { ...NO_APPS, ...applications },
+  milestones: {
+    total: 0,
+    notDue: 0,
+    pastDue: 0,
+    awaitingVerification: 0,
+    verified: 0,
+    delivered: 0,
+  },
+  attention: { action: 0, waiting: 0, done: 0, overdue: 0, applications: 0, milestones: 0 },
+});
 
-const programs = [
+const programs: Programs = [
   program("184", "Filecoin", true, {
-    totalApplications: 15,
-    pendingApplications: 5,
-    underReviewApplications: 2,
-    revisionRequestedApplications: 0,
-    resubmittedApplications: 0,
-    approvedApplications: 7,
-    rejectedApplications: 1,
-    draftApplications: 0,
+    total: 15,
+    pending: 5,
+    underReview: 2,
+    approved: 7,
+    rejected: 1,
   }),
   program("101125", "Kernel", true, {
-    totalApplications: 23,
-    pendingApplications: 1,
-    underReviewApplications: 3,
-    approvedApplications: 3,
-    rejectedApplications: 0,
-    draftApplications: 16,
+    total: 23,
+    pending: 1,
+    underReview: 3,
+    approved: 3,
+    draft: 16,
   }),
-  program("9", "Dormant", false, { totalApplications: 0, approvedApplications: 0 }),
-] as unknown as Programs;
+  program("9", "Dormant", false, {}),
+];
 
 function partsOf(row: HTMLElement) {
   return within(row)
@@ -75,5 +99,18 @@ describe("OverviewPrograms", () => {
     fireEvent.click(screen.getByRole("button", { name: /Show 1 inactive program/ }));
 
     expect(screen.getByRole("row", { name: /Dormant/ })).toBeInTheDocument();
+  });
+
+  it("adds a Withdrawn column when a total holds applications no status lists", () => {
+    render(
+      <OverviewPrograms
+        programs={[program("7", "Withdrawals", true, { total: 4, pending: 1, approved: 1 })]}
+        slug="filecoin"
+      />
+    );
+
+    expect(headers()).toContain("Withdrawn");
+    const row = screen.getByRole("row", { name: /Withdrawals/ });
+    expect(partsOf(row).reduce((sum, n) => sum + n, 0)).toBe(4);
   });
 });

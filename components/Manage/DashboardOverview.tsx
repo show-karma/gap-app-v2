@@ -9,15 +9,14 @@ import {
   FlagIcon,
 } from "@heroicons/react/24/outline";
 import { useParams } from "next/navigation";
-import { useMemo } from "react";
 import { NoProgramsEmptyState } from "@/components/FundingPlatform/NoProgramsEmptyState";
 import { ATTENTION_META } from "@/components/Inbox/attentionMeta";
 import { OverviewMilestones } from "@/components/Manage/milestones/OverviewMilestones";
 import { SectionHeading, StatTile } from "@/components/Manage/OverviewFigure";
 import { OverviewPrograms } from "@/components/Manage/OverviewPrograms";
-import { useQueueCounts } from "@/components/Manage/useQueueCounts";
 import { Spinner } from "@/components/Utilities/Spinner";
-import { useFundingPrograms } from "@/hooks/useFundingPlatform";
+import { Button } from "@/components/ui/button";
+import { attentionCount, useCommunityOverviewStats } from "@/hooks/useCommunityOverviewStats";
 import { Link } from "@/src/components/navigation/Link";
 import type { Community } from "@/types/v2/community";
 import { PAGES } from "@/utilities/pages";
@@ -26,49 +25,9 @@ import { cn } from "@/utilities/tailwind";
 export function DashboardOverview({ community }: { community: Community }) {
   const { communityId } = useParams() as { communityId: string };
   const slug = community?.details?.slug || communityId;
+  const { data, isLoading, isError, refetch } = useCommunityOverviewStats(slug);
 
-  const {
-    programs,
-    isLoading: programsLoading,
-    error: programsError,
-    refetch: refetchPrograms,
-  } = useFundingPrograms(communityId);
-  const queueCount = useQueueCounts(slug);
-
-  const stats = useMemo(() => {
-    if (!programs || programs.length === 0) {
-      return {
-        totalPrograms: 0,
-        totalApplications: 0,
-        approvedApplications: 0,
-        activePrograms: 0,
-      };
-    }
-
-    return programs.reduce(
-      (acc, program) => {
-        const metrics = program.metrics;
-        const isActive = program.applicationConfig?.isEnabled || false;
-        return {
-          totalPrograms: acc.totalPrograms + 1,
-          totalApplications: acc.totalApplications + (metrics?.totalApplications || 0),
-          approvedApplications: acc.approvedApplications + (metrics?.approvedApplications || 0),
-          activePrograms: acc.activePrograms + (isActive ? 1 : 0),
-        };
-      },
-      {
-        totalPrograms: 0,
-        totalApplications: 0,
-        approvedApplications: 0,
-        activePrograms: 0,
-      }
-    );
-  }, [programs]);
-
-  const unconfiguredCount =
-    programs?.filter((p) => !p.applicationConfig?.formSchema?.fields?.length).length ?? 0;
-
-  if (programsLoading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[300px]">
         <Spinner />
@@ -76,24 +35,23 @@ export function DashboardOverview({ community }: { community: Community }) {
     );
   }
 
-  if (programsError) {
+  if (isError || !data) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[300px] gap-3">
         <p className="text-sm text-gray-500 dark:text-gray-400">Failed to load program data.</p>
-        <button
-          type="button"
-          onClick={() => refetchPrograms()}
-          className="text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={() => refetch()}>
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
 
-  const hasPrograms = Boolean(programs && programs.length > 0);
+  const { applications, attention } = data.community;
+  const programs = data.programs;
+  const activePrograms = programs.filter((program) => program.isEnabled).length;
+  const unconfiguredCount = programs.filter((program) => !program.hasConfig).length;
+  const hasPrograms = programs.length > 0;
   const fundingPlatformHref = PAGES.ADMIN.FUNDING_PLATFORM(slug);
-  const programsHref = PAGES.MANAGE.FUNDING_PLATFORM.ROOT(slug);
   const viewAll = (
     <Link
       href={fundingPlatformHref}
@@ -114,7 +72,7 @@ export function DashboardOverview({ community }: { community: Community }) {
           <dl className="grid grid-cols-3 gap-3 sm:gap-4">
             <StatTile
               label={ATTENTION_META.pending_review.label}
-              value={queueCount("pending_review")}
+              value={attentionCount(attention, "pending_review")}
               icon={<ClockIcon className="w-5 h-5 text-orange-600 dark:text-orange-400" />}
               accentColor="bg-orange-50 dark:bg-orange-900/20"
               href={PAGES.MANAGE.ACTION_ITEMS_FILTERED(slug, {
@@ -124,19 +82,18 @@ export function DashboardOverview({ community }: { community: Community }) {
             />
             <StatTile
               label="Total Applications"
-              value={stats.totalApplications}
+              value={applications.total}
               icon={
                 <ClipboardDocumentListIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               }
               accentColor="bg-purple-50 dark:bg-purple-900/20"
-              href={programsHref}
             />
             <StatTile
               label="Approved"
-              value={stats.approvedApplications}
+              value={applications.approved}
               icon={<FlagIcon className="w-5 h-5 text-green-600 dark:text-green-400" />}
               accentColor="bg-green-50 dark:bg-green-900/20"
-              href={programsHref}
+              href={PAGES.MANAGE.FUNDING_PLATFORM.ROOT(slug)}
             />
           </dl>
         </section>
@@ -146,7 +103,7 @@ export function DashboardOverview({ community }: { community: Community }) {
           <dl className={cn("grid gap-3 sm:gap-4", unconfiguredCount > 0 && "grid-cols-2")}>
             <StatTile
               label="Active Programs"
-              value={stats.activePrograms}
+              value={activePrograms}
               icon={<CurrencyDollarIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
               accentColor="bg-blue-50 dark:bg-blue-900/20"
               href={PAGES.MANAGE.FUNDING_PLATFORM.ROOT(slug, "enabled")}
@@ -165,7 +122,7 @@ export function DashboardOverview({ community }: { community: Community }) {
         </section>
       </div>
 
-      {hasPrograms && programs ? (
+      {hasPrograms ? (
         <OverviewPrograms programs={programs} slug={slug} />
       ) : (
         <NoProgramsEmptyState

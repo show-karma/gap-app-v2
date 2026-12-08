@@ -2,14 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Mock } from "vitest";
 import { OverviewMilestones } from "@/components/Manage/milestones/OverviewMilestones";
+import { getCommunityOverviewStats } from "@/services/community-overview.service";
 import { milestoneReportService } from "@/services/milestone-report.service";
-import { getReviewerInbox } from "@/services/reviewerInboxService";
 
 vi.mock("@/services/milestone-report.service", () => ({
   milestoneReportService: { getReport: vi.fn() },
 }));
 
-vi.mock("@/services/reviewerInboxService", () => ({ getReviewerInbox: vi.fn() }));
+vi.mock("@/services/community-overview.service", () => ({ getCommunityOverviewStats: vi.fn() }));
 
 vi.mock("@/components/Inbox/InboxProgramFilter", () => ({
   InboxProgramFilter: ({ onChange }: { onChange: (value: string | null) => void }) => (
@@ -20,15 +20,49 @@ vi.mock("@/components/Inbox/InboxProgramFilter", () => ({
 }));
 
 const getReport = milestoneReportService.getReport as unknown as Mock;
-const getInbox = getReviewerInbox as unknown as Mock;
+const getOverview = getCommunityOverviewStats as unknown as Mock;
 
-const inboxFor = (_community: string, filters: { programId?: string }) =>
+const scope = (milestones: Record<string, number>, attention: Record<string, number>) => ({
+  applications: {},
+  milestones,
+  attention: {
+    action: 0,
+    waiting: 0,
+    done: 0,
+    overdue: 0,
+    applications: 0,
+    milestones: 0,
+    ...attention,
+  },
+});
+
+const overviewFor = (_community: string, programIds: string[]) =>
   Promise.resolve({
-    items: [],
-    pagination: { total: 0 },
-    stats: filters.programId
-      ? { awaitingReview: 9, pastDue: 0 }
-      : { awaitingReview: 54, pastDue: 30 },
+    community: programIds.length
+      ? scope(
+          {
+            total: 21,
+            notDue: 0,
+            pastDue: 5,
+            awaitingVerification: 12,
+            verified: 4,
+            delivered: 16,
+          },
+          { awaitingReview: 12, pastDue: 5 }
+        )
+      : scope(
+          {
+            total: 124,
+            notDue: 30,
+            pastDue: 30,
+            awaitingVerification: 54,
+            verified: 10,
+            delivered: 64,
+          },
+          { awaitingReview: 54, pastDue: 30 }
+        ),
+    programs: [],
+    unassignedMilestones: { total: 0 },
   });
 
 const report = {
@@ -73,7 +107,7 @@ describe("OverviewMilestones", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getReport.mockResolvedValue(report);
-    getInbox.mockImplementation(inboxFor);
+    getOverview.mockImplementation(overviewFor);
   });
 
   it("shows the community's milestone indicators and the grants table", async () => {
@@ -81,14 +115,12 @@ describe("OverviewMilestones", () => {
 
     const figures = await screen.findByLabelText("Milestone indicators");
     for (const [label, value] of [
-      ["Total Grants", "107"],
-      ["Projects with Milestones", "54"],
-      ["% with Milestones", "50.4%"],
-      ["Total Milestones", "320"],
-      ["Completed", "200"],
-      ["Pending", "120"],
-      ["Completion Rate", "62.5%"],
-      ["Pending Rate", "37.5%"],
+      ["Milestone awaiting review", "54"],
+      ["Milestone overdue", "30"],
+      ["Total Milestones", "124"],
+      ["Delivered", "64"],
+      ["Verified", "10"],
+      ["Not yet due", "30"],
     ]) {
       const term = within(figures).getByText(label);
       expect(term.nextElementSibling).toHaveTextContent(value);
@@ -132,27 +164,32 @@ describe("OverviewMilestones", () => {
     const figures = await screen.findByLabelText("Milestone indicators");
     const term = (label: string) => within(figures).getByText(label);
 
-    await waitFor(() =>
-      expect(term("Milestone awaiting review").nextElementSibling).toHaveTextContent("54")
-    );
-    expect(term("Milestone overdue").nextElementSibling).toHaveTextContent("30");
     expect(term("Milestone awaiting review").closest("a")).toHaveAttribute(
       "href",
       "/community/filecoin/manage/action-items?kind=milestone&stage=awaiting_review"
     );
-    for (const label of ["Total Grants", "Total Milestones", "Completed", "Pending"]) {
+    for (const label of ["Total Milestones", "Delivered", "Verified", "Not yet due"]) {
       expect(term(label).closest("a")).toBeNull();
     }
 
     fireEvent.click(screen.getByRole("button", { name: "Pick program" }));
 
     await waitFor(() =>
-      expect(term("Milestone awaiting review").nextElementSibling).toHaveTextContent("9")
+      expect(term("Milestone awaiting review").nextElementSibling).toHaveTextContent("12")
     );
+    expect(term("Milestone overdue").nextElementSibling).toHaveTextContent("5");
     expect(term("Milestone overdue").closest("a")).toHaveAttribute(
       "href",
       "/community/filecoin/manage/action-items?kind=milestone&stage=past_due&programId=959"
     );
-    expect(getInbox).toHaveBeenLastCalledWith("filecoin", { limit: 1, programId: "959" });
+    expect(getOverview).toHaveBeenLastCalledWith("filecoin", ["959"]);
+  });
+
+  it("offers a retry when the figures fail to load", async () => {
+    getOverview.mockRejectedValue(new Error("boom"));
+    renderOverview();
+
+    expect(await screen.findByText("Failed to load milestone figures.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });

@@ -4,29 +4,32 @@ import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import pluralize from "pluralize";
 import { type FC, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { useFundingPrograms } from "@/hooks/useFundingPlatform";
+import type {
+  OverviewApplicationCounts,
+  OverviewProgramStats,
+} from "@/services/community-overview.service";
 import { Link } from "@/src/components/navigation/Link";
 import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
 
-type Program = NonNullable<ReturnType<typeof useFundingPrograms>["programs"]>[number];
-type Metrics = NonNullable<Program["metrics"]>;
+type Counts = OverviewApplicationCounts & { withdrawn: number };
 
 interface StatusColumn {
-  key: keyof Metrics;
+  key: keyof Counts;
   label: string;
   optional?: boolean;
   accent?: boolean;
 }
 
 const STATUS_COLUMNS: StatusColumn[] = [
-  { key: "pendingApplications", label: "Pending", accent: true },
-  { key: "underReviewApplications", label: "Under review" },
-  { key: "revisionRequestedApplications", label: "Revision requested", optional: true },
-  { key: "resubmittedApplications", label: "Resubmitted", optional: true },
-  { key: "approvedApplications", label: "Approved" },
-  { key: "rejectedApplications", label: "Declined" },
-  { key: "draftApplications", label: "Drafts", optional: true },
+  { key: "pending", label: "Pending", accent: true },
+  { key: "underReview", label: "Under review" },
+  { key: "revisionRequested", label: "Revision requested", optional: true },
+  { key: "resubmitted", label: "Resubmitted", optional: true },
+  { key: "approved", label: "Approved" },
+  { key: "rejected", label: "Declined" },
+  { key: "draft", label: "Drafts", optional: true },
+  { key: "withdrawn", label: "Withdrawn", optional: true },
 ];
 
 interface ProgramSummary {
@@ -35,18 +38,26 @@ interface ProgramSummary {
   isActive: boolean;
   total: number;
   pending: number;
-  metrics: Partial<Metrics>;
+  counts: Counts;
 }
 
-function summarize(program: Program): ProgramSummary {
-  const metrics: Partial<Metrics> = program.metrics ?? {};
+function summarize(program: OverviewProgramStats): ProgramSummary {
+  const apps = program.applications;
+  const listed =
+    apps.draft +
+    apps.pending +
+    apps.resubmitted +
+    apps.underReview +
+    apps.revisionRequested +
+    apps.approved +
+    apps.rejected;
   return {
     id: program.programId,
-    name: program.metadata?.title || program.name || "Untitled Program",
-    isActive: program.applicationConfig?.isEnabled || false,
-    total: metrics.totalApplications || 0,
-    pending: metrics.pendingApplications || 0,
-    metrics,
+    name: program.name || "Untitled Program",
+    isActive: program.isEnabled,
+    total: apps.total,
+    pending: apps.pending,
+    counts: { ...apps, withdrawn: Math.max(apps.total - listed, 0) },
   };
 }
 
@@ -81,7 +92,7 @@ const CountCell: FC<{ value: number; accent?: boolean; testId?: string }> = ({
 );
 
 interface OverviewProgramsProps {
-  programs: Program[];
+  programs: OverviewProgramStats[];
   slug: string;
 }
 
@@ -98,8 +109,7 @@ export const OverviewPrograms: FC<OverviewProgramsProps> = ({ programs, slug }) 
       busy: all.filter((program) => program.isActive || program.total > 0),
       quiet: all.filter((program) => !program.isActive && program.total === 0),
       columns: STATUS_COLUMNS.filter(
-        (column) =>
-          !column.optional || all.some((program) => (program.metrics[column.key] ?? 0) > 0)
+        (column) => !column.optional || all.some((program) => program.counts[column.key] > 0)
       ),
     };
   }, [programs]);
@@ -166,7 +176,7 @@ export const OverviewPrograms: FC<OverviewProgramsProps> = ({ programs, slug }) 
                   {columns.map((column) => (
                     <CountCell
                       key={column.key}
-                      value={program.metrics[column.key] ?? 0}
+                      value={program.counts[column.key]}
                       accent={column.accent}
                       testId="application-count"
                     />

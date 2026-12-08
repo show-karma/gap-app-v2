@@ -712,6 +712,8 @@ export const INDEXER = {
     REPORT: {
       GET: (communityIdOrSlug: string) => `/v2/communities/${communityIdOrSlug}/milestones/report`,
     },
+    OVERVIEW_STATS: (communityIdOrSlug: string) =>
+      `/v2/communities/${communityIdOrSlug}/overview-stats`,
     ALL_PROGRAMS_IMPACT_AGGREGATE: (communityIdOrSlug: string) =>
       `/communities/${communityIdOrSlug}/programs/impact-aggregate`,
     PROJECT_DISCOVERY: (communityIdOrSlug: string) =>

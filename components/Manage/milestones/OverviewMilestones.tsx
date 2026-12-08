@@ -3,13 +3,17 @@
 import { useState } from "react";
 import { InboxProgramFilter } from "@/components/Inbox/InboxProgramFilter";
 import { SectionHeading } from "@/components/Manage/OverviewFigure";
+import { Button } from "@/components/ui/button";
+import { useCommunityOverviewStats } from "@/hooks/useCommunityOverviewStats";
 import { MilestoneFigures } from "./MilestoneFigures";
 import { MilestonesByGrantTable } from "./MilestonesByGrantTable";
 import { useMilestoneReport } from "./useMilestoneReport";
 
 export function OverviewMilestones({ communityId }: { communityId: string }) {
   const [programId, setProgramId] = useState<string | null>(null);
-  const report = useMilestoneReport(communityId, programId ? [programId] : []);
+  const programIds = programId ? [programId] : [];
+  const overview = useCommunityOverviewStats(communityId, programIds);
+  const report = useMilestoneReport(communityId, programIds);
 
   return (
     <section aria-label="Grants and milestones">
@@ -19,12 +23,21 @@ export function OverviewMilestones({ communityId }: { communityId: string }) {
           <InboxProgramFilter communityId={communityId} value={programId} onChange={setProgramId} />
         }
       />
-      <MilestoneFigures
-        stats={report.stats}
-        isLoading={report.isLoading}
-        communityId={communityId}
-        programId={programId}
-      />
+      {overview.isError ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-gray-400">
+          Failed to load milestone figures.
+          <Button type="button" variant="ghost" size="sm" onClick={() => overview.refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <MilestoneFigures
+          stats={overview.data?.community}
+          isLoading={overview.isLoading}
+          communityId={communityId}
+          programId={programId}
+        />
+      )}
       <div className="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
         <h3 className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">
           Milestones by grant
