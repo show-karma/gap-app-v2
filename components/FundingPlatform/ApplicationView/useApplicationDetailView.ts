@@ -56,13 +56,15 @@ const KNOWN_TAB_IDS = [
 ] as const;
 type KnownTabId = (typeof KNOWN_TAB_IDS)[number];
 
-function syncTabParam(tabId: KnownTabId) {
+type ApplicationViewMode = "details" | "changes";
+
+function syncSearchParam(key: string, value: string | null) {
   if (typeof window === "undefined") return;
   const params = new URLSearchParams(window.location.search);
-  if (tabId === "application") {
-    params.delete("tab");
+  if (value === null) {
+    params.delete(key);
   } else {
-    params.set("tab", tabId);
+    params.set(key, value);
   }
   const query = params.toString();
   window.history.replaceState(
@@ -115,8 +117,13 @@ export function useApplicationDetailView({
 
   const { address: currentUserAddress } = useAuth();
 
-  // Details/Changes toggle owned by the Application tab
-  const [applicationViewMode, setApplicationViewMode] = useState<"details" | "changes">("details");
+  const [applicationViewMode, setApplicationViewModeState] = useState<ApplicationViewMode>(() =>
+    searchParams.get("mode") === "changes" ? "changes" : "details"
+  );
+  const setApplicationViewMode = useCallback((mode: ApplicationViewMode) => {
+    setApplicationViewModeState(mode);
+    syncSearchParam("mode", mode === "changes" ? mode : null);
+  }, []);
 
   // Active-tab id — used to gate the milestones admin refetch hook (don't poll
   // when admin is looking at AI Analysis or Comments). Seeded from `?tab=` so
@@ -129,7 +136,7 @@ export function useApplicationDetailView({
   // a router navigation would race in-flight link clicks.
   const setActiveTabId = useCallback((tabId: KnownTabId) => {
     setActiveTabIdState(tabId);
-    syncTabParam(tabId);
+    syncSearchParam("tab", tabId === "application" ? null : tabId);
   }, []);
 
   // Tab the user was on when they opened a version diff, and the anchor waiting

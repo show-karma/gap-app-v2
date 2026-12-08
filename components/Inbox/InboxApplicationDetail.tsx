@@ -6,6 +6,7 @@ import ApplicationDetailView from "@/components/FundingPlatform/ApplicationView/
 import { ActionItems } from "@/components/Inbox/ActionItems";
 import { ATTENTION_META } from "@/components/Inbox/attentionMeta";
 import { QueueSummary } from "@/components/Inbox/QueueSummary";
+import { parsePanelTab } from "@/components/Inbox/reviewerUrlState";
 import { describeFollowUp } from "@/components/Inbox/stageAge";
 import type { InboxItem } from "@/components/Inbox/types";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ interface InboxApplicationDetailProps {
   /** Community admins get the stage header and the follow-up log. */
   showAdminTools: boolean;
   onReviewMilestone?: ComponentProps<typeof ApplicationDetailView>["onReviewMilestone"];
+  panelTab?: string | null;
+  onPanelTabChange?: (tab: string | null) => void;
 }
 
 /**
@@ -86,6 +89,8 @@ const PANEL_TABS: { key: PanelTabKey; label: string }[] = [
   { key: "followup", label: "Follow-up" },
   { key: "application", label: "Application" },
 ];
+const PANEL_TAB_KEYS = PANEL_TABS.map((tab) => tab.key);
+const DEFAULT_PANEL_TAB: PanelTabKey = "followup";
 
 /**
  * The application pane of the Reviewer Inbox: the same detail the program's
@@ -97,6 +102,8 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
   communityId,
   showAdminTools,
   onReviewMilestone,
+  panelTab,
+  onPanelTabChange,
 }) => {
   const rawProgramId = item.programId;
   const programId = normalizeProgramId(rawProgramId);
@@ -106,7 +113,14 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
       ? `${rawProgramId}_${item.chainID}`
       : rawProgramId;
   const referenceNumber = item.referenceNumber || item.id;
-  const [activeTab, setActiveTab] = useState<PanelTabKey>("followup");
+  const [localTab, setLocalTab] = useState<PanelTabKey>(DEFAULT_PANEL_TAB);
+  const activeTab = onPanelTabChange
+    ? parsePanelTab(panelTab, PANEL_TAB_KEYS, DEFAULT_PANEL_TAB)
+    : localTab;
+  const setActiveTab = (tab: PanelTabKey) => {
+    if (onPanelTabChange) onPanelTabChange(tab === DEFAULT_PANEL_TAB ? null : tab);
+    else setLocalTab(tab);
+  };
 
   const detail = (
     <ApplicationDetailView

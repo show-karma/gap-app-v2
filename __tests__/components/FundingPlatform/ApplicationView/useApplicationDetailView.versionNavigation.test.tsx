@@ -118,6 +118,16 @@ describe("useApplicationDetailView version navigation", () => {
     expect(result.current.activeTabId).toBe("application");
   });
 
+  it("should_put_the_changes_mode_in_the_url_and_drop_it_for_details", () => {
+    const { result } = renderDetailView();
+
+    act(() => result.current.handleVersionClick("v2"));
+    expect(new URLSearchParams(window.location.search).get("mode")).toBe("changes");
+
+    act(() => result.current.setApplicationViewMode("details"));
+    expect(new URLSearchParams(window.location.search).has("mode")).toBe(false);
+  });
+
   it("should_record_the_source_tab_and_queue_the_details_scroll", () => {
     const { result } = renderDetailView();
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
-import { useQueryState } from "nuqs";
+import { parseAsString, useQueryState, useQueryStates } from "nuqs";
 import pluralize from "pluralize";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/Utilities/Button";
@@ -49,15 +49,22 @@ import {
 } from "./InboxSortControl";
 import { InboxTabs, InboxViewTabs } from "./InboxViewTabs";
 import { subscribeOpenNote } from "./noteNavigation";
+import { type ReviewerScope, type ReviewerSort, sortReviewerItems } from "./reviewerFilters";
 import {
-  type ReviewerFilters,
-  type ReviewerScope,
-  type ReviewerSort,
-  sortReviewerItems,
-} from "./reviewerFilters";
+  bucketFromView,
+  itemToParams,
+  LEGACY_REVIEW_HASH_PREFIX,
+  parseItemParams,
+  REVIEWER_SEARCH_PARAM,
+  searchToParam,
+  sortFromParam,
+  sortToParam,
+  viewFromBucket,
+} from "./reviewerUrlState";
 import { ADMIN_BUCKET_LABEL, BUCKET_META, BUCKET_RANK } from "./statusToBucket";
 import type { InboxItem, ReviewBucket } from "./types";
 import { useInboxFeed } from "./useInboxFeed";
+import { useRestoredInboxItem } from "./useRestoredInboxItem";
 
 const INBOX_PAGE_SIZE = 25;
 
@@ -75,9 +82,27 @@ const ORDERED_BUCKETS: ReviewBucket[] = (Object.keys(BUCKET_META) as ReviewBucke
   (a, b) => BUCKET_RANK[a] - BUCKET_RANK[b]
 );
 
-const HASH_PREFIX = "#review-";
 /** How far "open this note" will page through the queue looking for its item. */
 const FIND_LIMIT_MAX = 500;
+const SEARCH_DEBOUNCE_MS = 300;
+
+const ITEM_QUERY_KEYS = {
+  item: parseAsString,
+  itemProject: parseAsString,
+  itemProgram: parseAsString,
+  panel: parseAsString,
+  tab: parseAsString,
+  mode: parseAsString,
+};
+
+const CLOSED_ITEM_QUERY = {
+  item: null,
+  itemProject: null,
+  itemProgram: null,
+  panel: null,
+  tab: null,
+  mode: null,
+};
 
 function reviewerEmptyMessage(
   programScope: boolean,
@@ -90,15 +115,10 @@ function reviewerEmptyMessage(
   return "Your programs have no applications or milestones to review yet.";
 }
 
-function isReviewBucket(value: string | null): value is ReviewBucket {
-  return value != null && value in BUCKET_META;
-}
-
-function getSelectedIdFromHash(): string | null {
-  const hash = typeof window === "undefined" ? "" : window.location.hash;
-  return hash.startsWith(HASH_PREFIX)
-    ? decodeURIComponent(hash.slice(HASH_PREFIX.length)) || null
-    : null;
+function readLegacyHash(): string {
+  if (typeof window === "undefined") return "";
+  const { hash } = window.location;
+  return hash.startsWith(LEGACY_REVIEW_HASH_PREFIX) ? hash : "";
 }
 
 interface ReviewerInboxPageProps {
@@ -110,11 +130,9 @@ interface ReviewerInboxPageProps {
    */
   loadingSlot?: ReactNode;
   /**
-   * Mirror the selected item into the URL hash (`#review-<id>`) for deep links.
-   * Disable when embedded in a host that already owns the hash — e.g. the
-   * dashboard drill-in, which navigates via `#reviews`; two writers of the same
-   * hash collide (selection resets, back-to-overview breaks). Off → selection is
-   * pure component state.
+   * Mirror the open item and its detail tab into the URL so a copied link
+   * reopens the same view. Disable when embedded in a host that owns the
+   * navigation; selection then stays component state.
    */
   syncSelectionToHash?: boolean;
 }
@@ -190,17 +208,34 @@ export function ReviewerInboxPage({
   const showActionItems = isCommunityAdmin && syncSelectionToHash && viewParam === "actions";
   const [scopeParam, setScopeParam] = useQueryState("scope");
   const reviewerScope: ReviewerScope = scopeParam === "program" ? "program" : "mine";
-  const [reviewerFilters, setReviewerFilters] = useState<Omit<ReviewerFilters, "kind">>(() => ({
-    bucket: viewParam === "all" ? null : isReviewBucket(viewParam) ? viewParam : "action",
-    search: "",
-    sort: "priority",
-  }));
-  const [serverSearch, setServerSearch] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setServerSearch(reviewerFilters.search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [reviewerFilters.search]);
-  const reviewerSearch = isCommunityAdmin ? "" : serverSearch;
+  const reviewerBucket = bucketFromView(viewParam);
+  const [sortParam, setSortParam] = useQueryState("sort");
+  const reviewerSort = sortFromParam(sortParam);
+  const [searchParam, setSearchParam] = useQueryState(REVIEWER_SEARCH_PARAM);
+  const [searchInput, setSearchInput] = useState(() => searchParam ?? "");
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchInput(value);
+      clearTimeout(searchTimer.current);
+      searchTimer.current = setTimeout(
+        () => void setSearchParam(searchToParam(value), { history: "replace" }),
+        SEARCH_DEBOUNCE_MS
+      );
+    },
+    [setSearchParam]
+  );
+  const handleBucketChange = useCallback(
+    (bucket: ReviewBucket | null) =>
+      void setViewParam(viewFromBucket(bucket), { history: "replace" }),
+    [setViewParam]
+  );
+  const handleReviewerSortChange = useCallback(
+    (sort: ReviewerSort) => void setSortParam(sortToParam(sort), { history: "replace" }),
+    [setSortParam]
+  );
+  const reviewerSearch = isCommunityAdmin ? "" : (searchParam ?? "").trim();
   const isSearching = reviewerSearch !== "";
   const showProgramScope = !isCommunityAdmin && reviewerScope === "program";
   const usesProgramScope = showProgramScope || isSearching;
@@ -212,7 +247,7 @@ export function ReviewerInboxPage({
     applicationFilters: { limit, ...(reviewerSearch ? { search: reviewerSearch } : {}) },
     attention: attentionFilter,
     kind: isSearching ? null : queueKind,
-    bucket: isCommunityAdmin || isSearching ? null : reviewerFilters.bucket,
+    bucket: isCommunityAdmin || isSearching ? null : reviewerBucket,
     scope: usesProgramScope ? "program" : null,
     programId: isSearching ? null : programId,
     projectUid,
@@ -254,11 +289,11 @@ export function ReviewerInboxPage({
     () =>
       isCommunityAdmin
         ? items
-        : sortReviewerItems(items, reviewerFilters.sort).map((item) => ({
+        : sortReviewerItems(items, reviewerSort).map((item) => ({
             ...item,
             programName: programNames.get(normalizeProgramId(item.programId)) || item.subtitle,
           })),
-    [isCommunityAdmin, items, reviewerFilters.sort, programNames]
+    [isCommunityAdmin, items, reviewerSort, programNames]
   );
   const [openedMilestone, setOpenedMilestone] = useState<InboxItem | null>(null);
 
@@ -273,11 +308,25 @@ export function ReviewerInboxPage({
 
   const hasBothRoles = includeApplications && includeMilestones;
 
-  // Selection synced to the URL hash so detail views are shareable / survive
-  // back-forward — unless the host owns the hash (see syncSelectionToHash).
-  const [selectedId, setSelectedId] = useState<string | null>(() =>
-    syncSelectionToHash ? getSelectedIdFromHash() : null
+  const [itemQuery, setItemQuery] = useQueryStates(ITEM_QUERY_KEYS, { history: "replace" });
+  const [legacyHash, setLegacyHash] = useState(() => (syncSelectionToHash ? readLegacyHash() : ""));
+  const {
+    item: itemParam,
+    itemProject: itemProjectParam,
+    itemProgram: itemProgramParam,
+  } = itemQuery;
+  const selectedRef = useMemo(
+    () =>
+      syncSelectionToHash
+        ? parseItemParams(
+            { item: itemParam, itemProject: itemProjectParam, itemProgram: itemProgramParam },
+            legacyHash
+          )
+        : null,
+    [syncSelectionToHash, itemParam, itemProjectParam, itemProgramParam, legacyHash]
   );
+  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
+  const selectedId = syncSelectionToHash ? (selectedRef?.id ?? null) : localSelectedId;
   const [kindFilter, setKindFilter] = useState<ListKindFilter>("all");
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
@@ -286,37 +335,36 @@ export function ReviewerInboxPage({
   const detailRef = useRef<HTMLElement>(null);
 
   /**
-   * Mirrors a selection into the URL hash. `replace` forces a history replace
-   * instead of a push — used for selections the user did not click (the
-   * auto-selection after a filter change), so the browser Back button still
-   * leaves the page rather than stepping back through selections.
+   * Opening the first item pushes a history entry so Back closes the panel;
+   * switching items, or a selection the reader did not click, replaces it.
    */
   const selectItem = useCallback(
-    (id: string, options?: { replace?: boolean }) => {
-      if (syncSelectionToHash) {
-        const url = new URL(window.location.href);
-        url.hash = `${HASH_PREFIX}${encodeURIComponent(id)}`;
-        // Opening a detail from the list (no prior selection) pushes a history
-        // entry so the browser Back button returns to the list — the hashchange
-        // listener below clears the selection — instead of navigating off the
-        // page entirely. Switching between items replaces the entry so we don't
-        // spam the history stack. pushState runs in a click handler (not a
-        // useEffect), so it never dispatches an App Router navigation (#1547).
-        const replace = options?.replace ?? selectedIdRef.current != null;
-        if (replace) {
-          window.history.replaceState({}, "", url.toString());
-        } else {
-          window.history.pushState({}, "", url.toString());
-        }
+    (target: InboxItem | string, options?: { replace?: boolean }) => {
+      const id = typeof target === "string" ? target : target.id;
+      if (!syncSelectionToHash) {
+        setLocalSelectedId(id);
+        return;
       }
-      setSelectedId(id);
+      const replace = options?.replace ?? selectedIdRef.current != null;
+      void setItemQuery(
+        {
+          ...CLOSED_ITEM_QUERY,
+          ...(typeof target === "string" ? { item: target } : itemToParams(target)),
+        },
+        { history: replace ? "replace" : "push" }
+      );
     },
-    [syncSelectionToHash]
+    [syncSelectionToHash, setItemQuery]
+  );
+
+  const handlePanelTabChange = useCallback(
+    (panel: string | null) => void setItemQuery({ panel }, { history: "replace" }),
+    [setItemQuery]
   );
 
   const handleSelect = useCallback(
     (id: string) => {
-      selectItem(id);
+      selectItem(listItems.find((item) => item.id === id) ?? id);
       // Below the two-column breakpoint the detail sits under the whole list.
       if (!window.matchMedia("(min-width: 1280px)").matches) {
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -328,7 +376,7 @@ export function ReviewerInboxPage({
         });
       }
     },
-    [selectItem]
+    [selectItem, listItems]
   );
 
   // A stage filter or sort change both yield a new page-one list: drop a
@@ -339,12 +387,11 @@ export function ReviewerInboxPage({
     autoSelectPending.current = true;
     if (selectedIdRef.current == null) return;
     if (syncSelectionToHash) {
-      const url = new URL(window.location.href);
-      url.hash = "";
-      window.history.replaceState({}, "", url.toString());
+      void setItemQuery(CLOSED_ITEM_QUERY, { history: "replace" });
+    } else {
+      setLocalSelectedId(null);
     }
-    setSelectedId(null);
-  }, [syncSelectionToHash]);
+  }, [syncSelectionToHash, setItemQuery]);
 
   // "Has open notes" lives in the stage menu but is a different server
   // parameter, so the menu's value is derived from both pieces of state.
@@ -398,23 +445,22 @@ export function ReviewerInboxPage({
       const projectUid = target.projectUid ?? application.projectUid;
       if (!milestoneUid || !projectUid) return;
       const existing = items.find((item) => item.id === milestoneUid);
-      if (!existing) {
-        setOpenedMilestone({
-          id: milestoneUid,
-          kind: "milestone",
-          bucket: entry.verified ? "done" : "action",
-          status: entry.currentStatus,
-          title: entry.title,
-          project: application.title,
-          programId: application.programId,
-          programName: application.programName,
-          activitySort: 0,
-          projectUid,
-          grantUid: entry.grantUID,
-          milestoneUid,
-        });
-      }
-      selectItem(milestoneUid);
+      const milestone: InboxItem = existing ?? {
+        id: milestoneUid,
+        kind: "milestone",
+        bucket: entry.verified ? "done" : "action",
+        status: entry.currentStatus,
+        title: entry.title,
+        project: application.title,
+        programId: application.programId,
+        programName: application.programName,
+        activitySort: 0,
+        projectUid,
+        grantUid: entry.grantUID,
+        milestoneUid,
+      };
+      if (!existing) setOpenedMilestone(milestone);
+      selectItem(milestone);
     },
     [items, selectItem]
   );
@@ -442,10 +488,25 @@ export function ReviewerInboxPage({
     void setProjectUid(null);
     void setPendingParam(null);
     void setScopeParam(null);
+    void setSortParam(null);
+    if (!isCommunityAdmin) void setViewParam(viewFromBucket(null));
+    clearTimeout(searchTimer.current);
+    setSearchInput("");
+    void setSearchParam(null);
     setAttentionFilter(null);
-    setReviewerFilters({ bucket: null, search: "", sort: "priority" });
     resetToNewList();
-  }, [setKindParam, setProgramId, setProjectUid, setPendingParam, setScopeParam, resetToNewList]);
+  }, [
+    isCommunityAdmin,
+    setKindParam,
+    setProgramId,
+    setProjectUid,
+    setPendingParam,
+    setScopeParam,
+    setSortParam,
+    setViewParam,
+    setSearchParam,
+    resetToNewList,
+  ]);
 
   // Following a note mention: show the whole queue again, select the target
   // item, and keep loading pages until it is in the list.
@@ -483,32 +544,32 @@ export function ReviewerInboxPage({
   );
 
   useEffect(() => {
-    if (!syncSelectionToHash) return;
-    const sync = () => setSelectedId(getSelectedIdFromHash());
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, [syncSelectionToHash]);
+    if (!legacyHash || itemParam) return;
+    const id = parseItemParams(CLOSED_ITEM_QUERY, legacyHash)?.id ?? null;
+    const url = new URL(window.location.href);
+    url.hash = "";
+    window.history.replaceState(window.history.state, "", url.toString());
+    setLegacyHash("");
+    if (id) void setItemQuery({ item: id }, { history: "replace" });
+  }, [legacyHash, itemParam, setItemQuery]);
+
+  useEffect(() => {
+    if (!selectedRef || selectedRef.kind === "milestone") return;
+    const listed = items.find((item) => item.id === selectedRef.id);
+    if (listed?.kind !== "milestone") return;
+    const params = itemToParams(listed);
+    if (params.itemProject) void setItemQuery(params, { history: "replace" });
+  }, [selectedRef, items, setItemQuery]);
 
   // Auto-select the first item once the feed loads, so the detail pane isn't
   // stuck on the "select an item" placeholder. Picks the first item in the
   // currently visible (kind-filtered) list, ordered the same way InboxList
   // groups them — by bucket rank, then feed order within a bucket.
   //
-  // ONLY in the embedded dashboard drill-in (syncSelectionToHash === false).
-  // On the standalone action-items page the URL hash drives selection AND its
-  // history (pushState on the first selection so browser Back returns to the
-  // list); auto-selecting there would make that first selection a "switch"
-  // (replaceState) and Back would eject off-page. Selection there stays
-  // hash-driven, so a fresh load shows the list until the user picks an item.
-  //
-  // Runs once: after the selection is later cleared, this must NOT jump back
-  // into a detail, or the surrounding Back gesture would be inert.
+  // Embedded: once, on first load. Standalone: only after a filter change, so a
+  // fresh load leaves the first click to push the history entry Back pops.
   const hasAutoSelected = useRef(false);
   useEffect(() => {
-    // Embedded drill-in: auto-select once, on first load.
-    // Standalone page: only after a filter change, which queues the flag above.
-    // A fresh load here stays hash-driven so the first CLICK pushes a history
-    // entry and Back returns to the list instead of ejecting off-page.
     const allowed = syncSelectionToHash ? autoSelectPending.current : !hasAutoSelected.current;
     if (showActionItems || !allowed || selectedId != null || items.length === 0 || isFetching)
       return;
@@ -519,17 +580,22 @@ export function ReviewerInboxPage({
     );
     hasAutoSelected.current = true;
     autoSelectPending.current = false;
-    // replace, never push: the reader did not click this.
-    selectItem(first.id, { replace: true });
+    selectItem(first, { replace: true });
   }, [items, selectedId, kindFilter, syncSelectionToHash, selectItem, isFetching, showActionItems]);
 
-  const selectedItem: InboxItem | undefined = useMemo(
-    () =>
+  const restoredItem = useRestoredInboxItem(selectedRef, items, !isLoading);
+  const selectedItem: InboxItem | undefined = useMemo(() => {
+    const found =
       listItems.find((i) => i.id === selectedId) ??
       items.find((i) => i.id === selectedId) ??
-      (openedMilestone?.id === selectedId ? openedMilestone : undefined),
-    [listItems, items, selectedId, openedMilestone]
-  );
+      (openedMilestone?.id === selectedId ? openedMilestone : undefined);
+    if (found) return found;
+    if (!restoredItem || restoredItem.id !== selectedId) return undefined;
+    return {
+      ...restoredItem,
+      programName: programNames.get(normalizeProgramId(restoredItem.programId)) || undefined,
+    };
+  }, [listItems, items, selectedId, openedMilestone, restoredItem, programNames]);
 
   if (isCheckingPermissions) {
     if (loadingSlot) return <>{loadingSlot}</>;
@@ -616,9 +682,9 @@ export function ReviewerInboxPage({
       control: (
         <InboxSegmentedControl
           label="Order"
-          value={reviewerFilters.sort}
+          value={reviewerSort}
           options={REVIEWER_SORT_OPTIONS}
-          onChange={(sort) => setReviewerFilters((current) => ({ ...current, sort }))}
+          onChange={handleReviewerSortChange}
         />
       ),
     },
@@ -726,10 +792,10 @@ export function ReviewerInboxPage({
                     key: bucket,
                     label: bucketLabels[bucket],
                     count: stats[bucket],
-                  })).filter((view) => view.count > 0 || view.key === reviewerFilters.bucket),
+                  })).filter((view) => view.count > 0 || view.key === reviewerBucket),
                 ]}
-                value={reviewerFilters.bucket}
-                onChange={(bucket) => setReviewerFilters((current) => ({ ...current, bucket }))}
+                value={reviewerBucket}
+                onChange={handleBucketChange}
               />
             </div>
           )}
@@ -749,10 +815,8 @@ export function ReviewerInboxPage({
                   type="search"
                   aria-label="Search action items"
                   placeholder="Search"
-                  value={reviewerFilters.search}
-                  onChange={(event) =>
-                    setReviewerFilters((current) => ({ ...current, search: event.target.value }))
-                  }
+                  value={searchInput}
+                  onChange={(event) => handleSearchChange(event.target.value)}
                   className="h-11 rounded-lg pl-9 xl:h-8"
                 />
               </div>
@@ -766,9 +830,9 @@ export function ReviewerInboxPage({
                     : [
                         showProgramScope,
                         queueKind,
-                        reviewerFilters.bucket,
+                        reviewerBucket,
                         programId,
-                        reviewerFilters.sort === "recent",
+                        reviewerSort === "recent",
                       ].filter(Boolean).length
               }
               onClear={handleClearFilters}
@@ -814,7 +878,7 @@ export function ReviewerInboxPage({
                     : isSearching
                       ? `Nothing in your programs matches “${reviewerSearch}”.`
                       : feedTotal > 0
-                        ? reviewerFilters.bucket === "action"
+                        ? reviewerBucket === "action"
                           ? "Nothing is waiting on you right now."
                           : "Nothing matches these filters."
                         : reviewerEmptyMessage(
@@ -884,6 +948,8 @@ export function ReviewerInboxPage({
               communityId={communityId}
               isCommunityAdmin={isCommunityAdmin}
               onReviewMilestone={handleReviewMilestone}
+              panelTab={syncSelectionToHash ? itemQuery.panel : undefined}
+              onPanelTabChange={syncSelectionToHash ? handlePanelTabChange : undefined}
             />
           </section>
         </div>
@@ -900,6 +966,8 @@ interface InboxDetailPaneProps {
     application: InboxItem,
     target: { entry: MilestoneStatusEntry; projectUid?: string }
   ) => void;
+  panelTab?: string | null;
+  onPanelTabChange?: (tab: string | null) => void;
 }
 
 function InboxDetailPane({
@@ -907,6 +975,8 @@ function InboxDetailPane({
   communityId,
   isCommunityAdmin,
   onReviewMilestone,
+  panelTab,
+  onPanelTabChange,
 }: InboxDetailPaneProps) {
   if (!item) {
     return (
@@ -934,6 +1004,8 @@ function InboxDetailPane({
         communityId={communityId}
         showAdminTools={isCommunityAdmin}
         onReviewMilestone={(target) => onReviewMilestone(item, target)}
+        panelTab={panelTab}
+        onPanelTabChange={onPanelTabChange}
       />
     );
   }
@@ -968,6 +1040,8 @@ function InboxDetailPane({
         programName={item.programName ?? item.subtitle}
         milestoneUid={item.milestoneUid}
         communityId={communityId}
+        panelTab={panelTab}
+        onPanelTabChange={onPanelTabChange}
       />
     );
   }

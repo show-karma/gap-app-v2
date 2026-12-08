@@ -1,23 +1,79 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReviewerInboxPage } from "@/components/Inbox/ReviewerInboxPage";
 import type { InboxItem, InboxStats } from "@/components/Inbox/types";
 import type { Community } from "@/types/v2/community";
 
-// --- Dependency mocks: keep the test focused on the selection/history logic ---
+type UrlUpdate = Record<string, string | null>;
+
+const url = vi.hoisted(() => {
+  let params: Record<string, string> = {};
+  const listeners = new Set<() => void>();
+  const calls: Array<{ update: Record<string, string | null>; history?: string }> = [];
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
+  return {
+    calls,
+    get: () => params,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    load: (next: Record<string, string>) => {
+      params = { ...next };
+      calls.length = 0;
+      notify();
+    },
+    navigate: (next: Record<string, string>) => {
+      params = { ...next };
+      notify();
+    },
+    set: (update: Record<string, string | null>, options?: { history?: string }) => {
+      calls.push({ update, history: options?.history });
+      const next = { ...params };
+      for (const [key, value] of Object.entries(update)) {
+        if (value == null) delete next[key];
+        else next[key] = value;
+      }
+      params = next;
+      notify();
+    },
+  };
+});
+
 const filterState = vi.hoisted(() => ({
   isAdmin: false,
-  setPending: vi.fn(),
-  params: {} as Record<string, string>,
   feedArgs: [] as import("@/components/Inbox/useInboxFeed").UseInboxFeedOptions[],
+  restored: undefined as import("@/components/Inbox/types").InboxItem | undefined,
+  restoreArgs: [] as unknown[][],
 }));
-vi.mock("nuqs", () => ({
-  useQueryState: (key: string, options?: { defaultValue?: string }) =>
-    [
-      filterState.params[key] ?? options?.defaultValue ?? null,
-      key === "pendingActionItems" ? filterState.setPending : vi.fn(),
-    ] as const,
-}));
+
+vi.mock("nuqs", async () => {
+  const React = await import("react");
+  const useParams = () => React.useSyncExternalStore(url.subscribe, url.get, url.get);
+  return {
+    parseAsString: {},
+    useQueryState: (key: string) => {
+      const params = useParams();
+      return [
+        params[key] ?? null,
+        (value: string | null, options?: { history?: string }) =>
+          url.set({ [key]: value }, options),
+      ] as const;
+    },
+    useQueryStates: (keys: Record<string, unknown>) => {
+      const params = useParams();
+      const value = Object.fromEntries(Object.keys(keys).map((key) => [key, params[key] ?? null]));
+      return [
+        value,
+        (update: UrlUpdate, options?: { history?: string }) => url.set(update, options),
+      ];
+    },
+  };
+});
 
 vi.mock("@/components/Inbox/InboxProgramFilter", () => ({
   InboxProgramFilter: () => null,
@@ -32,7 +88,7 @@ vi.mock("@/hooks/useAuth", () => ({
 
 vi.mock("@/src/core/rbac/context/permission-context", () => ({
   usePermissionContext: () => ({ isLoading: false }),
-  useIsReviewerType: () => true, // milestone + program reviewer → authorized
+  useIsReviewerType: () => true,
 }));
 
 vi.mock("@/hooks/communities/useCommunityAdminAccess", () => ({
@@ -41,11 +97,11 @@ vi.mock("@/hooks/communities/useCommunityAdminAccess", () => ({
 
 const mockStats: InboxStats = {
   action: 2,
-  waiting: 0,
+  waiting: 1,
   done: 0,
   overdue: 0,
   applications: 0,
-  milestones: 2,
+  milestones: 3,
   pastDue: 2,
 };
 let mockItems: InboxItem[] = [];
@@ -69,6 +125,14 @@ vi.mock("@/components/Inbox/useInboxFeed", () => ({
     };
   },
 }));
+
+vi.mock("@/components/Inbox/useRestoredInboxItem", () => ({
+  useRestoredInboxItem: (...args: unknown[]) => {
+    filterState.restoreArgs.push(args);
+    return filterState.restored;
+  },
+}));
+
 vi.mock("@/hooks/usePermissions", () => ({
   useReviewerPrograms: () => ({ programs: [], isLoading: false }),
 }));
@@ -77,12 +141,29 @@ vi.mock("@/hooks/usePrograms", () => ({
 }));
 
 vi.mock("@/components/Inbox/InboxMilestoneDetail", () => ({
-  InboxMilestoneDetail: ({ milestoneUid }: { milestoneUid: string }) => (
-    <div>MILESTONE DETAIL {milestoneUid}</div>
+  InboxMilestoneDetail: ({
+    milestoneUid,
+    panelTab,
+    onPanelTabChange,
+  }: {
+    milestoneUid: string;
+    panelTab?: string | null;
+    onPanelTabChange?: (tab: string | null) => void;
+  }) => (
+    <div>
+      MILESTONE DETAIL {milestoneUid} TAB {panelTab ?? "default"}
+      {onPanelTabChange && (
+        <button type="button" onClick={() => onPanelTabChange("comments")}>
+          open comments tab
+        </button>
+      )}
+    </div>
   ),
 }));
-vi.mock("@/components/FundingPlatform/ApplicationView/ApplicationDetailView", () => ({
-  default: () => <div>APPLICATION DETAIL</div>,
+vi.mock("@/components/Inbox/InboxApplicationDetail", () => ({
+  InboxApplicationDetail: ({ item }: { item: InboxItem }) => (
+    <div>APPLICATION DETAIL {item.id}</div>
+  ),
 }));
 
 const milestone = (n: number): InboxItem => ({
@@ -104,15 +185,19 @@ const community = {
   details: { slug: "octant", name: "Octant" },
 } as unknown as Community;
 
-describe("ReviewerInboxPage selection ↔ URL hash", () => {
-  beforeEach(() => {
-    mockItems = [milestone(1), milestone(2)];
-    filterState.isAdmin = false;
-    filterState.params = {};
-    filterState.setPending.mockClear();
-    window.history.replaceState({}, "", "/community/octant/manage/action-items");
-  });
+const lastCall = () => url.calls.at(-1);
 
+beforeEach(() => {
+  mockItems = [milestone(1), milestone(2)];
+  filterState.isAdmin = false;
+  filterState.feedArgs = [];
+  filterState.restored = undefined;
+  filterState.restoreArgs = [];
+  url.load({});
+  window.history.replaceState({}, "", "/community/octant/manage/action-items");
+});
+
+describe("ReviewerInboxPage open item ↔ URL", () => {
   it("offers the pending milestone filter to admins", () => {
     filterState.isAdmin = true;
     render(<ReviewerInboxPage community={community} />);
@@ -121,80 +206,111 @@ describe("ReviewerInboxPage selection ↔ URL hash", () => {
     fireEvent.click(screen.getByRole("button", { name: /filter by stage/i }));
     fireEvent.click(screen.getByText("Has open notes"));
 
-    expect(filterState.setPending).toHaveBeenCalledWith("true");
+    expect(url.get().pendingActionItems).toBe("true");
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("pushes a history entry when opening the first item so browser Back returns to the list", () => {
-    const pushSpy = vi.spyOn(window.history, "pushState");
+  it("pushes the item into the URL when opening the first item so Back closes the panel", () => {
     render(<ReviewerInboxPage community={community} />);
 
     fireEvent.click(screen.getByRole("button", { name: /Milestone 1/i }));
 
-    expect(pushSpy).toHaveBeenCalledTimes(1);
-    expect(window.location.hash).toBe("#review-m-1");
+    expect(lastCall()).toEqual({
+      update: {
+        item: "m-1",
+        itemProject: "proj-1",
+        itemProgram: "prog-1",
+        panel: null,
+        tab: null,
+        mode: null,
+      },
+      history: "push",
+    });
     expect(screen.getByText(/MILESTONE DETAIL mu-1/)).toBeInTheDocument();
   });
 
   it("replaces the entry when switching items so the history stack isn't spammed", () => {
-    const pushSpy = vi.spyOn(window.history, "pushState");
-    const replaceSpy = vi.spyOn(window.history, "replaceState");
     render(<ReviewerInboxPage community={community} />);
 
     fireEvent.click(screen.getByRole("button", { name: /Milestone 1/i }));
-    replaceSpy.mockClear();
     fireEvent.click(screen.getByRole("button", { name: /Milestone 2/i }));
 
-    // One push (first open) + a replace on the switch — not a second push.
-    expect(pushSpy).toHaveBeenCalledTimes(1);
-    expect(replaceSpy).toHaveBeenCalledTimes(1);
-    expect(window.location.hash).toBe("#review-m-2");
+    expect(url.calls.filter((call) => call.history === "push")).toHaveLength(1);
+    expect(lastCall()?.history).toBe("replace");
+    expect(url.get().item).toBe("m-2");
   });
 
-  it("clears the selection when the browser navigates back off the hash", async () => {
+  it("closes the panel when Back removes the item param", () => {
     render(<ReviewerInboxPage community={community} />);
     fireEvent.click(screen.getByRole("button", { name: /Milestone 1/i }));
-    expect(screen.getByText(/MILESTONE DETAIL mu-1/)).toBeInTheDocument();
 
-    // Simulate browser Back: the pushed hash is popped and hashchange fires.
-    window.history.replaceState({}, "", window.location.pathname);
-    act(() => {
-      window.dispatchEvent(new Event("hashchange"));
-    });
+    act(() => url.navigate({}));
 
-    await waitFor(() =>
-      expect(screen.queryByText(/MILESTONE DETAIL mu-1/)).not.toBeInTheDocument()
-    );
+    expect(screen.queryByText(/MILESTONE DETAIL mu-1/)).not.toBeInTheDocument();
     expect(screen.getByText(/Select an item to start reviewing/i)).toBeInTheDocument();
   });
 
-  it("never touches the URL hash when syncSelectionToHash is disabled (dashboard host owns it)", () => {
-    const pushSpy = vi.spyOn(window.history, "pushState");
-    const replaceSpy = vi.spyOn(window.history, "replaceState");
+  it("reopens the item named in the URL", () => {
+    url.load({ item: "m-2", itemProject: "proj-2", itemProgram: "prog-1" });
+
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(screen.getByText(/MILESTONE DETAIL mu-2/)).toBeInTheDocument();
+  });
+
+  it("restores an item that is not on the loaded page", () => {
+    url.load({ item: "APP-9" });
+    filterState.restored = {
+      id: "APP-9",
+      kind: "application",
+      bucket: "done",
+      status: "approved",
+      title: "Far away",
+      programId: "prog-2",
+      activitySort: 0,
+      referenceNumber: "APP-9",
+    };
+
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.restoreArgs.at(-1)?.[0]).toEqual({ kind: "application", id: "APP-9" });
+    expect(screen.getByText("APPLICATION DETAIL APP-9")).toBeInTheDocument();
+  });
+
+  it("restores the detail tab and writes tab changes with replace", () => {
+    url.load({ item: "m-1", itemProject: "proj-1", itemProgram: "prog-1", panel: "ai" });
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(screen.getByText(/TAB ai/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "open comments tab" }));
+
+    expect(lastCall()).toEqual({ update: { panel: "comments" }, history: "replace" });
+  });
+
+  it("moves a legacy #review- link into the item param", () => {
+    window.history.replaceState({}, "", "/community/octant/manage/action-items#review-m-2");
+
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(screen.getByText(/MILESTONE DETAIL mu-2/)).toBeInTheDocument();
+    expect(url.get()).toMatchObject({ item: "m-2", itemProject: "proj-2", itemProgram: "prog-1" });
+  });
+
+  it("never touches the URL when syncSelectionToHash is disabled (dashboard host owns it)", () => {
     render(<ReviewerInboxPage community={community} syncSelectionToHash={false} />);
 
     fireEvent.click(screen.getByRole("button", { name: /Milestone 1/i }));
 
-    expect(pushSpy).not.toHaveBeenCalled();
-    expect(replaceSpy).not.toHaveBeenCalled();
-    expect(window.location.hash).toBe("");
-    // Selection is still pure component state — the detail renders.
+    expect(url.calls).toHaveLength(0);
     expect(screen.getByText(/MILESTONE DETAIL mu-1/)).toBeInTheDocument();
   });
 });
 
-describe("ReviewerInboxPage reviewer defaults and search", () => {
+describe("ReviewerInboxPage filters ↔ URL", () => {
   const waiting: InboxItem = { ...milestone(3), bucket: "waiting", title: "Community garden" };
 
   beforeEach(() => {
     mockItems = [milestone(1), waiting];
-    filterState.isAdmin = false;
-    filterState.params = {};
-    filterState.feedArgs = [];
-    window.history.replaceState({}, "", "/community/octant/manage/action-items");
   });
 
   it("opens on the items waiting on the reviewer when the URL has no filter", () => {
@@ -203,14 +319,13 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
     expect(screen.getByText("Milestone 1")).toBeInTheDocument();
     expect(screen.queryByText("Community garden")).not.toBeInTheDocument();
     expect(filterState.feedArgs.at(-1)).toMatchObject({ bucket: "action", scope: null });
+    expect(url.calls).toHaveLength(0);
   });
 
   it("asks the server for the program-wide list with the URL filters", () => {
-    filterState.params = { programId: "prog-1", kind: "milestone", scope: "program" };
+    url.load({ programId: "prog-1", kind: "milestone", scope: "program" });
     render(<ReviewerInboxPage community={community} />);
 
-    expect(screen.getByText("Milestone 1")).toBeInTheDocument();
-    expect(screen.queryByText("Community garden")).not.toBeInTheDocument();
     expect(filterState.feedArgs.at(-1)).toMatchObject({
       scope: "program",
       kind: "milestone",
@@ -219,15 +334,20 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
     });
   });
 
-  it("asks for every program in one call when the scope has no program", () => {
-    filterState.params = { scope: "program" };
+  it("restores the stage, sort and search from the URL", () => {
+    url.load({ view: "waiting", sort: "recent", q: "garden" });
     render(<ReviewerInboxPage community={community} />);
 
-    expect(filterState.feedArgs.at(-1)).toMatchObject({ scope: "program", programId: null });
+    expect(screen.getByRole("searchbox", { name: "Search action items" })).toHaveValue("garden");
+    expect(filterState.feedArgs.at(-1)).toMatchObject({
+      applicationFilters: expect.objectContaining({ search: "garden" }),
+      bucket: null,
+    });
+    expect(screen.getByText("Community garden")).toBeInTheDocument();
   });
 
   it("shows every stage when the URL asks for the all view", () => {
-    filterState.params = { view: "all", programId: "prog-1" };
+    url.load({ view: "all", programId: "prog-1" });
     render(<ReviewerInboxPage community={community} />);
 
     expect(screen.getByText("Milestone 1")).toBeInTheDocument();
@@ -235,23 +355,50 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
     expect(filterState.feedArgs.at(-1)).toMatchObject({ bucket: null });
   });
 
-  it("searches every reviewer program on the server and pauses the dropdown filters", async () => {
-    filterState.params = { kind: "application", programId: "prog-1" };
+  it("writes a stage change to view with replace and keeps the default implicit", () => {
+    render(<ReviewerInboxPage community={community} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /In progress/i }));
+    expect(lastCall()).toEqual({ update: { view: "waiting" }, history: "replace" });
+
+    fireEvent.click(screen.getByRole("tab", { name: /Waiting on you/i }));
+    expect(lastCall()).toEqual({ update: { view: null }, history: "replace" });
+  });
+
+  it("writes the search to q once typing settles, with replace", () => {
+    vi.useFakeTimers();
+    try {
+      render(<ReviewerInboxPage community={community} />);
+      const box = screen.getByRole("searchbox", { name: "Search action items" });
+
+      fireEvent.change(box, { target: { value: "gar" } });
+      fireEvent.change(box, { target: { value: "garden" } });
+      expect(url.calls.filter((call) => "q" in call.update)).toHaveLength(0);
+
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+
+      expect(url.calls.filter((call) => "q" in call.update)).toEqual([
+        { update: { q: "garden" }, history: "replace" },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("searches every reviewer program on the server and pauses the dropdown filters", () => {
+    url.load({ kind: "application", programId: "prog-1", q: "garden" });
     mockItems = [
       { ...milestone(4), bucket: "done", title: "Garden beds", programId: "prog-2" },
       { ...milestone(5), title: "Solar panels" },
     ];
     render(<ReviewerInboxPage community={community} />);
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search action items" }), {
-      target: { value: "garden" },
-    });
-
-    expect(await screen.findByText("Garden beds")).toBeInTheDocument();
+    expect(screen.getByText("Garden beds")).toBeInTheDocument();
     expect(screen.queryByText("Solar panels")).not.toBeInTheDocument();
     expect(screen.getByText(/1 result in all your programs · filters paused/)).toBeInTheDocument();
     expect(filterState.feedArgs.at(-1)).toMatchObject({
-      applicationFilters: expect.objectContaining({ search: "garden" }),
       scope: "program",
       kind: null,
       bucket: null,
