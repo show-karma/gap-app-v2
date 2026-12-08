@@ -82,6 +82,8 @@ export const PAGES = {
     ROOT: (community: string) => `/community/${community}/manage`,
     ACTION_ITEMS: (community: string, programId?: string) =>
       `/community/${community}/manage/action-items${programId ? `?programId=${programId}` : ""}`,
+    ACTION_ITEM_MILESTONES: (community: string, applicationRef: string) =>
+      `/community/${community}/manage/action-items?item=${encodeURIComponent(applicationRef)}&tab=milestones`,
     FUNDING_PLATFORM: {
       ROOT: (community: string) => `/community/${community}/manage/funding-platform`,
       APPLICATIONS: (community: string, programId: string) =>

@@ -321,21 +321,22 @@ export function ReviewerInboxPage({
     itemProject: itemProjectParam,
     itemProgram: itemProgramParam,
   } = itemQuery;
-  const selectedRef = useMemo(
-    () =>
-      itemQuerySync
-        ? parseItemParams(
-            { item: itemParam, itemProject: itemProjectParam, itemProgram: itemProgramParam },
-            legacyHash
-          )
-        : null,
-    [itemQuerySync, itemParam, itemProjectParam, itemProgramParam, legacyHash]
-  );
+  const selectedRef = useMemo(() => {
+    const params = {
+      item: itemParam,
+      itemProject: itemProjectParam,
+      itemProgram: itemProgramParam,
+    };
+    if (itemQuerySync) return parseItemParams(params, legacyHash);
+    if (adminHashSync && itemParam) return parseItemParams(params);
+    return null;
+  }, [itemQuerySync, adminHashSync, itemParam, itemProjectParam, itemProgramParam, legacyHash]);
+  const isAdminItemLink = adminHashSync && selectedRef != null;
   const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
   const selectedId = itemQuerySync
     ? (selectedRef?.id ?? null)
     : adminHashSync
-      ? adminHashId
+      ? (selectedRef?.id ?? adminHashId)
       : localSelectedId;
   const [kindFilter, setKindFilter] = useState<ListKindFilter>("all");
   const selectedIdRef = useRef(selectedId);
@@ -354,6 +355,7 @@ export function ReviewerInboxPage({
         if (replace) window.history.replaceState({}, "", url.toString());
         else window.history.pushState({}, "", url.toString());
         setAdminHashId(id);
+        if (itemParam) void setItemQuery(CLOSED_ITEM_QUERY, { history: "replace" });
         return;
       }
       if (!syncSelectionToHash) {
@@ -368,7 +370,7 @@ export function ReviewerInboxPage({
         { history: replace ? "replace" : "push" }
       );
     },
-    [adminHashSync, syncSelectionToHash, setItemQuery]
+    [adminHashSync, syncSelectionToHash, setItemQuery, itemParam]
   );
 
   useEffect(() => {
@@ -412,12 +414,13 @@ export function ReviewerInboxPage({
       url.hash = "";
       window.history.replaceState({}, "", url.toString());
       setAdminHashId(null);
+      if (itemParam) void setItemQuery(CLOSED_ITEM_QUERY, { history: "replace" });
     } else if (syncSelectionToHash) {
       void setItemQuery(CLOSED_ITEM_QUERY, { history: "replace" });
     } else {
       setLocalSelectedId(null);
     }
-  }, [adminHashSync, syncSelectionToHash, setItemQuery]);
+  }, [adminHashSync, syncSelectionToHash, setItemQuery, itemParam]);
 
   // "Has open notes" lives in the stage menu but is a different server
   // parameter, so the menu's value is derived from both pieces of state.
@@ -978,7 +981,9 @@ export function ReviewerInboxPage({
               item={selectedItem}
               communityId={communityId}
               isCommunityAdmin={isCommunityAdmin}
-              onReviewMilestone={isCommunityAdmin ? undefined : handleReviewMilestone}
+              onReviewMilestone={
+                isCommunityAdmin && !isAdminItemLink ? undefined : handleReviewMilestone
+              }
               panelTab={itemQuerySync ? itemQuery.panel : undefined}
               onPanelTabChange={itemQuerySync ? handlePanelTabChange : undefined}
               restoreFailed={restoreFailed}

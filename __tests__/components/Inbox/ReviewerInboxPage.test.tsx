@@ -162,8 +162,17 @@ vi.mock("@/components/Inbox/InboxMilestoneDetail", () => ({
   ),
 }));
 vi.mock("@/components/Inbox/InboxApplicationDetail", () => ({
-  InboxApplicationDetail: ({ item }: { item: InboxItem }) => (
-    <div>APPLICATION DETAIL {item.id}</div>
+  InboxApplicationDetail: ({
+    item,
+    onReviewMilestone,
+  }: {
+    item: InboxItem;
+    onReviewMilestone?: unknown;
+  }) => (
+    <div>
+      APPLICATION DETAIL {item.id}
+      {onReviewMilestone ? " CAN VERIFY MILESTONES" : ""}
+    </div>
   ),
 }));
 
@@ -275,7 +284,7 @@ describe("ReviewerInboxPage open item ↔ URL", () => {
     render(<ReviewerInboxPage community={community} />);
 
     expect(filterState.restoreArgs.at(-1)?.[0]).toEqual({ kind: "application", id: "APP-9" });
-    expect(screen.getByText("APPLICATION DETAIL APP-9")).toBeInTheDocument();
+    expect(screen.getByText(/APPLICATION DETAIL APP-9/)).toBeInTheDocument();
   });
 
   it("restores the detail tab and writes tab changes with replace", () => {
@@ -307,6 +316,40 @@ describe("ReviewerInboxPage open item ↔ URL", () => {
 
     expect(window.location.hash).toBe("#review-m-1");
     expect(url.calls.filter((call) => "item" in call.update)).toHaveLength(0);
+  });
+
+  it("opens an application from the item param for admins, even outside their queue", () => {
+    filterState.isAdmin = true;
+    url.load({ item: "APP-9", tab: "milestones" });
+    filterState.restored = {
+      id: "APP-9",
+      kind: "application",
+      bucket: "done",
+      status: "approved",
+      title: "Far away",
+      programId: "prog-2",
+      activitySort: 0,
+      referenceNumber: "APP-9",
+    };
+
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.restoreArgs.at(-1)?.[0]).toEqual({ kind: "application", id: "APP-9" });
+    expect(screen.getByText(/APPLICATION DETAIL APP-9 CAN VERIFY MILESTONES/)).toBeInTheDocument();
+    expect(url.get()).toMatchObject({ item: "APP-9", tab: "milestones" });
+  });
+
+  it("returns an admin to the #review- hash when they pick a queue item after an item link", () => {
+    filterState.isAdmin = true;
+    url.load({ item: "APP-9", tab: "milestones" });
+
+    render(<ReviewerInboxPage community={community} />);
+    fireEvent.click(screen.getByRole("button", { name: /Milestone 1/i }));
+
+    expect(window.location.hash).toBe("#review-m-1");
+    expect(url.get().item).toBeUndefined();
+    expect(url.get().tab).toBeUndefined();
+    expect(screen.getByText(/MILESTONE DETAIL mu-1/)).toBeInTheDocument();
   });
 
   it("never touches the URL when syncSelectionToHash is disabled (dashboard host owns it)", () => {
