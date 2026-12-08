@@ -10,6 +10,7 @@ import { parsePanelTab } from "@/components/Inbox/reviewerUrlState";
 import { describeFollowUp } from "@/components/Inbox/stageAge";
 import type { InboxItem } from "@/components/Inbox/types";
 import { Button } from "@/components/ui/button";
+import { PermissionProvider } from "@/src/core/rbac/context/permission-context";
 import { formatDate } from "@/utilities/formatDate";
 import { normalizeProgramId } from "@/utilities/normalizeProgramId";
 import { cn } from "@/utilities/tailwind";
@@ -123,14 +124,18 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
   };
 
   const detail = (
-    <ApplicationDetailView
-      applicationId={referenceNumber}
-      programId={programId}
-      combinedProgramId={combinedProgramId}
-      communityId={communityId}
-      variant="panel"
-      onReviewMilestone={onReviewMilestone}
-    />
+    <PermissionProvider
+      resourceContext={{ communityId, programId, applicationId: referenceNumber }}
+    >
+      <ApplicationDetailView
+        applicationId={referenceNumber}
+        programId={programId}
+        combinedProgramId={combinedProgramId}
+        communityId={communityId}
+        variant="panel"
+        onReviewMilestone={onReviewMilestone}
+      />
+    </PermissionProvider>
   );
 
   if (!showAdminTools) return detail;
