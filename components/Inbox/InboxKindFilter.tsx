@@ -11,10 +11,6 @@ interface InboxKindFilterProps {
   onChange: (value: Kind | null) => void;
 }
 
-/**
- * Which stream the queue shows. Counts come from the full-feed stats so they
- * hold steady while a stage filter is active.
- */
 const InboxKindFilterComponent: FC<InboxKindFilterProps> = ({ stats, value, onChange }) => (
   <InboxSelectFilter
     name="type"

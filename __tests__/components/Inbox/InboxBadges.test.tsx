@@ -9,14 +9,14 @@ describe("StatusBadge milestone statuses", () => {
   it("should_render_pending_verification_label_with_yellow_tone", () => {
     render(<StatusBadge status="pending_verification" />);
 
-    const badge = screen.getByText("Pending verification");
+    const badge = screen.getByText("Pending Verification");
     expect(badge).toHaveClass("bg-yellow-100", "text-yellow-700");
   });
 
   it("should_render_completed_status_as_pending_verification", () => {
     render(<StatusBadge status="completed" />);
 
-    const badge = screen.getByText("Pending verification");
+    const badge = screen.getByText("Pending Verification");
     expect(badge).toHaveClass("bg-yellow-100", "text-yellow-700");
   });
 

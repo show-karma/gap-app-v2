@@ -26,7 +26,6 @@ interface InboxProgramFilterProps {
   communityId: string;
   value: string | null;
   onChange: (value: string | null) => void;
-  /** Bare program ids to offer; every community program when absent. */
   allowedProgramIds?: string[];
 }
 

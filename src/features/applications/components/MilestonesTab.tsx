@@ -92,7 +92,7 @@ export function MilestonesTab({
             size="sm"
             onClick={() => onReviewMilestone(entry)}
           >
-            {isMilestoneVerified(entry) ? "Open milestone" : "Review and verify"}
+            {isMilestoneVerified(entry) ? "View milestone" : "Verify milestone"}
           </Button>
         </div>
       </div>

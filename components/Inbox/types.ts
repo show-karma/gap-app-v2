@@ -31,7 +31,6 @@ export interface InboxItem {
   /** Project title (milestones). */
   project?: string;
   programId: string;
-  /** Program display name, resolved client-side when the feed does not carry it. */
   programName?: string;
   /** Applications only: the chain the program is attested on. */
   chainID?: number | null;

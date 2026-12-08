@@ -23,7 +23,7 @@ export function ConnectAgentSection() {
           </h2>
           <p className="m-0 text-[12.5px] leading-[1.5] text-sf-muted">
             Connect your AI agent to Karma to review applications, track milestones, leave comments,
-            and take any action you can take in the app
+            and take any action you can take in the app.
           </p>
         </div>
       </div>

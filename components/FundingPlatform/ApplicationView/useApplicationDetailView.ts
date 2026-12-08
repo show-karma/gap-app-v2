@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import type { ApplicationStatus } from "@/components/FundingPlatform/ApplicationView/HeaderActions";
@@ -58,22 +59,6 @@ type KnownTabId = (typeof KNOWN_TAB_IDS)[number];
 
 type ApplicationViewMode = "details" | "changes";
 
-function syncSearchParam(key: string, value: string | null) {
-  if (typeof window === "undefined") return;
-  const params = new URLSearchParams(window.location.search);
-  if (value === null) {
-    params.delete(key);
-  } else {
-    params.set(key, value);
-  }
-  const query = params.toString();
-  window.history.replaceState(
-    window.history.state,
-    "",
-    query ? `${window.location.pathname}?${query}` : window.location.pathname
-  );
-}
-
 export function isKnownTabId(value: string | null): value is KnownTabId {
   return value !== null && (KNOWN_TAB_IDS as readonly string[]).includes(value);
 }
@@ -112,18 +97,17 @@ export function useApplicationDetailView({
 
   const searchParams = useSearchParams();
   const shouldOpenEdit = searchParams.get("edit") === "true";
-  // ?tab=comments from TG notification deep-link
-  const tabParam = searchParams.get("tab");
+  const [tabParam, setTabParam] = useQueryState("tab");
+  const [modeParam, setModeParam] = useQueryState("mode");
 
   const { address: currentUserAddress } = useAuth();
 
-  const [applicationViewMode, setApplicationViewModeState] = useState<ApplicationViewMode>(() =>
-    searchParams.get("mode") === "changes" ? "changes" : "details"
+  const applicationViewMode: ApplicationViewMode = modeParam === "changes" ? "changes" : "details";
+  const setApplicationViewMode = useCallback(
+    (mode: ApplicationViewMode) =>
+      void setModeParam(mode === "changes" ? mode : null, { history: "replace" }),
+    [setModeParam]
   );
-  const setApplicationViewMode = useCallback((mode: ApplicationViewMode) => {
-    setApplicationViewModeState(mode);
-    syncSearchParam("mode", mode === "changes" ? mode : null);
-  }, []);
 
   // Active-tab id — used to gate the milestones admin refetch hook (don't poll
   // when admin is looking at AI Analysis or Comments). Seeded from `?tab=` so
@@ -132,12 +116,13 @@ export function useApplicationDetailView({
   const [activeTabId, setActiveTabIdState] = useState<KnownTabId>(() =>
     isKnownTabId(tabParam) ? tabParam : "application"
   );
-  // Mirrors the tab into `?tab=` with history.replaceState, not router.replace:
-  // a router navigation would race in-flight link clicks.
-  const setActiveTabId = useCallback((tabId: KnownTabId) => {
-    setActiveTabIdState(tabId);
-    syncSearchParam("tab", tabId === "application" ? null : tabId);
-  }, []);
+  const setActiveTabId = useCallback(
+    (tabId: KnownTabId) => {
+      setActiveTabIdState(tabId);
+      void setTabParam(tabId === "application" ? null : tabId, { history: "replace" });
+    },
+    [setTabParam]
+  );
 
   // Tab the user was on when they opened a version diff, and the anchor waiting
   // to be scrolled into view once its owning tab mounts.

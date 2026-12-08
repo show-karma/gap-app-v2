@@ -118,18 +118,6 @@ describe("useInboxFeed", () => {
     );
   });
 
-  it("forwards the reviewer scope and stage to useReviewerInbox", () => {
-    setFeed();
-
-    render({ scope: "program", bucket: "done", kind: "milestone" });
-
-    expect(mockUseReviewerInbox.mock.calls.at(-1)?.[1]).toMatchObject({
-      scope: "program",
-      bucket: "done",
-      kind: "milestone",
-    });
-  });
-
   it("enables the query when only applications are included", () => {
     setFeed();
     render({ includeApplications: true, includeMilestones: false });

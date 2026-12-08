@@ -40,8 +40,6 @@ interface InboxListProps {
    */
   sort?: ReviewerInboxSort;
   heading?: string;
-  /** Label buckets by who must act, not "you": the list is not the reader's own. */
-  queueLabels?: boolean;
 }
 
 const ORDERED_BUCKETS: ReviewBucket[] = (Object.keys(BUCKET_META) as ReviewBucket[]).sort(
@@ -176,7 +174,6 @@ const InboxListComponent: FC<InboxListProps> = ({
   onKindFilterChange,
   sort = "priority",
   heading,
-  queueLabels = false,
 }) => {
   const counts = useMemo(
     () => ({
@@ -293,7 +290,7 @@ const InboxListComponent: FC<InboxListProps> = ({
                 <BucketHeader
                   bucket={group.bucket}
                   count={group.list.length}
-                  isCommunityAdmin={isCommunityAdmin || queueLabels}
+                  isCommunityAdmin={isCommunityAdmin}
                 />
               )}
               <div className="divide-y divide-gray-100 dark:divide-zinc-800">

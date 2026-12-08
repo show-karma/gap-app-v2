@@ -11,7 +11,6 @@ export interface InboxSelectOption<T extends string> {
   key: T | null;
   label: string;
   count: number;
-  dotClass?: string;
 }
 
 interface InboxSelectFilterProps<T extends string> {
@@ -21,10 +20,6 @@ interface InboxSelectFilterProps<T extends string> {
   onChange: (value: T | null) => void;
 }
 
-/**
- * The select-style control every row of the Filters menu uses, so the menu
- * reads as one column of like controls. The first option is "All".
- */
 export function InboxSelectFilter<T extends string>({
   name,
   options,
@@ -53,12 +48,6 @@ export function InboxSelectFilter<T extends string>({
             active && "border border-primary-500 text-primary-700 dark:text-primary-300"
           )}
         >
-          {selected.dotClass && (
-            <span
-              className={cn("h-1.5 w-1.5 shrink-0 rounded-full", selected.dotClass)}
-              aria-hidden="true"
-            />
-          )}
           <span className="truncate">{selected.label}</span>
           <span className="ml-auto shrink-0 tabular-nums text-xs text-gray-500 dark:text-zinc-400">
             {selected.count}
@@ -84,12 +73,6 @@ export function InboxSelectFilter<T extends string>({
                     )}
                     aria-hidden="true"
                   />
-                  {option.dotClass && (
-                    <span
-                      className={cn("mr-2 h-1.5 w-1.5 shrink-0 rounded-full", option.dotClass)}
-                      aria-hidden="true"
-                    />
-                  )}
                   <span className="truncate">{option.label}</span>
                   <span className="ml-auto shrink-0 tabular-nums text-xs text-gray-500 dark:text-zinc-400">
                     {option.count}

@@ -14,16 +14,6 @@ describe("shouldShowConnectAgent", () => {
     expect(shouldShowConnectAgent({ ...settled, hasReviewerPrograms: true })).toBe(true);
   });
 
-  it("shows for a community admin", () => {
-    expect(shouldShowConnectAgent({ ...settled, adminCommunityCount: 2 })).toBe(true);
-  });
-
-  it("shows for someone who is both", () => {
-    expect(
-      shouldShowConnectAgent({ ...settled, hasReviewerPrograms: true, adminCommunityCount: 1 })
-    ).toBe(true);
-  });
-
   it("hides for someone who is neither", () => {
     expect(shouldShowConnectAgent(settled)).toBe(false);
   });

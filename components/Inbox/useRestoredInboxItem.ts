@@ -12,11 +12,11 @@ export function useRestoredInboxItem(
   ref: SelectedItemRef | null,
   items: InboxItem[],
   feedSettled: boolean
-): InboxItem | undefined {
+): { item: InboxItem | undefined; failed: boolean } {
   const isListed = ref != null && items.some((item) => item.id === ref.id);
   const applicationId = ref?.kind === "application" && !isListed ? ref.id : null;
 
-  const { data: application } = useQuery({
+  const { data: application, isError } = useQuery({
     queryKey: ["inbox-restored-application", applicationId],
     queryFn: () =>
       fundingPlatformService.applications.getApplicationByReference(applicationId ?? ""),
@@ -24,7 +24,7 @@ export function useRestoredInboxItem(
     staleTime: 60 * 1000,
   });
 
-  return useMemo(() => {
+  const item = useMemo(() => {
     if (!ref || isListed) return undefined;
     if (ref.kind === "milestone") return milestoneRefToInboxItem(ref);
     if (ref.kind === "application" && application?.referenceNumber === ref.id) {
@@ -32,4 +32,5 @@ export function useRestoredInboxItem(
     }
     return undefined;
   }, [ref, isListed, application]);
+  return { item, failed: applicationId != null && isError };
 }

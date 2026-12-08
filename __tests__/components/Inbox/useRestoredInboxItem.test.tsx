@@ -46,7 +46,7 @@ describe("useRestoredInboxItem", () => {
       { wrapper }
     );
 
-    expect(result.current).toBeUndefined();
+    expect(result.current.item).toBeUndefined();
     expect(getApplicationByReference).not.toHaveBeenCalled();
   });
 
@@ -65,9 +65,20 @@ describe("useRestoredInboxItem", () => {
       { wrapper }
     );
 
-    await waitFor(() => expect(result.current?.id).toBe("APP-9"));
+    await waitFor(() => expect(result.current.item?.id).toBe("APP-9"));
     expect(getApplicationByReference).toHaveBeenCalledWith("APP-9");
-    expect(result.current).toMatchObject({ kind: "application", programId: "101125" });
+    expect(result.current.item).toMatchObject({ kind: "application", programId: "101125" });
+  });
+
+  it("reports a failed fetch so the pane can say so", async () => {
+    getApplicationByReference.mockRejectedValue(new Error("not found"));
+
+    const { result } = renderHook(
+      () => useRestoredInboxItem({ kind: "application", id: "APP-9" }, [listed], true),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(result.current.failed).toBe(true));
   });
 
   it("waits for the feed before fetching", () => {
@@ -89,7 +100,11 @@ describe("useRestoredInboxItem", () => {
       { wrapper }
     );
 
-    expect(result.current).toMatchObject({ id: "0xm", projectUid: "0xp", programId: "101105" });
+    expect(result.current.item).toMatchObject({
+      id: "0xm",
+      projectUid: "0xp",
+      programId: "101105",
+    });
     expect(getApplicationByReference).not.toHaveBeenCalled();
   });
 
@@ -99,6 +114,6 @@ describe("useRestoredInboxItem", () => {
       { wrapper }
     );
 
-    expect(result.current).toBeUndefined();
+    expect(result.current.item).toBeUndefined();
   });
 });

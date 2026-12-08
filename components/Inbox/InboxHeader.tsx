@@ -54,7 +54,6 @@ const InboxHeaderComponent: FC<InboxHeaderProps> = ({
         Action Items
       </h1>
       <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-sm text-gray-500 dark:text-gray-400">
-        <span>Assigned to you:</span>
         {counts.map((count, index) => (
           <span
             key={count.key}

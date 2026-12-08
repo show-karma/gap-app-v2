@@ -1,5 +1,5 @@
 import type { IFundingApplication } from "@/types/funding-platform";
-import type { ReviewerScope, ReviewerSort } from "./reviewerFilters";
+import type { ReviewerSort } from "./reviewerFilters";
 import type { InboxItem, ReviewBucket } from "./types";
 
 export const REVIEWER_SEARCH_PARAM = "q";
@@ -16,14 +16,6 @@ export function bucketFromView(view: string | null): ReviewBucket | null {
 export function viewFromBucket(bucket: ReviewBucket | null): string | null {
   if (bucket === null) return "all";
   return bucket === "action" ? null : bucket;
-}
-
-export function scopeFromParam(value: string | null): ReviewerScope {
-  return value === "program" ? "program" : "mine";
-}
-
-export function scopeToParam(scope: ReviewerScope): string | null {
-  return scope === "program" ? "program" : null;
 }
 
 export function sortFromParam(value: string | null): ReviewerSort {

@@ -18,10 +18,6 @@ interface InboxSegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/**
- * Named modes on one segmented track, used for the rows of the Filters menu
- * that pick a mode rather than narrow a list (Order, and the reviewer's Show).
- */
 export function InboxSegmentedControl<T extends string>({
   label,
   value,

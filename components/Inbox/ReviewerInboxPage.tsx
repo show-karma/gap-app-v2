@@ -61,7 +61,7 @@ import {
   sortToParam,
   viewFromBucket,
 } from "./reviewerUrlState";
-import { ADMIN_BUCKET_LABEL, BUCKET_META, BUCKET_RANK } from "./statusToBucket";
+import { BUCKET_META, BUCKET_RANK } from "./statusToBucket";
 import type { InboxItem, ReviewBucket } from "./types";
 import { useInboxFeed } from "./useInboxFeed";
 import { useRestoredInboxItem } from "./useRestoredInboxItem";
@@ -115,6 +115,11 @@ function reviewerEmptyMessage(
   return "Your programs have no applications or milestones to review yet.";
 }
 
+function readLegacyHashId(): string | null {
+  const hash = readLegacyHash();
+  return hash ? decodeURIComponent(hash.slice(LEGACY_REVIEW_HASH_PREFIX.length)) || null : null;
+}
+
 function readLegacyHash(): string {
   if (typeof window === "undefined") return "";
   const { hash } = window.location;
@@ -129,11 +134,6 @@ interface ReviewerInboxPageProps {
    * a themed skeleton so the loading state doesn't jump.
    */
   loadingSlot?: ReactNode;
-  /**
-   * Mirror the open item and its detail tab into the URL so a copied link
-   * reopens the same view. Disable when embedded in a host that owns the
-   * navigation; selection then stays component state.
-   */
   syncSelectionToHash?: boolean;
 }
 
@@ -250,7 +250,7 @@ export function ReviewerInboxPage({
     bucket: isCommunityAdmin || isSearching ? null : reviewerBucket,
     scope: usesProgramScope ? "program" : null,
     programId: isSearching ? null : programId,
-    projectUid,
+    projectUid: isSearching ? null : projectUid,
     pendingActionItems,
     inboxSort,
   });
@@ -289,27 +289,32 @@ export function ReviewerInboxPage({
     () =>
       isCommunityAdmin
         ? items
-        : sortReviewerItems(items, reviewerSort).map((item) => ({
-            ...item,
-            programName: programNames.get(normalizeProgramId(item.programId)) || item.subtitle,
-          })),
-    [isCommunityAdmin, items, reviewerSort, programNames]
+        : sortReviewerItems(items, isSearching ? sortFromParam(null) : reviewerSort).map(
+            (item) => ({
+              ...item,
+              programName: programNames.get(normalizeProgramId(item.programId)) || item.subtitle,
+            })
+          ),
+    [isCommunityAdmin, items, isSearching, reviewerSort, programNames]
   );
   const [openedMilestone, setOpenedMilestone] = useState<InboxItem | null>(null);
 
   const feedTotal = stats.action + stats.waiting + stats.done + (stats.drafts ?? 0);
-  const bucketLabels: Record<ReviewBucket, string> = showProgramScope
-    ? ADMIN_BUCKET_LABEL
-    : {
-        action: BUCKET_META.action.label,
-        waiting: BUCKET_META.waiting.label,
-        done: BUCKET_META.done.label,
-      };
+  const bucketLabels: Record<ReviewBucket, string> = {
+    action: BUCKET_META.action.label,
+    waiting: BUCKET_META.waiting.label,
+    done: BUCKET_META.done.label,
+  };
 
   const hasBothRoles = includeApplications && includeMilestones;
 
+  const itemQuerySync = syncSelectionToHash && !isCommunityAdmin && !isCheckingPermissions;
+  const adminHashSync = syncSelectionToHash && isCommunityAdmin;
   const [itemQuery, setItemQuery] = useQueryStates(ITEM_QUERY_KEYS, { history: "replace" });
   const [legacyHash, setLegacyHash] = useState(() => (syncSelectionToHash ? readLegacyHash() : ""));
+  const [adminHashId, setAdminHashId] = useState<string | null>(() =>
+    syncSelectionToHash ? readLegacyHashId() : null
+  );
   const {
     item: itemParam,
     itemProject: itemProjectParam,
@@ -317,16 +322,20 @@ export function ReviewerInboxPage({
   } = itemQuery;
   const selectedRef = useMemo(
     () =>
-      syncSelectionToHash
+      itemQuerySync
         ? parseItemParams(
             { item: itemParam, itemProject: itemProjectParam, itemProgram: itemProgramParam },
             legacyHash
           )
         : null,
-    [syncSelectionToHash, itemParam, itemProjectParam, itemProgramParam, legacyHash]
+    [itemQuerySync, itemParam, itemProjectParam, itemProgramParam, legacyHash]
   );
   const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
-  const selectedId = syncSelectionToHash ? (selectedRef?.id ?? null) : localSelectedId;
+  const selectedId = itemQuerySync
+    ? (selectedRef?.id ?? null)
+    : adminHashSync
+      ? adminHashId
+      : localSelectedId;
   const [kindFilter, setKindFilter] = useState<ListKindFilter>("all");
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
@@ -334,18 +343,22 @@ export function ReviewerInboxPage({
   const autoSelectPending = useRef(false);
   const detailRef = useRef<HTMLElement>(null);
 
-  /**
-   * Opening the first item pushes a history entry so Back closes the panel;
-   * switching items, or a selection the reader did not click, replaces it.
-   */
   const selectItem = useCallback(
     (target: InboxItem | string, options?: { replace?: boolean }) => {
       const id = typeof target === "string" ? target : target.id;
+      const replace = options?.replace ?? selectedIdRef.current != null;
+      if (adminHashSync) {
+        const url = new URL(window.location.href);
+        url.hash = `${LEGACY_REVIEW_HASH_PREFIX}${encodeURIComponent(id)}`;
+        if (replace) window.history.replaceState({}, "", url.toString());
+        else window.history.pushState({}, "", url.toString());
+        setAdminHashId(id);
+        return;
+      }
       if (!syncSelectionToHash) {
         setLocalSelectedId(id);
         return;
       }
-      const replace = options?.replace ?? selectedIdRef.current != null;
       void setItemQuery(
         {
           ...CLOSED_ITEM_QUERY,
@@ -354,8 +367,15 @@ export function ReviewerInboxPage({
         { history: replace ? "replace" : "push" }
       );
     },
-    [syncSelectionToHash, setItemQuery]
+    [adminHashSync, syncSelectionToHash, setItemQuery]
   );
+
+  useEffect(() => {
+    if (!adminHashSync) return;
+    const sync = () => setAdminHashId(readLegacyHashId());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [adminHashSync]);
 
   const handlePanelTabChange = useCallback(
     (panel: string | null) => void setItemQuery({ panel }, { history: "replace" }),
@@ -386,12 +406,17 @@ export function ReviewerInboxPage({
     setLimit(INBOX_PAGE_SIZE);
     autoSelectPending.current = true;
     if (selectedIdRef.current == null) return;
-    if (syncSelectionToHash) {
+    if (adminHashSync) {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      window.history.replaceState({}, "", url.toString());
+      setAdminHashId(null);
+    } else if (syncSelectionToHash) {
       void setItemQuery(CLOSED_ITEM_QUERY, { history: "replace" });
     } else {
       setLocalSelectedId(null);
     }
-  }, [syncSelectionToHash, setItemQuery]);
+  }, [adminHashSync, syncSelectionToHash, setItemQuery]);
 
   // "Has open notes" lives in the stage menu but is a different server
   // parameter, so the menu's value is derived from both pieces of state.
@@ -544,14 +569,14 @@ export function ReviewerInboxPage({
   );
 
   useEffect(() => {
-    if (!legacyHash || itemParam) return;
+    if (!itemQuerySync || !legacyHash || itemParam) return;
     const id = parseItemParams(CLOSED_ITEM_QUERY, legacyHash)?.id ?? null;
     const url = new URL(window.location.href);
     url.hash = "";
     window.history.replaceState(window.history.state, "", url.toString());
     setLegacyHash("");
     if (id) void setItemQuery({ item: id }, { history: "replace" });
-  }, [legacyHash, itemParam, setItemQuery]);
+  }, [itemQuerySync, legacyHash, itemParam, setItemQuery]);
 
   useEffect(() => {
     if (!selectedRef || selectedRef.kind === "milestone") return;
@@ -565,9 +590,6 @@ export function ReviewerInboxPage({
   // stuck on the "select an item" placeholder. Picks the first item in the
   // currently visible (kind-filtered) list, ordered the same way InboxList
   // groups them — by bucket rank, then feed order within a bucket.
-  //
-  // Embedded: once, on first load. Standalone: only after a filter change, so a
-  // fresh load leaves the first click to push the history entry Back pops.
   const hasAutoSelected = useRef(false);
   useEffect(() => {
     const allowed = syncSelectionToHash ? autoSelectPending.current : !hasAutoSelected.current;
@@ -583,7 +605,11 @@ export function ReviewerInboxPage({
     selectItem(first, { replace: true });
   }, [items, selectedId, kindFilter, syncSelectionToHash, selectItem, isFetching, showActionItems]);
 
-  const restoredItem = useRestoredInboxItem(selectedRef, items, !isLoading);
+  const { item: restoredItem, failed: restoreFailed } = useRestoredInboxItem(
+    selectedRef,
+    items,
+    !isLoading
+  );
   const selectedItem: InboxItem | undefined = useMemo(() => {
     const found =
       listItems.find((i) => i.id === selectedId) ??
@@ -919,7 +945,6 @@ export function ReviewerInboxPage({
                             : "All your programs"
                           : undefined
                     }
-                    queueLabels={usesProgramScope}
                     isCommunityAdmin={isCommunityAdmin}
                     kindFilter={kindFilter}
                     onKindFilterChange={setKindFilter}
@@ -947,9 +972,10 @@ export function ReviewerInboxPage({
               item={selectedItem}
               communityId={communityId}
               isCommunityAdmin={isCommunityAdmin}
-              onReviewMilestone={handleReviewMilestone}
-              panelTab={syncSelectionToHash ? itemQuery.panel : undefined}
-              onPanelTabChange={syncSelectionToHash ? handlePanelTabChange : undefined}
+              onReviewMilestone={isCommunityAdmin ? undefined : handleReviewMilestone}
+              panelTab={itemQuerySync ? itemQuery.panel : undefined}
+              onPanelTabChange={itemQuerySync ? handlePanelTabChange : undefined}
+              restoreFailed={restoreFailed}
             />
           </section>
         </div>
@@ -962,12 +988,13 @@ interface InboxDetailPaneProps {
   item: InboxItem | undefined;
   communityId: string;
   isCommunityAdmin: boolean;
-  onReviewMilestone: (
+  onReviewMilestone?: (
     application: InboxItem,
     target: { entry: MilestoneStatusEntry; projectUid?: string }
   ) => void;
   panelTab?: string | null;
   onPanelTabChange?: (tab: string | null) => void;
+  restoreFailed?: boolean;
 }
 
 function InboxDetailPane({
@@ -977,8 +1004,27 @@ function InboxDetailPane({
   onReviewMilestone,
   panelTab,
   onPanelTabChange,
+  restoreFailed,
 }: InboxDetailPaneProps) {
   if (!item) {
+    if (isCommunityAdmin) {
+      return (
+        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
+          <p className="text-gray-500 dark:text-gray-400">
+            Select an item on the left to start reviewing.
+          </p>
+        </div>
+      );
+    }
+    if (restoreFailed) {
+      return (
+        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
+          <p className="text-gray-500 dark:text-gray-400">
+            This item couldn&apos;t be loaded. Pick another item from the list.
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="hidden min-h-[420px] flex-col xl:flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
         <p className="text-gray-500 dark:text-gray-400">Select an item to start reviewing.</p>
@@ -1003,7 +1049,9 @@ function InboxDetailPane({
         item={item}
         communityId={communityId}
         showAdminTools={isCommunityAdmin}
-        onReviewMilestone={(target) => onReviewMilestone(item, target)}
+        onReviewMilestone={
+          onReviewMilestone ? (target) => onReviewMilestone(item, target) : undefined
+        }
         panelTab={panelTab}
         onPanelTabChange={onPanelTabChange}
       />

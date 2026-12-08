@@ -22,11 +22,8 @@ export interface UseInboxFeedOptions {
    * still cover the FULL feed so counts don't collapse as you filter.
    */
   attention?: InboxQueueFilter | null;
-  /** Narrow to one source stream. Null means both. */
   kind?: InboxKindFilter | null;
-  /** Reviewer feed: list one stage. Stats still cover every stage. */
   bucket?: ReviewerInboxBucket | null;
-  /** Reviewer feed: "program" lists everything in the reviewer's programs. */
   scope?: ReviewerInboxScope | null;
   /** Narrow the feed to one of the community's programs. */
   programId?: string | null;

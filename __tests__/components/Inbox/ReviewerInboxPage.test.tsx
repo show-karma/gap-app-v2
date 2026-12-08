@@ -130,7 +130,7 @@ vi.mock("@/components/Inbox/useInboxFeed", () => ({
 vi.mock("@/components/Inbox/useRestoredInboxItem", () => ({
   useRestoredInboxItem: (...args: unknown[]) => {
     filterState.restoreArgs.push(args);
-    return filterState.restored;
+    return { item: filterState.restored, failed: false };
   },
 }));
 
@@ -296,6 +296,17 @@ describe("ReviewerInboxPage open item ↔ URL", () => {
 
     expect(screen.getByText(/MILESTONE DETAIL mu-2/)).toBeInTheDocument();
     expect(url.get()).toMatchObject({ item: "m-2", itemProject: "proj-2", itemProgram: "prog-1" });
+  });
+
+  it("keeps the #review- hash and no item param for admins", () => {
+    filterState.isAdmin = true;
+    window.history.replaceState({}, "", "/community/octant/manage/action-items#review-m-2");
+
+    render(<ReviewerInboxPage community={community} />);
+    fireEvent.click(screen.getByRole("button", { name: /Milestone 1/i }));
+
+    expect(window.location.hash).toBe("#review-m-1");
+    expect(url.calls.filter((call) => "item" in call.update)).toHaveLength(0);
   });
 
   it("never touches the URL when syncSelectionToHash is disabled (dashboard host owns it)", () => {
