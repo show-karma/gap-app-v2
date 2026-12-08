@@ -1,25 +1,24 @@
 "use client";
 
+import {
+  ArrowTrendingUpIcon,
+  ChartBarIcon,
+  CheckCircleIcon,
+  ClipboardDocumentListIcon,
+  ClockIcon,
+  ExclamationCircleIcon,
+  FlagIcon,
+  FolderOpenIcon,
+} from "@heroicons/react/24/outline";
 import type { FC } from "react";
+import { StatTile } from "@/components/Manage/OverviewFigure";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MilestoneReportStats } from "@/services/milestone-report.service";
 import { cn } from "@/utilities/tailwind";
 
-const percent = (value: number | undefined) => `${Math.round(value ?? 0)}%`;
+const percent = (value: number | undefined) => `${(value ?? 0).toFixed(1)}%`;
 
-const Figure: FC<{ label: string; value: string; muted?: boolean }> = ({ label, value, muted }) => (
-  <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-    <dt className="text-sm leading-snug text-gray-500 dark:text-gray-400">{label}</dt>
-    <dd
-      className={cn(
-        "text-2xl font-bold tabular-nums",
-        muted ? "text-gray-500 dark:text-gray-400" : "text-gray-900 dark:text-white"
-      )}
-    >
-      {value}
-    </dd>
-  </div>
-);
+const SKELETON_TILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 export const CompletionBar: FC<{ completed: number; total: number; className?: string }> = ({
   completed,
@@ -51,44 +50,73 @@ interface MilestoneFiguresProps {
 export const MilestoneFigures: FC<MilestoneFiguresProps> = ({ stats, isLoading }) => {
   if (isLoading || !stats) {
     return (
-      <div className="grid gap-6 p-4 lg:grid-cols-[3fr_5fr]" aria-busy="true">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-busy="true">
+        {SKELETON_TILES.map((key) => (
+          <Skeleton key={key} className="h-[4.75rem] rounded-xl" />
+        ))}
       </div>
     );
   }
 
   return (
-    <section
+    <dl
       aria-label="Milestone indicators"
-      className="grid gap-x-8 gap-y-6 p-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)] lg:divide-x lg:divide-gray-200 dark:lg:divide-zinc-700"
+      className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
     >
-      <div>
-        <h3 className="text-sm font-medium text-gray-900 dark:text-white">Grants</h3>
-        <dl className="mt-3 grid grid-cols-3 gap-4">
-          <Figure label="Total grants" value={`${stats.totalGrants}`} />
-          <Figure label="Projects with milestones" value={`${stats.totalProjectsWithMilestones}`} />
-          <Figure
-            label="% with milestones"
-            value={percent(stats.percentageProjectsWithMilestones)}
-          />
-        </dl>
-      </div>
-      <div className="lg:pl-8">
-        <h3 className="text-sm font-medium text-gray-900 dark:text-white">Milestones</h3>
-        <dl className="mt-3 grid grid-cols-3 gap-4 sm:grid-cols-5">
-          <Figure label="Total milestones" value={`${stats.totalMilestones}`} />
-          <Figure label="Completed" value={`${stats.totalCompletedMilestones}`} />
-          <Figure label="Pending" value={`${stats.totalPendingMilestones}`} />
-          <Figure label="Completion rate" value={percent(stats.percentageCompletedMilestones)} />
-          <Figure label="Pending rate" value={percent(stats.percentagePendingMilestones)} muted />
-        </dl>
+      <StatTile
+        label="Total Grants"
+        value={stats.totalGrants}
+        icon={<ClipboardDocumentListIcon className="h-5 w-5 text-blue-600 dark:text-blue-400" />}
+        accentColor="bg-blue-50 dark:bg-blue-900/20"
+      />
+      <StatTile
+        label="Projects with Milestones"
+        value={stats.totalProjectsWithMilestones}
+        icon={<FolderOpenIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />}
+        accentColor="bg-indigo-50 dark:bg-indigo-900/20"
+      />
+      <StatTile
+        label="% with Milestones"
+        value={percent(stats.percentageProjectsWithMilestones)}
+        icon={<ChartBarIcon className="h-5 w-5 text-sky-600 dark:text-sky-400" />}
+        accentColor="bg-sky-50 dark:bg-sky-900/20"
+      />
+      <StatTile
+        label="Total Milestones"
+        value={stats.totalMilestones}
+        icon={<FlagIcon className="h-5 w-5 text-purple-600 dark:text-purple-400" />}
+        accentColor="bg-purple-50 dark:bg-purple-900/20"
+      />
+      <StatTile
+        label="Completed"
+        value={stats.totalCompletedMilestones}
+        icon={<CheckCircleIcon className="h-5 w-5 text-green-600 dark:text-green-400" />}
+        accentColor="bg-green-50 dark:bg-green-900/20"
+      />
+      <StatTile
+        label="Pending"
+        value={stats.totalPendingMilestones}
+        icon={<ClockIcon className="h-5 w-5 text-orange-600 dark:text-orange-400" />}
+        accentColor="bg-orange-50 dark:bg-orange-900/20"
+      />
+      <StatTile
+        label="Completion Rate"
+        value={percent(stats.percentageCompletedMilestones)}
+        icon={<ArrowTrendingUpIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />}
+        accentColor="bg-emerald-50 dark:bg-emerald-900/20"
+      >
         <CompletionBar
-          className="mt-4"
+          className="mt-2"
           completed={stats.totalCompletedMilestones}
           total={stats.totalMilestones}
         />
-      </div>
-    </section>
+      </StatTile>
+      <StatTile
+        label="Pending Rate"
+        value={percent(stats.percentagePendingMilestones)}
+        icon={<ExclamationCircleIcon className="h-5 w-5 text-amber-600 dark:text-amber-400" />}
+        accentColor="bg-amber-50 dark:bg-amber-900/20"
+      />
+    </dl>
   );
 };

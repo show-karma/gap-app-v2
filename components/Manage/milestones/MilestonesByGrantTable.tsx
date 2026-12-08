@@ -13,24 +13,30 @@ import { Link } from "@/src/components/navigation/Link";
 import { normalizeProgramId } from "@/utilities/normalizeProgramId";
 import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
-import { CompletionBar } from "./MilestoneFigures";
 import type { MilestoneReportState } from "./useMilestoneReport";
 
 const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
 
-const Count: FC<{ value: number; tone?: "pending" | "late" }> = ({ value, tone }) => (
-  <span
-    className={cn(
-      "tabular-nums",
-      value === 0 && "text-gray-400 dark:text-zinc-500",
-      value > 0 && tone === "pending" && "font-medium text-gray-900 dark:text-white",
-      value > 0 && tone === "late" && "font-medium text-red-600 dark:text-red-400",
-      value > 0 && !tone && "text-gray-900 dark:text-white"
-    )}
-  >
-    {value}
-  </span>
-);
+const Count: FC<{ value: number; tone?: "pending" | "late" }> = ({ value, tone }) =>
+  value > 0 ? (
+    <span
+      className={cn(
+        "tabular-nums",
+        tone === "pending" && "font-medium text-gray-900 dark:text-white",
+        tone === "late" && "font-medium text-red-600 dark:text-red-400",
+        !tone && "text-gray-900 dark:text-white"
+      )}
+    >
+      {value}
+    </span>
+  ) : (
+    <>
+      <span aria-hidden="true" className="text-gray-300 dark:text-zinc-600">
+        –
+      </span>
+      <span className="sr-only">0</span>
+    </>
+  );
 
 function completionPercent(row: MilestoneReportRow) {
   return row.totalMilestones > 0
@@ -98,13 +104,11 @@ export const MilestonesByGrantTable: FC<MilestonesByGrantTableProps> = ({
             <li key={`${row.grantUid}-${row.programId ?? ""}`} className="px-4 py-3">
               <Link
                 href={milestonesHref(communityId, row)}
-                className="line-clamp-2 text-sm font-medium text-gray-900 hover:text-primary-700 hover:underline dark:text-white dark:hover:text-primary-300"
+                className="text-sm font-medium text-gray-900 hover:text-primary-700 hover:underline dark:text-white dark:hover:text-primary-300"
               >
                 {row.grantTitle || "Untitled grant"}
               </Link>
-              <p className="line-clamp-1 text-xs text-gray-500 dark:text-gray-400">
-                {row.projectTitle}
-              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{row.projectTitle}</p>
               <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                 <div className="flex gap-1">
                   <dt>Total</dt>
@@ -128,12 +132,9 @@ export const MilestonesByGrantTable: FC<MilestonesByGrantTableProps> = ({
                   <dt>Completed</dt>
                   <dd className="flex items-center gap-1.5">
                     <Count value={row.completedMilestones} />
-                    <CompletionBar
-                      className="w-10"
-                      completed={row.completedMilestones}
-                      total={row.totalMilestones}
-                    />
-                    <span className="tabular-nums">{completionPercent(row)}%</span>
+                    {row.completedMilestones > 0 && (
+                      <span className="tabular-nums">({completionPercent(row)}%)</span>
+                    )}
                   </dd>
                 </div>
               </dl>
@@ -176,19 +177,19 @@ export const MilestonesByGrantTable: FC<MilestonesByGrantTableProps> = ({
                     key={`${row.grantUid}-${row.programId ?? ""}`}
                     className="hover:bg-gray-50 dark:hover:bg-zinc-800/50"
                   >
-                    <td className="min-w-[11rem] max-w-[260px] px-4 py-2.5">
+                    <td className="min-w-[11rem] px-4 py-2.5">
                       <Link
                         href={milestonesHref(communityId, row)}
-                        className="line-clamp-1 font-medium text-gray-900 hover:text-primary-700 hover:underline dark:text-white dark:hover:text-primary-300"
+                        className="font-medium text-gray-900 hover:text-primary-700 hover:underline dark:text-white dark:hover:text-primary-300"
                       >
                         {row.grantTitle || "Untitled grant"}
                       </Link>
-                      <span className="line-clamp-1 text-xs text-gray-500 lg:hidden dark:text-gray-400">
+                      <span className="block text-xs text-gray-500 lg:hidden dark:text-gray-400">
                         {row.projectTitle}
                       </span>
                     </td>
-                    <td className="hidden max-w-[220px] px-4 py-2.5 text-gray-600 lg:table-cell dark:text-gray-300">
-                      <span className="line-clamp-1">{row.projectTitle}</span>
+                    <td className="hidden px-4 py-2.5 text-gray-600 lg:table-cell dark:text-gray-300">
+                      {row.projectTitle}
                     </td>
                     <td className="px-4 py-2.5">
                       <Count value={row.totalMilestones} />
@@ -200,16 +201,13 @@ export const MilestonesByGrantTable: FC<MilestonesByGrantTableProps> = ({
                       <Count value={row.pastDueMilestones ?? 0} tone="late" />
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-baseline gap-1.5">
                         <Count value={row.completedMilestones} />
-                        <CompletionBar
-                          className="w-14"
-                          completed={row.completedMilestones}
-                          total={row.totalMilestones}
-                        />
-                        <span className="w-9 text-xs tabular-nums text-gray-500 dark:text-gray-400">
-                          {pct}%
-                        </span>
+                        {row.completedMilestones > 0 && (
+                          <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                            {pct}%
+                          </span>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -65,16 +65,16 @@ describe("OverviewMilestones", () => {
   it("shows the community's milestone indicators and the grants table", async () => {
     renderOverview();
 
-    const figures = await screen.findByRole("region", { name: "Milestone indicators" });
+    const figures = await screen.findByLabelText("Milestone indicators");
     for (const [label, value] of [
-      ["Total grants", "107"],
-      ["Projects with milestones", "54"],
-      ["% with milestones", "50%"],
-      ["Total milestones", "320"],
+      ["Total Grants", "107"],
+      ["Projects with Milestones", "54"],
+      ["% with Milestones", "50.4%"],
+      ["Total Milestones", "320"],
       ["Completed", "200"],
       ["Pending", "120"],
-      ["Completion rate", "63%"],
-      ["Pending rate", "38%"],
+      ["Completion Rate", "62.5%"],
+      ["Pending Rate", "37.5%"],
     ]) {
       const term = within(figures).getByText(label);
       expect(term.nextElementSibling).toHaveTextContent(value);
