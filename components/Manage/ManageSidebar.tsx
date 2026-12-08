@@ -10,7 +10,6 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
-  Flag,
   Globe,
   Home,
   LayoutGrid,
@@ -93,12 +92,6 @@ const NAV_GROUPS: NavGroup[] = [
         matchSegment: "action-items",
         label: "Action Items",
         icon: ListTodo,
-      },
-      {
-        href: PAGES.ADMIN.MILESTONES,
-        matchSegment: "milestones-report",
-        label: "Milestones",
-        icon: Flag,
       },
       {
         href: PAGES.ADMIN.PORTFOLIO_REPORTS,

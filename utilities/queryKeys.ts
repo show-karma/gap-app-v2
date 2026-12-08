@@ -166,23 +166,8 @@ export const QUERY_KEYS = {
       sortBy: string,
       sortOrder: string,
       programIds: string[],
-      reviewerAddress?: string
-    ) =>
-      [
-        "reportMilestones",
-        communityId,
-        page,
-        sortBy,
-        sortOrder,
-        programIds,
-        reviewerAddress,
-      ] as const,
-    PENDING_VERIFICATION: (
-      communityId: string,
-      page: number,
-      programIds: string[],
-      reviewerAddress?: string
-    ) => ["pendingVerificationMilestones", communityId, page, programIds, reviewerAddress] as const,
+      pageLimit?: number
+    ) => ["reportMilestones", communityId, page, sortBy, sortOrder, programIds, pageLimit] as const,
     PROJECT_UPDATES: (
       communityId: string,
       filter: string,

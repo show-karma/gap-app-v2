@@ -110,7 +110,6 @@ export const PAGES = {
     ROOT: (community: string) => `/community/${community}/manage`,
     EDIT_CATEGORIES: (community: string) => `/community/${community}/manage/edit-categories`,
     EDIT_PROJECTS: (community: string) => `/community/${community}/manage/edit-projects`,
-    MILESTONES: (community: string) => `/community/${community}/manage/milestones-report`,
     MANAGE_INDICATORS: (community: string) => `/community/${community}/manage/manage-indicators`,
     TRACKS: (community: string) => `/community/${community}/manage/tracks`,
     FUNDING_PLATFORM: (community: string) => `/community/${community}/manage/funding-platform`,
