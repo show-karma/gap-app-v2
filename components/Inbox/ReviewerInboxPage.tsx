@@ -752,8 +752,20 @@ export function ReviewerInboxPage({
           isCommunityAdmin={isCommunityAdmin}
           showQueueSummary={!showActionItems}
         />
+        {isCommunityAdmin && !showActionItems && (
+          <InboxExportCsvButton
+            communityId={communityId}
+            programId={programId}
+            className={syncSelectionToHash ? "ml-auto" : undefined}
+          />
+        )}
         {isCommunityAdmin && syncSelectionToHash && (
-          <div className="ml-auto inline-flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-zinc-800">
+          <div
+            className={cn(
+              "inline-flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-zinc-800",
+              showActionItems && "ml-auto"
+            )}
+          >
             <FilterButton
               type="button"
               size="chip"
@@ -868,11 +880,13 @@ export function ReviewerInboxPage({
               onClear={handleClearFilters}
               rows={isCommunityAdmin ? adminFilterRows : reviewerFilterRows}
             />
-            <InboxExportCsvButton
-              communityId={communityId}
-              programId={programId}
-              reviewerProgramIds={isCommunityAdmin ? undefined : reviewerProgramIds}
-            />
+            {!isCommunityAdmin && (
+              <InboxExportCsvButton
+                communityId={communityId}
+                programId={programId}
+                reviewerProgramIds={reviewerProgramIds}
+              />
+            )}
           </div>
         </div>
       )}
