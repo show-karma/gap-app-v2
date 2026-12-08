@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { useIsReviewOnly } from "@/components/Manage/ReviewerLandingRedirect";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -309,6 +310,7 @@ export function ManageSidebar({ communityId, community }: ManageSidebarProps) {
   const { roles, isCommunityAdmin, isProgramAdmin, isReviewer, isRegistryAdmin, isLoading } =
     usePermissionContext();
   const badgeCounts = useSidebarCounts(communityId);
+  const isReviewOnly = useIsReviewOnly();
 
   const slug = community?.details?.slug || communityId;
   const communityPrefix = `/community/${slug}`;
@@ -355,21 +357,22 @@ export function ManageSidebar({ communityId, community }: ManageSidebarProps) {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* Overview */}
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isDashboard} tooltip="Overview">
-                  <Link href={PAGES.ADMIN.ROOT(slug)}>
-                    <Home />
-                    <span>Overview</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {!isReviewOnly && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isDashboard} tooltip="Overview">
+                    <Link href={PAGES.ADMIN.ROOT(slug)}>
+                      <Home />
+                      <span>Overview</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         {/* Nav groups */}
         {visibleGroups.map((group) => (
