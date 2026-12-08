@@ -4,7 +4,7 @@ import { cn } from "@/utilities/tailwind";
 
 interface StatTileProps {
   label: string;
-  value: string | number;
+  value: ReactNode;
   icon: ReactNode;
   accentColor: string;
   href?: string;

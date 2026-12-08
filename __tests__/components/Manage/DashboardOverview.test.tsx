@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import { DashboardOverview } from "@/components/Manage/DashboardOverview";
 import type { Community } from "@/types/v2/community";
 
@@ -22,6 +23,12 @@ const programs = [
   },
 ];
 
+vi.mock("@/services/reviewerInboxService", () => ({
+  getReviewerInbox: vi.fn(() =>
+    Promise.resolve({ items: [], pagination: { total: 22 }, stats: { pendingReview: 22 } })
+  ),
+}));
+
 vi.mock("@/hooks/useFundingPlatform", () => ({
   useFundingPrograms: () => ({ programs, isLoading: false, error: null, refetch: vi.fn() }),
 }));
@@ -33,29 +40,42 @@ function tileLink(label: string) {
   return term ? term.closest("a") : null;
 }
 
-describe("DashboardOverview card links", () => {
-  it("opens each card's filtered view", () => {
-    render(<DashboardOverview community={community} />);
+function renderOverview() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <DashboardOverview community={community} />
+    </QueryClientProvider>
+  );
+}
 
-    expect(tileLink("Pending Review")).toHaveAttribute(
+describe("DashboardOverview cards", () => {
+  it("counts Pending review from the queue and links it to that stage", async () => {
+    renderOverview();
+    const term = () => screen.getAllByText("Pending review").find((node) => node.tagName === "DT");
+
+    await waitFor(() => expect(term()?.nextElementSibling).toHaveTextContent("22"));
+    expect(tileLink("Pending review")).toHaveAttribute(
       "href",
       "/community/filecoin/manage/action-items?kind=application&stage=pending_review"
     );
+  });
+
+  it("links the totals to the pages that show the same numbers", () => {
+    renderOverview();
+
     expect(tileLink("Total Applications")).toHaveAttribute(
       "href",
-      "/community/filecoin/manage/action-items?kind=application"
+      "/community/filecoin/manage/funding-platform"
     );
     expect(tileLink("Approved")).toHaveAttribute(
       "href",
-      "/community/filecoin/manage/action-items?kind=application"
+      "/community/filecoin/manage/funding-platform"
     );
     expect(tileLink("Active Programs")).toHaveAttribute(
       "href",
       "/community/filecoin/manage/funding-platform?status=enabled"
     );
-    expect(tileLink("Need configuration")).toHaveAttribute(
-      "href",
-      "/community/filecoin/manage/funding-platform"
-    );
+    expect(tileLink("Need configuration")).toBeNull();
   });
 });

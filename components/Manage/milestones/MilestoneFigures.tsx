@@ -7,11 +7,15 @@ import {
   ClipboardDocumentListIcon,
   ClockIcon,
   ExclamationCircleIcon,
+  ExclamationTriangleIcon,
   FlagIcon,
   FolderOpenIcon,
+  ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 import type { FC } from "react";
+import { ATTENTION_META } from "@/components/Inbox/attentionMeta";
 import { StatTile } from "@/components/Manage/OverviewFigure";
+import { useQueueCounts } from "@/components/Manage/useQueueCounts";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MilestoneReportStats } from "@/services/milestone-report.service";
 import { PAGES } from "@/utilities/pages";
@@ -20,6 +24,8 @@ import { cn } from "@/utilities/tailwind";
 const percent = (value: number | undefined) => `${(value ?? 0).toFixed(1)}%`;
 
 const SKELETON_TILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+const GRID = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5";
 
 export const CompletionBar: FC<{ completed: number; total: number; className?: string }> = ({
   completed,
@@ -56,27 +62,46 @@ export const MilestoneFigures: FC<MilestoneFiguresProps> = ({
   communityId,
   programId,
 }) => {
-  const milestonesHref = (stage?: string) =>
+  const queueCount = useQueueCounts(communityId, programId);
+  const queueHref = (stage: "awaiting_review" | "past_due") =>
     PAGES.MANAGE.ACTION_ITEMS_FILTERED(communityId, {
       kind: "milestone",
       stage,
       programId: programId ?? undefined,
     });
+  const queueTiles = (
+    <>
+      <StatTile
+        label={ATTENTION_META.awaiting_review.label}
+        value={queueCount("awaiting_review")}
+        href={queueHref("awaiting_review")}
+        icon={<ShieldCheckIcon className="h-5 w-5 text-primary-600 dark:text-primary-400" />}
+        accentColor="bg-primary-50 dark:bg-primary-900/20"
+      />
+      <StatTile
+        label={ATTENTION_META.past_due.label}
+        value={queueCount("past_due")}
+        href={queueHref("past_due")}
+        icon={<ExclamationTriangleIcon className="h-5 w-5 text-red-600 dark:text-red-400" />}
+        accentColor="bg-red-50 dark:bg-red-900/20"
+      />
+    </>
+  );
+
   if (isLoading || !stats) {
     return (
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-busy="true">
+      <dl aria-busy="true" className={GRID}>
+        {queueTiles}
         {SKELETON_TILES.map((key) => (
           <Skeleton key={key} className="h-[4.75rem] rounded-xl" />
         ))}
-      </div>
+      </dl>
     );
   }
 
   return (
-    <dl
-      aria-label="Milestone indicators"
-      className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
-    >
+    <dl aria-label="Milestone indicators" className={GRID}>
+      {queueTiles}
       <StatTile
         label="Total Grants"
         value={stats.totalGrants}
@@ -97,21 +122,18 @@ export const MilestoneFigures: FC<MilestoneFiguresProps> = ({
       />
       <StatTile
         label="Total Milestones"
-        href={milestonesHref()}
         value={stats.totalMilestones}
         icon={<FlagIcon className="h-5 w-5 text-purple-600 dark:text-purple-400" />}
         accentColor="bg-purple-50 dark:bg-purple-900/20"
       />
       <StatTile
         label="Completed"
-        href={milestonesHref("awaiting_review")}
         value={stats.totalCompletedMilestones}
         icon={<CheckCircleIcon className="h-5 w-5 text-green-600 dark:text-green-400" />}
         accentColor="bg-green-50 dark:bg-green-900/20"
       />
       <StatTile
         label="Pending"
-        href={milestonesHref()}
         value={stats.totalPendingMilestones}
         icon={<ClockIcon className="h-5 w-5 text-orange-600 dark:text-orange-400" />}
         accentColor="bg-orange-50 dark:bg-orange-900/20"

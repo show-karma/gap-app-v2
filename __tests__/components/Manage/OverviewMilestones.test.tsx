@@ -3,10 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { Mock } from "vitest";
 import { OverviewMilestones } from "@/components/Manage/milestones/OverviewMilestones";
 import { milestoneReportService } from "@/services/milestone-report.service";
+import { getReviewerInbox } from "@/services/reviewerInboxService";
 
 vi.mock("@/services/milestone-report.service", () => ({
   milestoneReportService: { getReport: vi.fn() },
 }));
+
+vi.mock("@/services/reviewerInboxService", () => ({ getReviewerInbox: vi.fn() }));
 
 vi.mock("@/components/Inbox/InboxProgramFilter", () => ({
   InboxProgramFilter: ({ onChange }: { onChange: (value: string | null) => void }) => (
@@ -17,6 +20,16 @@ vi.mock("@/components/Inbox/InboxProgramFilter", () => ({
 }));
 
 const getReport = milestoneReportService.getReport as unknown as Mock;
+const getInbox = getReviewerInbox as unknown as Mock;
+
+const inboxFor = (_community: string, filters: { programId?: string }) =>
+  Promise.resolve({
+    items: [],
+    pagination: { total: 0 },
+    stats: filters.programId
+      ? { awaitingReview: 9, pastDue: 0 }
+      : { awaitingReview: 54, pastDue: 30 },
+  });
 
 const report = {
   data: [
@@ -60,6 +73,7 @@ describe("OverviewMilestones", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getReport.mockResolvedValue(report);
+    getInbox.mockImplementation(inboxFor);
   });
 
   it("shows the community's milestone indicators and the grants table", async () => {
@@ -113,28 +127,32 @@ describe("OverviewMilestones", () => {
     );
   });
 
-  it("links the milestone tiles to the milestone queue, scoped to the picked program", async () => {
+  it("links only the queue tiles, with the queue's counts for the picked program", async () => {
     renderOverview();
     const figures = await screen.findByLabelText("Milestone indicators");
-    const link = (label: string) => within(figures).getByText(label).closest("a");
+    const term = (label: string) => within(figures).getByText(label);
 
-    expect(link("Total Milestones")).toHaveAttribute(
-      "href",
-      "/community/filecoin/manage/action-items?kind=milestone"
+    await waitFor(() =>
+      expect(term("Milestone awaiting review").nextElementSibling).toHaveTextContent("54")
     );
-    expect(link("Completed")).toHaveAttribute(
+    expect(term("Milestone overdue").nextElementSibling).toHaveTextContent("30");
+    expect(term("Milestone awaiting review").closest("a")).toHaveAttribute(
       "href",
       "/community/filecoin/manage/action-items?kind=milestone&stage=awaiting_review"
     );
-    expect(link("Total Grants")).toBeNull();
+    for (const label of ["Total Grants", "Total Milestones", "Completed", "Pending"]) {
+      expect(term(label).closest("a")).toBeNull();
+    }
 
     fireEvent.click(screen.getByRole("button", { name: "Pick program" }));
 
     await waitFor(() =>
-      expect(link("Pending")).toHaveAttribute(
-        "href",
-        "/community/filecoin/manage/action-items?kind=milestone&programId=959"
-      )
+      expect(term("Milestone awaiting review").nextElementSibling).toHaveTextContent("9")
     );
+    expect(term("Milestone overdue").closest("a")).toHaveAttribute(
+      "href",
+      "/community/filecoin/manage/action-items?kind=milestone&stage=past_due&programId=959"
+    );
+    expect(getInbox).toHaveBeenLastCalledWith("filecoin", { limit: 1, programId: "959" });
   });
 });

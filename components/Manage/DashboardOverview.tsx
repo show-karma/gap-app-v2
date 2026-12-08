@@ -11,9 +11,11 @@ import {
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import { NoProgramsEmptyState } from "@/components/FundingPlatform/NoProgramsEmptyState";
+import { ATTENTION_META } from "@/components/Inbox/attentionMeta";
 import { OverviewMilestones } from "@/components/Manage/milestones/OverviewMilestones";
 import { SectionHeading, StatTile } from "@/components/Manage/OverviewFigure";
 import { OverviewPrograms } from "@/components/Manage/OverviewPrograms";
+import { useQueueCounts } from "@/components/Manage/useQueueCounts";
 import { Spinner } from "@/components/Utilities/Spinner";
 import { useFundingPrograms } from "@/hooks/useFundingPlatform";
 import { Link } from "@/src/components/navigation/Link";
@@ -31,13 +33,13 @@ export function DashboardOverview({ community }: { community: Community }) {
     error: programsError,
     refetch: refetchPrograms,
   } = useFundingPrograms(communityId);
+  const queueCount = useQueueCounts(slug);
 
   const stats = useMemo(() => {
     if (!programs || programs.length === 0) {
       return {
         totalPrograms: 0,
         totalApplications: 0,
-        pendingApplications: 0,
         approvedApplications: 0,
         activePrograms: 0,
       };
@@ -50,7 +52,6 @@ export function DashboardOverview({ community }: { community: Community }) {
         return {
           totalPrograms: acc.totalPrograms + 1,
           totalApplications: acc.totalApplications + (metrics?.totalApplications || 0),
-          pendingApplications: acc.pendingApplications + (metrics?.pendingApplications || 0),
           approvedApplications: acc.approvedApplications + (metrics?.approvedApplications || 0),
           activePrograms: acc.activePrograms + (isActive ? 1 : 0),
         };
@@ -58,7 +59,6 @@ export function DashboardOverview({ community }: { community: Community }) {
       {
         totalPrograms: 0,
         totalApplications: 0,
-        pendingApplications: 0,
         approvedApplications: 0,
         activePrograms: 0,
       }
@@ -93,8 +93,7 @@ export function DashboardOverview({ community }: { community: Community }) {
 
   const hasPrograms = Boolean(programs && programs.length > 0);
   const fundingPlatformHref = PAGES.ADMIN.FUNDING_PLATFORM(slug);
-  const applicationsHref = (stage?: string) =>
-    PAGES.MANAGE.ACTION_ITEMS_FILTERED(slug, { kind: "application", stage });
+  const programsHref = PAGES.MANAGE.FUNDING_PLATFORM.ROOT(slug);
   const viewAll = (
     <Link
       href={fundingPlatformHref}
@@ -114,11 +113,14 @@ export function DashboardOverview({ community }: { community: Community }) {
           <SectionHeading title="Applications" />
           <dl className="grid grid-cols-3 gap-3 sm:gap-4">
             <StatTile
-              label="Pending Review"
-              value={stats.pendingApplications}
+              label={ATTENTION_META.pending_review.label}
+              value={queueCount("pending_review")}
               icon={<ClockIcon className="w-5 h-5 text-orange-600 dark:text-orange-400" />}
               accentColor="bg-orange-50 dark:bg-orange-900/20"
-              href={applicationsHref("pending_review")}
+              href={PAGES.MANAGE.ACTION_ITEMS_FILTERED(slug, {
+                kind: "application",
+                stage: "pending_review",
+              })}
             />
             <StatTile
               label="Total Applications"
@@ -127,14 +129,14 @@ export function DashboardOverview({ community }: { community: Community }) {
                 <ClipboardDocumentListIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               }
               accentColor="bg-purple-50 dark:bg-purple-900/20"
-              href={applicationsHref()}
+              href={programsHref}
             />
             <StatTile
               label="Approved"
               value={stats.approvedApplications}
               icon={<FlagIcon className="w-5 h-5 text-green-600 dark:text-green-400" />}
               accentColor="bg-green-50 dark:bg-green-900/20"
-              href={applicationsHref()}
+              href={programsHref}
             />
           </dl>
         </section>
@@ -157,7 +159,6 @@ export function DashboardOverview({ community }: { community: Community }) {
                   <ExclamationTriangleIcon className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                 }
                 accentColor="bg-amber-50 dark:bg-amber-900/20"
-                href={fundingPlatformHref}
               />
             )}
           </dl>
