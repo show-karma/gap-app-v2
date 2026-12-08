@@ -47,6 +47,10 @@ export default {
   // The default build (`pnpm build`), then one copy of each Turbopack server
   // chunk that `next build` writes several times: 12.4 MiB less in the Next
   // server Worker, which a new isolate loads before its first request
-  // (scripts/dedupe-server-chunks.mjs).
-  buildCommand: "pnpm build && node scripts/dedupe-server-chunks.mjs",
+  // (scripts/dedupe-server-chunks.mjs). Then Next's ResponseCache Batcher is
+  // patched so a page render stranded by a request that ended early is run
+  // again instead of failing every later request for that page
+  // (scripts/patch-next-batcher.mjs, Sentry GAP-FRONTEND-29Z).
+  buildCommand:
+    "pnpm build && node scripts/dedupe-server-chunks.mjs && node scripts/patch-next-batcher.mjs",
 };
