@@ -11,6 +11,7 @@ import {
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import { NoProgramsEmptyState } from "@/components/FundingPlatform/NoProgramsEmptyState";
+import { OverviewMilestones } from "@/components/Manage/milestones/OverviewMilestones";
 import { Spinner } from "@/components/Utilities/Spinner";
 import { useFundingPrograms } from "@/hooks/useFundingPlatform";
 import { Link } from "@/src/components/navigation/Link";
@@ -302,6 +303,8 @@ export function DashboardOverview({ community }: { community: Community }) {
           </div>
         </div>
       )}
+
+      {programs && programs.length > 0 && <OverviewMilestones communityId={slug} />}
 
       {/* Programs Quick View */}
       {programs && programs.length > 0 && (
