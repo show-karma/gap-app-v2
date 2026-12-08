@@ -997,8 +997,8 @@ export function ReviewerInboxPage({
               onReviewMilestone={
                 isCommunityAdmin && !isAdminItemLink ? undefined : handleReviewMilestone
               }
-              panelTab={itemQuerySync ? itemQuery.panel : undefined}
-              onPanelTabChange={itemQuerySync ? handlePanelTabChange : undefined}
+              panelTab={itemQuerySync || isAdminItemLink ? itemQuery.panel : undefined}
+              onPanelTabChange={itemQuerySync || isAdminItemLink ? handlePanelTabChange : undefined}
               restoreFailed={restoreFailed}
             />
           </section>

@@ -92,7 +92,7 @@ export const PAGES = {
       return `/community/${community}/manage/action-items${query ? `?${query}` : ""}`;
     },
     ACTION_ITEM_MILESTONES: (community: string, applicationRef: string) =>
-      `/community/${community}/manage/action-items?item=${encodeURIComponent(applicationRef)}&tab=milestones`,
+      `/community/${community}/manage/action-items?item=${encodeURIComponent(applicationRef)}&panel=application&tab=milestones`,
     FUNDING_PLATFORM: {
       ROOT: (community: string, status?: "enabled" | "disabled") =>
         `/community/${community}/manage/funding-platform${status ? `?status=${status}` : ""}`,

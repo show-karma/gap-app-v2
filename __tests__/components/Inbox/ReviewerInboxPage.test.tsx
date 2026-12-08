@@ -165,13 +165,16 @@ vi.mock("@/components/Inbox/InboxApplicationDetail", () => ({
   InboxApplicationDetail: ({
     item,
     onReviewMilestone,
+    panelTab,
   }: {
     item: InboxItem;
     onReviewMilestone?: unknown;
+    panelTab?: string | null;
   }) => (
     <div>
       APPLICATION DETAIL {item.id}
       {onReviewMilestone ? " CAN VERIFY MILESTONES" : ""}
+      {panelTab ? ` PANEL ${panelTab}` : ""}
     </div>
   ),
 }));
@@ -320,7 +323,7 @@ describe("ReviewerInboxPage open item ↔ URL", () => {
 
   it("opens an application from the item param for admins, even outside their queue", () => {
     filterState.isAdmin = true;
-    url.load({ item: "APP-9", tab: "milestones" });
+    url.load({ item: "APP-9", panel: "application", tab: "milestones" });
     filterState.restored = {
       id: "APP-9",
       kind: "application",
@@ -335,8 +338,10 @@ describe("ReviewerInboxPage open item ↔ URL", () => {
     render(<ReviewerInboxPage community={community} />);
 
     expect(filterState.restoreArgs.at(-1)?.[0]).toEqual({ kind: "application", id: "APP-9" });
-    expect(screen.getByText(/APPLICATION DETAIL APP-9 CAN VERIFY MILESTONES/)).toBeInTheDocument();
-    expect(url.get()).toMatchObject({ item: "APP-9", tab: "milestones" });
+    expect(
+      screen.getByText(/APPLICATION DETAIL APP-9 CAN VERIFY MILESTONES PANEL application/)
+    ).toBeInTheDocument();
+    expect(url.get()).toMatchObject({ item: "APP-9", panel: "application", tab: "milestones" });
   });
 
   it("returns an admin to the #review- hash when they pick a queue item after an item link", () => {

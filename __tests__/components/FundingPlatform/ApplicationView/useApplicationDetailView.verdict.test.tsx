@@ -219,7 +219,7 @@ describe("useApplicationDetailView milestone review link", () => {
     const { result } = renderDetailView();
 
     expect(result.current.milestoneReviewUrl).toBe(
-      "/community/octant/manage/action-items?item=APP-001&tab=milestones"
+      "/community/octant/manage/action-items?item=APP-001&panel=application&tab=milestones"
     );
   });
 });
