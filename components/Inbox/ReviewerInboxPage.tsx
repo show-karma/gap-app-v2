@@ -35,6 +35,7 @@ import {
   type InboxStageFilterValue,
   OPEN_NOTES_FILTER,
 } from "./InboxAttentionFilter";
+import { InboxExportCsvButton } from "./InboxExportCsvButton";
 import { InboxFiltersMenu } from "./InboxFiltersMenu";
 import { InboxHeader } from "./InboxHeader";
 import { InboxKindFilter } from "./InboxKindFilter";
@@ -863,6 +864,11 @@ export function ReviewerInboxPage({
               }
               onClear={handleClearFilters}
               rows={isCommunityAdmin ? adminFilterRows : reviewerFilterRows}
+            />
+            <InboxExportCsvButton
+              communityId={communityId}
+              programId={programId}
+              reviewerProgramIds={isCommunityAdmin ? undefined : reviewerProgramIds}
             />
           </div>
         </div>
