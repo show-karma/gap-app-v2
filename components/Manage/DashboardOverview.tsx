@@ -31,7 +31,7 @@ function MetricCard({ label, value, icon, href, accentColor }: MetricCardProps) 
   const content = (
     <div
       className={cn(
-        "flex items-center gap-4 p-4 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 transition-all",
+        "flex h-full flex-col items-start gap-3 rounded-xl border border-gray-200 bg-white p-3 transition-all sm:flex-row sm:items-center sm:gap-4 sm:p-4 dark:border-zinc-700 dark:bg-zinc-800/50",
         href && "hover:border-gray-300 dark:hover:border-zinc-600 hover:shadow-sm cursor-pointer"
       )}
     >
@@ -44,7 +44,11 @@ function MetricCard({ label, value, icon, href, accentColor }: MetricCardProps) 
   );
 
   if (href) {
-    return <Link href={href}>{content}</Link>;
+    return (
+      <Link href={href} className="block h-full">
+        {content}
+      </Link>
+    );
   }
   return content;
 }
@@ -61,7 +65,7 @@ function AttentionItem({ title, description, href, icon, urgency }: AttentionIte
   return (
     <Link
       href={href}
-      className="flex items-center gap-4 p-4 rounded-lg border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors group"
+      className="flex items-center gap-4 p-4 hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors group"
     >
       <div
         className={cn(
@@ -250,7 +254,6 @@ export function DashboardOverview({ community }: { community: Community }) {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Overview</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -258,8 +261,7 @@ export function DashboardOverview({ community }: { community: Community }) {
         </p>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <MetricCard
           label="Active Programs"
           value={stats.activePrograms}
@@ -290,60 +292,60 @@ export function DashboardOverview({ community }: { community: Community }) {
         />
       </div>
 
-      {/* Needs Your Attention */}
-      {attentionItems.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-gray-900 dark:text-white mb-3 uppercase tracking-wider">
-            Needs Your Attention
-          </h2>
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-700 divide-y divide-gray-100 dark:divide-zinc-800">
-            {attentionItems.map((item) => (
-              <AttentionItem key={item.title} {...item} />
-            ))}
+      <div className="grid gap-8 xl:grid-cols-2 xl:items-start">
+        {attentionItems.length > 0 && (
+          <div>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white mb-3 uppercase tracking-wider">
+              Needs Your Attention
+            </h2>
+            <div className="overflow-hidden bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-700 divide-y divide-gray-100 dark:divide-zinc-800">
+              {attentionItems.map((item) => (
+                <AttentionItem key={item.title} {...item} />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {programs && programs.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">
+                Programs
+              </h2>
+              <Link
+                href={PAGES.ADMIN.FUNDING_PLATFORM(slug)}
+                className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 flex items-center gap-1"
+              >
+                View all
+                <ArrowRightIcon className="w-3 h-3" />
+              </Link>
+            </div>
+            <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-700 px-4">
+              {programs.slice(0, 5).map((program) => (
+                <ProgramRow
+                  key={program.programId}
+                  name={program.metadata?.title || program.name || "Untitled Program"}
+                  totalApplications={program.metrics?.totalApplications || 0}
+                  pendingApplications={program.metrics?.pendingApplications || 0}
+                  approvedApplications={program.metrics?.approvedApplications || 0}
+                  isEnabled={program.applicationConfig?.isEnabled || false}
+                  applicationsHref={PAGES.MANAGE.FUNDING_PLATFORM.APPLICATIONS(
+                    slug,
+                    program.programId
+                  )}
+                />
+              ))}
+            </div>
+            {programs.length > 5 && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
+                +{programs.length - 5} more programs
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       {programs && programs.length > 0 && <OverviewMilestones communityId={slug} />}
-
-      {/* Programs Quick View */}
-      {programs && programs.length > 0 && (
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">
-              Programs
-            </h2>
-            <Link
-              href={PAGES.ADMIN.FUNDING_PLATFORM(slug)}
-              className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 flex items-center gap-1"
-            >
-              View all
-              <ArrowRightIcon className="w-3 h-3" />
-            </Link>
-          </div>
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-700 px-4">
-            {programs.slice(0, 5).map((program) => (
-              <ProgramRow
-                key={program.programId}
-                name={program.metadata?.title || program.name || "Untitled Program"}
-                totalApplications={program.metrics?.totalApplications || 0}
-                pendingApplications={program.metrics?.pendingApplications || 0}
-                approvedApplications={program.metrics?.approvedApplications || 0}
-                isEnabled={program.applicationConfig?.isEnabled || false}
-                applicationsHref={PAGES.MANAGE.FUNDING_PLATFORM.APPLICATIONS(
-                  slug,
-                  program.programId
-                )}
-              />
-            ))}
-          </div>
-          {programs.length > 5 && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-              +{programs.length - 5} more programs
-            </p>
-          )}
-        </div>
-      )}
 
       {/* Empty state */}
       {(!programs || programs.length === 0) && (

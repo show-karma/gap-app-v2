@@ -32,6 +32,12 @@ const Count: FC<{ value: number; tone?: "pending" | "late" }> = ({ value, tone }
   </span>
 );
 
+function completionPercent(row: MilestoneReportRow) {
+  return row.totalMilestones > 0
+    ? Math.round((row.completedMilestones / row.totalMilestones) * 100)
+    : 0;
+}
+
 function milestonesHref(communityId: string, row: MilestoneReportRow) {
   return row.programId
     ? PAGES.MANAGE.FUNDING_PLATFORM.MILESTONES(
@@ -76,7 +82,66 @@ export const MilestonesByGrantTable: FC<MilestonesByGrantTableProps> = ({
 
   return (
     <div className={cn("transition-opacity", isFetching && !isLoading && "opacity-60")}>
-      <div className="relative overflow-x-auto">
+      <ul className="divide-y divide-gray-100 border-t border-gray-200 sm:hidden dark:divide-zinc-800 dark:border-zinc-700">
+        {isLoading ? (
+          SKELETON_ROWS.map((key) => (
+            <li key={key} className="px-4 py-3">
+              <Skeleton className="h-10 w-full" />
+            </li>
+          ))
+        ) : rows.length === 0 ? (
+          <li className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+            No grants with milestones yet.
+          </li>
+        ) : (
+          rows.map((row) => (
+            <li key={`${row.grantUid}-${row.programId ?? ""}`} className="px-4 py-3">
+              <Link
+                href={milestonesHref(communityId, row)}
+                className="line-clamp-2 text-sm font-medium text-gray-900 hover:text-primary-700 hover:underline dark:text-white dark:hover:text-primary-300"
+              >
+                {row.grantTitle || "Untitled grant"}
+              </Link>
+              <p className="line-clamp-1 text-xs text-gray-500 dark:text-gray-400">
+                {row.projectTitle}
+              </p>
+              <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                <div className="flex gap-1">
+                  <dt>Total</dt>
+                  <dd>
+                    <Count value={row.totalMilestones} />
+                  </dd>
+                </div>
+                <div className="flex gap-1">
+                  <dt>Pending</dt>
+                  <dd>
+                    <Count value={row.pendingMilestones} tone="pending" />
+                  </dd>
+                </div>
+                <div className="flex gap-1">
+                  <dt>Past due</dt>
+                  <dd>
+                    <Count value={row.pastDueMilestones ?? 0} tone="late" />
+                  </dd>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <dt>Completed</dt>
+                  <dd className="flex items-center gap-1.5">
+                    <Count value={row.completedMilestones} />
+                    <CompletionBar
+                      className="w-10"
+                      completed={row.completedMilestones}
+                      total={row.totalMilestones}
+                    />
+                    <span className="tabular-nums">{completionPercent(row)}%</span>
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          ))
+        )}
+      </ul>
+      <div className="relative hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[36rem] text-sm">
           <thead className="border-y border-gray-200 dark:border-zinc-700">
             <tr>
@@ -105,10 +170,7 @@ export const MilestonesByGrantTable: FC<MilestonesByGrantTableProps> = ({
               </tr>
             ) : (
               rows.map((row) => {
-                const pct =
-                  row.totalMilestones > 0
-                    ? Math.round((row.completedMilestones / row.totalMilestones) * 100)
-                    : 0;
+                const pct = completionPercent(row);
                 return (
                   <tr
                     key={`${row.grantUid}-${row.programId ?? ""}`}
@@ -158,14 +220,12 @@ export const MilestonesByGrantTable: FC<MilestonesByGrantTableProps> = ({
         </table>
       </div>
       {report.totalItems > report.pageLimit && (
-        <div className="px-4">
-          <TablePagination
-            currentPage={report.page}
-            setCurrentPage={report.setPage}
-            postsPerPage={report.pageLimit}
-            totalPosts={report.totalItems}
-          />
-        </div>
+        <TablePagination
+          currentPage={report.page}
+          setCurrentPage={report.setPage}
+          postsPerPage={report.pageLimit}
+          totalPosts={report.totalItems}
+        />
       )}
     </div>
   );
