@@ -407,11 +407,10 @@ export function useApplicationDetailView({
     return null;
   }, [application?.status, application?.projectUID, communityId, combinedProgramId]);
 
-  // Reviewers record a verdict in Reviewer Discussion; admins approve or reject.
-  const isReviewerOnly = !!application && isReviewer && !isAdmin;
+  const canJudge = !!application && canViewReviewerDiscussion;
   const isUnderReview = application?.status.toLowerCase() === "under_review";
-  const canGiveVerdict = isReviewerOnly && isUnderReview;
-  const showVerdictReadOnly = isReviewerOnly && !isUnderReview;
+  const canGiveVerdict = canJudge && isUnderReview;
+  const showVerdictReadOnly = canJudge && !isUnderReview;
 
   const openVerdict = useCallback(() => {
     setSelectedStatus(null);

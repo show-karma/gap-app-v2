@@ -1,4 +1,4 @@
-import { act, waitFor } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { renderHookWithProviders } from "@/__tests__/utils/render";
 
 const mockToastError = vi.fn();
@@ -109,8 +109,17 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.canGiveVerdict).toBe(true);
   });
 
-  it("should_not_offer_a_verdict_when_the_viewer_is_an_admin", () => {
+  it("should_offer_a_verdict_when_an_admin_views_an_application_under_review", () => {
     mockIsAdmin = true;
+
+    const { result } = renderDetailView();
+
+    expect(result.current.canGiveVerdict).toBe(true);
+  });
+
+  it("should_not_offer_a_verdict_when_an_admin_views_a_pending_application", () => {
+    mockIsAdmin = true;
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "pending" };
 
     const { result } = renderDetailView();
 
@@ -147,13 +156,13 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.showVerdictReadOnly).toBe(false);
   });
 
-  it("should_not_show_a_read_only_verdict_to_an_admin", () => {
+  it("should_show_an_admin_verdict_read_only_outside_review", () => {
     mockIsAdmin = true;
     mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "pending" };
 
     const { result } = renderDetailView();
 
-    expect(result.current.showVerdictReadOnly).toBe(false);
+    expect(result.current.showVerdictReadOnly).toBe(true);
   });
 
   it("should_close_an_open_status_form_when_the_verdict_form_opens", async () => {
