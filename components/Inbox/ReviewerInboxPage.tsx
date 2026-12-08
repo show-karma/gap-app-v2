@@ -18,16 +18,12 @@ import {
   usePermissionContext,
 } from "@/src/core/rbac/context/permission-context";
 import { ReviewerType } from "@/src/core/rbac/types";
-import type {
-  InboxKindFilter as InboxKind,
-  InboxQueueFilter,
-  ReviewerInboxSort,
-} from "@/types/funding-platform";
+import type { InboxKindFilter as InboxKind, ReviewerInboxSort } from "@/types/funding-platform";
 import type { Community } from "@/types/v2/community";
 import type { MilestoneStatusEntry } from "@/types/whitelabel-entities";
 import { normalizeProgramId } from "@/utilities/normalizeProgramId";
 import { cn } from "@/utilities/tailwind";
-import { isApplicationReason } from "./attentionMeta";
+import { isApplicationReason, parseQueueFilter } from "./attentionMeta";
 import { CommunityActionItemsView } from "./CommunityActionItemsView";
 import { InboxApplicationDetail } from "./InboxApplicationDetail";
 import {
@@ -175,6 +171,8 @@ function useInboxAccess(community: Community): InboxAccess {
   };
 }
 
+const URL_REPLACE = { history: "replace" } as const;
+
 export function ReviewerInboxPage({
   community,
   loadingSlot,
@@ -193,9 +191,9 @@ export function ReviewerInboxPage({
   // with a stage filter. The server decides scope from the authenticated
   // caller — this flag only drives what the page renders, never what it is
   // allowed to see.
-  const [attentionFilter, setAttentionFilter] = useState<InboxQueueFilter | null>(null);
+  const [stageParam, setStageParam] = useQueryState("stage");
+  const attentionFilter = isCommunityAdmin ? parseQueueFilter(stageParam) : null;
   // Admins work the queue as a chase list, so it opens by next follow-up.
-  const [inboxSort, setInboxSort] = useState<ReviewerInboxSort>("follow_up_date");
   const [limit, setLimit] = useState(INBOX_PAGE_SIZE);
   const [kindParam, setKindParam] = useQueryState("kind");
   const queueKind: InboxKind | null =
@@ -211,6 +209,7 @@ export function ReviewerInboxPage({
   const reviewerBucket = bucketFromView(viewParam);
   const [sortParam, setSortParam] = useQueryState("sort");
   const reviewerSort = sortFromParam(sortParam);
+  const inboxSort: ReviewerInboxSort = sortParam === "priority" ? "priority" : "follow_up_date";
   const [searchParam, setSearchParam] = useQueryState(REVIEWER_SEARCH_PARAM);
   const [searchInput, setSearchInput] = useState(() => searchParam ?? "");
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -220,19 +219,18 @@ export function ReviewerInboxPage({
       setSearchInput(value);
       clearTimeout(searchTimer.current);
       searchTimer.current = setTimeout(
-        () => void setSearchParam(searchToParam(value), { history: "replace" }),
+        () => void setSearchParam(searchToParam(value), URL_REPLACE),
         SEARCH_DEBOUNCE_MS
       );
     },
     [setSearchParam]
   );
   const handleBucketChange = useCallback(
-    (bucket: ReviewBucket | null) =>
-      void setViewParam(viewFromBucket(bucket), { history: "replace" }),
+    (bucket: ReviewBucket | null) => void setViewParam(viewFromBucket(bucket), URL_REPLACE),
     [setViewParam]
   );
   const handleReviewerSortChange = useCallback(
-    (sort: ReviewerSort) => void setSortParam(sortToParam(sort), { history: "replace" }),
+    (sort: ReviewerSort) => void setSortParam(sortToParam(sort), URL_REPLACE),
     [setSortParam]
   );
   const reviewerSearch = isCommunityAdmin ? "" : (searchParam ?? "").trim();
@@ -310,7 +308,7 @@ export function ReviewerInboxPage({
 
   const itemQuerySync = syncSelectionToHash && !isCommunityAdmin && !isCheckingPermissions;
   const adminHashSync = syncSelectionToHash && isCommunityAdmin;
-  const [itemQuery, setItemQuery] = useQueryStates(ITEM_QUERY_KEYS, { history: "replace" });
+  const [itemQuery, setItemQuery] = useQueryStates(ITEM_QUERY_KEYS, URL_REPLACE);
   const [legacyHash, setLegacyHash] = useState(() => (syncSelectionToHash ? readLegacyHash() : ""));
   const [adminHashId, setAdminHashId] = useState<string | null>(() =>
     syncSelectionToHash ? readLegacyHashId() : null
@@ -320,21 +318,22 @@ export function ReviewerInboxPage({
     itemProject: itemProjectParam,
     itemProgram: itemProgramParam,
   } = itemQuery;
-  const selectedRef = useMemo(
-    () =>
-      itemQuerySync
-        ? parseItemParams(
-            { item: itemParam, itemProject: itemProjectParam, itemProgram: itemProgramParam },
-            legacyHash
-          )
-        : null,
-    [itemQuerySync, itemParam, itemProjectParam, itemProgramParam, legacyHash]
-  );
+  const selectedRef = useMemo(() => {
+    const params = {
+      item: itemParam,
+      itemProject: itemProjectParam,
+      itemProgram: itemProgramParam,
+    };
+    if (itemQuerySync) return parseItemParams(params, legacyHash);
+    if (adminHashSync && itemParam) return parseItemParams(params);
+    return null;
+  }, [itemQuerySync, adminHashSync, itemParam, itemProjectParam, itemProgramParam, legacyHash]);
+  const isAdminItemLink = adminHashSync && selectedRef != null;
   const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
   const selectedId = itemQuerySync
     ? (selectedRef?.id ?? null)
     : adminHashSync
-      ? adminHashId
+      ? (selectedRef?.id ?? adminHashId)
       : localSelectedId;
   const [kindFilter, setKindFilter] = useState<ListKindFilter>("all");
   const selectedIdRef = useRef(selectedId);
@@ -353,6 +352,7 @@ export function ReviewerInboxPage({
         if (replace) window.history.replaceState({}, "", url.toString());
         else window.history.pushState({}, "", url.toString());
         setAdminHashId(id);
+        if (itemParam) void setItemQuery(CLOSED_ITEM_QUERY, URL_REPLACE);
         return;
       }
       if (!syncSelectionToHash) {
@@ -367,7 +367,7 @@ export function ReviewerInboxPage({
         { history: replace ? "replace" : "push" }
       );
     },
-    [adminHashSync, syncSelectionToHash, setItemQuery]
+    [adminHashSync, syncSelectionToHash, setItemQuery, itemParam]
   );
 
   useEffect(() => {
@@ -378,7 +378,7 @@ export function ReviewerInboxPage({
   }, [adminHashSync]);
 
   const handlePanelTabChange = useCallback(
-    (panel: string | null) => void setItemQuery({ panel }, { history: "replace" }),
+    (panel: string | null) => void setItemQuery({ panel }, URL_REPLACE),
     [setItemQuery]
   );
 
@@ -411,12 +411,13 @@ export function ReviewerInboxPage({
       url.hash = "";
       window.history.replaceState({}, "", url.toString());
       setAdminHashId(null);
+      if (itemParam) void setItemQuery(CLOSED_ITEM_QUERY, URL_REPLACE);
     } else if (syncSelectionToHash) {
-      void setItemQuery(CLOSED_ITEM_QUERY, { history: "replace" });
+      void setItemQuery(CLOSED_ITEM_QUERY, URL_REPLACE);
     } else {
       setLocalSelectedId(null);
     }
-  }, [adminHashSync, syncSelectionToHash, setItemQuery]);
+  }, [adminHashSync, syncSelectionToHash, setItemQuery, itemParam]);
 
   // "Has open notes" lives in the stage menu but is a different server
   // parameter, so the menu's value is derived from both pieces of state.
@@ -427,11 +428,11 @@ export function ReviewerInboxPage({
   const handleAttentionChange = useCallback(
     (value: InboxStageFilterValue | null) => {
       if (value === OPEN_NOTES_FILTER) {
-        setAttentionFilter(null);
-        void setPendingParam("true");
+        void setStageParam(null, URL_REPLACE);
+        void setPendingParam("true", URL_REPLACE);
       } else {
-        setAttentionFilter(value);
-        void setPendingParam(null);
+        void setStageParam(value, URL_REPLACE);
+        void setPendingParam(null, URL_REPLACE);
       }
       resetToNewList();
     },
@@ -442,22 +443,23 @@ export function ReviewerInboxPage({
   // "Applications" never shows an empty list filtered to a milestone stage.
   const handleKindChange = useCallback(
     (value: InboxKind | null) => {
-      void setKindParam(value);
-      setAttentionFilter((current) => {
-        if (current === null || value === null || current === "followup_due") return current;
-        const currentKind: InboxKind = isApplicationReason(current) ? "application" : "milestone";
-        return currentKind === value ? current : null;
-      });
+      void setKindParam(value, URL_REPLACE);
+      if (attentionFilter !== null && value !== null && attentionFilter !== "followup_due") {
+        const currentKind: InboxKind = isApplicationReason(attentionFilter)
+          ? "application"
+          : "milestone";
+        if (currentKind !== value) void setStageParam(null, URL_REPLACE);
+      }
       resetToNewList();
     },
-    [setKindParam, resetToNewList]
+    [setKindParam, setStageParam, attentionFilter, resetToNewList]
   );
 
   const handleProgramChange = useCallback(
     (value: string | null) => {
-      void setProgramId(value);
-      void setProjectUid(null);
-      setAttentionFilter(null);
+      void setProgramId(value, URL_REPLACE);
+      void setProjectUid(null, URL_REPLACE);
+      void setStageParam(null, URL_REPLACE);
       resetToNewList();
     },
     [setProgramId, setProjectUid, resetToNewList]
@@ -492,7 +494,7 @@ export function ReviewerInboxPage({
 
   const handleScopeChange = useCallback(
     (value: ReviewerScope) => {
-      void setScopeParam(value === "program" ? value : null);
+      void setScopeParam(value === "program" ? value : null, URL_REPLACE);
       resetToNewList();
     },
     [setScopeParam, resetToNewList]
@@ -500,25 +502,25 @@ export function ReviewerInboxPage({
 
   const handleProjectChange = useCallback(
     (value: string | null) => {
-      void setProjectUid(value);
-      setAttentionFilter(null);
+      void setProjectUid(value, URL_REPLACE);
+      void setStageParam(null, URL_REPLACE);
       resetToNewList();
     },
     [setProjectUid, resetToNewList]
   );
 
   const handleClearFilters = useCallback(() => {
-    void setKindParam(null);
-    void setProgramId(null);
-    void setProjectUid(null);
-    void setPendingParam(null);
-    void setScopeParam(null);
-    void setSortParam(null);
-    if (!isCommunityAdmin) void setViewParam(viewFromBucket(null));
+    void setKindParam(null, URL_REPLACE);
+    void setProgramId(null, URL_REPLACE);
+    void setProjectUid(null, URL_REPLACE);
+    void setPendingParam(null, URL_REPLACE);
+    void setScopeParam(null, URL_REPLACE);
+    void setSortParam(null, URL_REPLACE);
+    if (!isCommunityAdmin) void setViewParam(viewFromBucket(null), URL_REPLACE);
     clearTimeout(searchTimer.current);
     setSearchInput("");
     void setSearchParam(null);
-    setAttentionFilter(null);
+    void setStageParam(null, URL_REPLACE);
     resetToNewList();
   }, [
     isCommunityAdmin,
@@ -541,7 +543,7 @@ export function ReviewerInboxPage({
       subscribeOpenNote(({ itemId }) => {
         if (selectedIdRef.current === itemId) return;
         findPending.current = true;
-        void setViewParam(null);
+        void setViewParam(null, URL_REPLACE);
         handleClearFilters();
         selectItem(itemId);
       }),
@@ -562,10 +564,10 @@ export function ReviewerInboxPage({
 
   const handleSortChange = useCallback(
     (value: ReviewerInboxSort) => {
-      setInboxSort(value);
+      void setSortParam(value === "priority" ? value : null, URL_REPLACE);
       resetToNewList();
     },
-    [resetToNewList]
+    [setSortParam, resetToNewList]
   );
 
   useEffect(() => {
@@ -575,7 +577,7 @@ export function ReviewerInboxPage({
     url.hash = "";
     window.history.replaceState(window.history.state, "", url.toString());
     setLegacyHash("");
-    if (id) void setItemQuery({ item: id }, { history: "replace" });
+    if (id) void setItemQuery({ item: id }, URL_REPLACE);
   }, [itemQuerySync, legacyHash, itemParam, setItemQuery]);
 
   useEffect(() => {
@@ -583,7 +585,7 @@ export function ReviewerInboxPage({
     const listed = items.find((item) => item.id === selectedRef.id);
     if (listed?.kind !== "milestone") return;
     const params = itemToParams(listed);
-    if (params.itemProject) void setItemQuery(params, { history: "replace" });
+    if (params.itemProject) void setItemQuery(params, URL_REPLACE);
   }, [selectedRef, items, setItemQuery]);
 
   // Auto-select the first item once the feed loads, so the detail pane isn't
@@ -761,7 +763,7 @@ export function ReviewerInboxPage({
                   ? "bg-white text-gray-950 shadow-sm hover:bg-white dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-900"
                   : "text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-zinc-700"
               )}
-              onClick={() => void setViewParam(null)}
+              onClick={() => void setViewParam(null, URL_REPLACE)}
             >
               Queue
             </FilterButton>
@@ -776,7 +778,7 @@ export function ReviewerInboxPage({
                   ? "bg-white text-gray-950 shadow-sm hover:bg-white dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-900"
                   : "text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-zinc-700"
               )}
-              onClick={() => void setViewParam("actions")}
+              onClick={() => void setViewParam("actions", URL_REPLACE)}
             >
               Action items
             </FilterButton>
@@ -972,9 +974,11 @@ export function ReviewerInboxPage({
               item={selectedItem}
               communityId={communityId}
               isCommunityAdmin={isCommunityAdmin}
-              onReviewMilestone={isCommunityAdmin ? undefined : handleReviewMilestone}
-              panelTab={itemQuerySync ? itemQuery.panel : undefined}
-              onPanelTabChange={itemQuerySync ? handlePanelTabChange : undefined}
+              onReviewMilestone={
+                isCommunityAdmin && !isAdminItemLink ? undefined : handleReviewMilestone
+              }
+              panelTab={itemQuerySync || isAdminItemLink ? itemQuery.panel : undefined}
+              onPanelTabChange={itemQuerySync || isAdminItemLink ? handlePanelTabChange : undefined}
               restoreFailed={restoreFailed}
             />
           </section>

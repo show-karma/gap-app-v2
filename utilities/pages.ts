@@ -82,8 +82,20 @@ export const PAGES = {
     ROOT: (community: string) => `/community/${community}/manage`,
     ACTION_ITEMS: (community: string, programId?: string) =>
       `/community/${community}/manage/action-items${programId ? `?programId=${programId}` : ""}`,
+    ACTION_ITEMS_FILTERED: (
+      community: string,
+      filters: { kind?: "application" | "milestone"; stage?: string; programId?: string }
+    ) => {
+      const query = new URLSearchParams(
+        Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]))
+      ).toString();
+      return `/community/${community}/manage/action-items${query ? `?${query}` : ""}`;
+    },
+    ACTION_ITEM_MILESTONES: (community: string, applicationRef: string) =>
+      `/community/${community}/manage/action-items?item=${encodeURIComponent(applicationRef)}&panel=application&tab=milestones`,
     FUNDING_PLATFORM: {
-      ROOT: (community: string) => `/community/${community}/manage/funding-platform`,
+      ROOT: (community: string, status?: "enabled" | "disabled") =>
+        `/community/${community}/manage/funding-platform${status ? `?status=${status}` : ""}`,
       APPLICATIONS: (community: string, programId: string) =>
         `/community/${community}/manage/funding-platform/${programId}/applications`,
       APPLICATION_DETAIL: (community: string, programId: string, applicationId: string) =>
@@ -110,7 +122,6 @@ export const PAGES = {
     ROOT: (community: string) => `/community/${community}/manage`,
     EDIT_CATEGORIES: (community: string) => `/community/${community}/manage/edit-categories`,
     EDIT_PROJECTS: (community: string) => `/community/${community}/manage/edit-projects`,
-    MILESTONES: (community: string) => `/community/${community}/manage/milestones-report`,
     MANAGE_INDICATORS: (community: string) => `/community/${community}/manage/manage-indicators`,
     TRACKS: (community: string) => `/community/${community}/manage/tracks`,
     FUNDING_PLATFORM: (community: string) => `/community/${community}/manage/funding-platform`,

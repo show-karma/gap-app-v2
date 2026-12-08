@@ -8,7 +8,9 @@ let mockIsReviewer = true;
 const mockUpdateStatusAsync = vi.fn();
 const mockRefetchApplication = vi.fn();
 
-let mockApplication: { id: string; referenceNumber: string; status: string } | undefined;
+let mockApplication:
+  | { id: string; referenceNumber: string; status: string; projectUID?: string }
+  | undefined;
 let mockIsUpdatingStatus = false;
 
 vi.mock("react-hot-toast", () => ({
@@ -202,5 +204,22 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.isVerdictOpen).toBe(false);
     expect(result.current.activeTabId).toBe("reviewer-discussion");
     expect(mockToastSuccess).toHaveBeenCalledWith("Verdict posted to Reviewer Discussion");
+  });
+});
+
+describe("useApplicationDetailView milestone review link", () => {
+  it("should_open_the_application_milestones_tab_in_action_items_once_approved", () => {
+    mockApplication = {
+      id: "app-1",
+      referenceNumber: "APP-001",
+      status: "approved",
+      projectUID: "0xproject",
+    };
+
+    const { result } = renderDetailView();
+
+    expect(result.current.milestoneReviewUrl).toBe(
+      "/community/octant/manage/action-items?item=APP-001&panel=application&tab=milestones"
+    );
   });
 });

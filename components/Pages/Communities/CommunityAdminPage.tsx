@@ -5,7 +5,6 @@ import {
   ChartBarIcon,
   ChevronRightIcon,
   CurrencyDollarIcon,
-  FlagIcon,
   GlobeAltIcon,
   IdentificationIcon,
   LockClosedIcon,
@@ -121,15 +120,6 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
     requiredPermissions: [Permission.COMMUNITY_EDIT],
     iconBg: "bg-violet-50 dark:bg-violet-950/50",
     iconColor: "text-violet-600 dark:text-violet-400",
-  },
-  {
-    href: PAGES.ADMIN.MILESTONES,
-    label: "Milestones",
-    description: "Track and update project milestones",
-    icon: <FlagIcon className="w-5 h-5" />,
-    requiredPermissions: [Permission.MILESTONE_VIEW_ALL],
-    iconBg: "bg-amber-50 dark:bg-amber-950/50",
-    iconColor: "text-amber-600 dark:text-amber-400",
   },
   {
     href: PAGES.ADMIN.MANAGE_INDICATORS,

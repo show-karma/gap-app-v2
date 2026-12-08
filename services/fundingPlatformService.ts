@@ -161,6 +161,7 @@ export type FundingProgram = {
     rejectedApplications: number;
     revisionRequestedApplications?: number;
     underReviewApplications?: number;
+    resubmittedApplications?: number;
   };
   isProgramReviewer?: boolean;
   isMilestoneReviewer?: boolean;

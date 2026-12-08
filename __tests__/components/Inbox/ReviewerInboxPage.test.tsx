@@ -162,8 +162,20 @@ vi.mock("@/components/Inbox/InboxMilestoneDetail", () => ({
   ),
 }));
 vi.mock("@/components/Inbox/InboxApplicationDetail", () => ({
-  InboxApplicationDetail: ({ item }: { item: InboxItem }) => (
-    <div>APPLICATION DETAIL {item.id}</div>
+  InboxApplicationDetail: ({
+    item,
+    onReviewMilestone,
+    panelTab,
+  }: {
+    item: InboxItem;
+    onReviewMilestone?: unknown;
+    panelTab?: string | null;
+  }) => (
+    <div>
+      APPLICATION DETAIL {item.id}
+      {onReviewMilestone ? " CAN VERIFY MILESTONES" : ""}
+      {panelTab ? ` PANEL ${panelTab}` : ""}
+    </div>
   ),
 }));
 
@@ -275,7 +287,7 @@ describe("ReviewerInboxPage open item ↔ URL", () => {
     render(<ReviewerInboxPage community={community} />);
 
     expect(filterState.restoreArgs.at(-1)?.[0]).toEqual({ kind: "application", id: "APP-9" });
-    expect(screen.getByText("APPLICATION DETAIL APP-9")).toBeInTheDocument();
+    expect(screen.getByText(/APPLICATION DETAIL APP-9/)).toBeInTheDocument();
   });
 
   it("restores the detail tab and writes tab changes with replace", () => {
@@ -307,6 +319,42 @@ describe("ReviewerInboxPage open item ↔ URL", () => {
 
     expect(window.location.hash).toBe("#review-m-1");
     expect(url.calls.filter((call) => "item" in call.update)).toHaveLength(0);
+  });
+
+  it("opens an application from the item param for admins, even outside their queue", () => {
+    filterState.isAdmin = true;
+    url.load({ item: "APP-9", panel: "application", tab: "milestones" });
+    filterState.restored = {
+      id: "APP-9",
+      kind: "application",
+      bucket: "done",
+      status: "approved",
+      title: "Far away",
+      programId: "prog-2",
+      activitySort: 0,
+      referenceNumber: "APP-9",
+    };
+
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.restoreArgs.at(-1)?.[0]).toEqual({ kind: "application", id: "APP-9" });
+    expect(
+      screen.getByText(/APPLICATION DETAIL APP-9 CAN VERIFY MILESTONES PANEL application/)
+    ).toBeInTheDocument();
+    expect(url.get()).toMatchObject({ item: "APP-9", panel: "application", tab: "milestones" });
+  });
+
+  it("returns an admin to the #review- hash when they pick a queue item after an item link", () => {
+    filterState.isAdmin = true;
+    url.load({ item: "APP-9", tab: "milestones" });
+
+    render(<ReviewerInboxPage community={community} />);
+    fireEvent.click(screen.getByRole("button", { name: /Milestone 1/i }));
+
+    expect(window.location.hash).toBe("#review-m-1");
+    expect(url.get().item).toBeUndefined();
+    expect(url.get().tab).toBeUndefined();
+    expect(screen.getByText(/MILESTONE DETAIL mu-1/)).toBeInTheDocument();
   });
 
   it("never touches the URL when syncSelectionToHash is disabled (dashboard host owns it)", () => {
@@ -424,5 +472,117 @@ describe("ReviewerInboxPage filters ↔ URL", () => {
       bucket: null,
       programId: null,
     });
+  });
+});
+
+describe("ReviewerInboxPage admin filters ↔ URL", () => {
+  beforeEach(() => {
+    filterState.isAdmin = true;
+  });
+
+  it("opens the admin queue unfiltered, by next follow-up, when the URL has no filter", () => {
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.feedArgs.at(-1)).toMatchObject({
+      attention: null,
+      kind: null,
+      programId: null,
+      projectUid: null,
+      pendingActionItems: false,
+      inboxSort: "follow_up_date",
+    });
+    expect(url.calls).toHaveLength(0);
+  });
+
+  it("restores the stage, type, program, project, notes and order from the URL", () => {
+    url.load({
+      stage: "pending_review",
+      kind: "application",
+      programId: "prog-1",
+      projectUid: "proj-1",
+      sort: "priority",
+    });
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.feedArgs.at(-1)).toMatchObject({
+      attention: "pending_review",
+      kind: "application",
+      programId: "prog-1",
+      projectUid: "proj-1",
+      inboxSort: "priority",
+    });
+  });
+
+  it("restores the open notes filter from the URL", () => {
+    url.load({ pendingActionItems: "true" });
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.feedArgs.at(-1)).toMatchObject({ pendingActionItems: true });
+  });
+
+  it("ignores stage, type and order values it does not know", () => {
+    url.load({ stage: "bogus", kind: "grant", sort: "loudest" });
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.feedArgs.at(-1)).toMatchObject({
+      attention: null,
+      kind: null,
+      inboxSort: "follow_up_date",
+    });
+  });
+
+  it("writes a stage tab change to stage with replace", () => {
+    render(<ReviewerInboxPage community={community} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Milestone overdue/ }));
+
+    expect(url.calls).toContainEqual({ update: { stage: "past_due" }, history: "replace" });
+    expect(filterState.feedArgs.at(-1)).toMatchObject({ attention: "past_due" });
+  });
+
+  it("writes an order change to sort with replace and keeps the default implicit", () => {
+    render(<ReviewerInboxPage community={community} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Priority" }));
+    expect(lastCall()).toEqual({ update: { sort: "priority" }, history: "replace" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Next follow-up" }));
+    expect(lastCall()).toEqual({ update: { sort: null }, history: "replace" });
+  });
+
+  it("drops a stage from the other stream when the type changes", () => {
+    url.load({ stage: "past_due" });
+    render(<ReviewerInboxPage community={community} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter by type: All types" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Applications/ }));
+
+    expect(url.get()).toEqual({ kind: "application" });
+  });
+});
+
+describe("ReviewerInboxPage reviewer filters ↔ URL", () => {
+  it("ignores an admin stage or order in the URL", () => {
+    url.load({ stage: "pending_review", sort: "priority" });
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.feedArgs.at(-1)).toMatchObject({ attention: null });
+  });
+
+  it("writes the type, scope and order to the URL with replace", () => {
+    render(<ReviewerInboxPage community={community} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter by type: All types" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Approved Projects/ }));
+    expect(url.calls).toContainEqual({ update: { kind: "milestone" }, history: "replace" });
+
+    fireEvent.click(screen.getByRole("button", { name: /All in program/ }));
+    expect(url.calls).toContainEqual({ update: { scope: "program" }, history: "replace" });
+
+    fireEvent.click(screen.getByRole("button", { name: /Most recent/ }));
+    expect(url.calls).toContainEqual({ update: { sort: "recent" }, history: "replace" });
   });
 });

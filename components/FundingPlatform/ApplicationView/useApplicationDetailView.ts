@@ -384,13 +384,16 @@ export function useApplicationDetailView({
 
   const handlePendingScrollHandled = useCallback(() => setPendingScrollAnchorId(null), []);
 
-  // Milestone review URL — only when approved and a projectUID exists
   const milestoneReviewUrl = useMemo(() => {
-    if (application?.status?.toLowerCase() === "approved" && application?.projectUID) {
-      return `${PAGES.MANAGE.FUNDING_PLATFORM.MILESTONES(communityId, combinedProgramId, application.projectUID)}?from=application`;
+    if (
+      application?.status?.toLowerCase() === "approved" &&
+      application.projectUID &&
+      application.referenceNumber
+    ) {
+      return PAGES.MANAGE.ACTION_ITEM_MILESTONES(communityId, application.referenceNumber);
     }
     return null;
-  }, [application?.status, application?.projectUID, communityId, combinedProgramId]);
+  }, [application?.status, application?.projectUID, application?.referenceNumber, communityId]);
 
   const canJudge = !!application && canViewReviewerDiscussion;
   const isUnderReview = application?.status.toLowerCase() === "under_review";

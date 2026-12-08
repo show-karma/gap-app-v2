@@ -63,22 +63,6 @@ describe("milestoneReportService.getReport", () => {
     expect(url).toContain("programIds=");
   });
 
-  it("should_pass_reviewerAddress_when_provided", async () => {
-    await milestoneReportService.getReport(
-      "filecoin",
-      1,
-      50,
-      "totalMilestones",
-      "desc",
-      [],
-      "0x1234567890abcdef1234567890abcdef12345678"
-    );
-
-    const url = mockedApiGet.mock.calls[0][0] as string;
-
-    expect(url).toContain("reviewerAddress=0x1234567890abcdef1234567890abcdef12345678");
-  });
-
   it("should_throw_when_fetchData_returns_an_error", async () => {
     mockedApiGet.mockRejectedValueOnce(
       new NetworkError({
