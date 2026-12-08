@@ -31,7 +31,6 @@ import {
   type InboxStageFilterValue,
   OPEN_NOTES_FILTER,
 } from "./InboxAttentionFilter";
-import { InboxExportCsvButton } from "./InboxExportCsvButton";
 import { InboxFiltersMenu } from "./InboxFiltersMenu";
 import { InboxHeader } from "./InboxHeader";
 import { InboxKindFilter } from "./InboxKindFilter";
@@ -751,20 +750,8 @@ export function ReviewerInboxPage({
           isCommunityAdmin={isCommunityAdmin}
           showQueueSummary={!showActionItems}
         />
-        {isCommunityAdmin && !showActionItems && (
-          <InboxExportCsvButton
-            communityId={communityId}
-            programId={programId}
-            className={syncSelectionToHash ? "ml-auto" : undefined}
-          />
-        )}
         {isCommunityAdmin && syncSelectionToHash && (
-          <div
-            className={cn(
-              "inline-flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-zinc-800",
-              showActionItems && "ml-auto"
-            )}
-          >
+          <div className="ml-auto inline-flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-zinc-800">
             <FilterButton
               type="button"
               size="chip"
@@ -879,13 +866,6 @@ export function ReviewerInboxPage({
               onClear={handleClearFilters}
               rows={isCommunityAdmin ? adminFilterRows : reviewerFilterRows}
             />
-            {!isCommunityAdmin && (
-              <InboxExportCsvButton
-                communityId={communityId}
-                programId={programId}
-                reviewerProgramIds={reviewerProgramIds}
-              />
-            )}
           </div>
         </div>
       )}

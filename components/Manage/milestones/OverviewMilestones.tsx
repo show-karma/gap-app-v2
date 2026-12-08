@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useCommunityOverviewStats } from "@/hooks/useCommunityOverviewStats";
 import { MilestoneFigures } from "./MilestoneFigures";
 import { MilestonesByGrantTable } from "./MilestonesByGrantTable";
+import { MilestonesExportCsvButton } from "./MilestonesExportCsvButton";
 import { useMilestoneReport } from "./useMilestoneReport";
 
 export function OverviewMilestones({ communityId }: { communityId: string }) {
@@ -20,7 +21,14 @@ export function OverviewMilestones({ communityId }: { communityId: string }) {
       <SectionHeading
         title="Grants and milestones"
         action={
-          <InboxProgramFilter communityId={communityId} value={programId} onChange={setProgramId} />
+          <div className="flex flex-wrap items-center gap-2">
+            <InboxProgramFilter
+              communityId={communityId}
+              value={programId}
+              onChange={setProgramId}
+            />
+            <MilestonesExportCsvButton communityId={communityId} programId={programId} />
+          </div>
         }
       />
       {overview.isError ? (

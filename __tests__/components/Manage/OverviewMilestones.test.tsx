@@ -4,10 +4,13 @@ import type { Mock } from "vitest";
 import { OverviewMilestones } from "@/components/Manage/milestones/OverviewMilestones";
 import { getCommunityOverviewStats } from "@/services/community-overview.service";
 import { milestoneReportService } from "@/services/milestone-report.service";
+import { downloadCommunityReport } from "@/utilities/downloadReports";
 
 vi.mock("@/services/milestone-report.service", () => ({
   milestoneReportService: { getReport: vi.fn() },
 }));
+
+vi.mock("@/utilities/downloadReports", () => ({ downloadCommunityReport: vi.fn() }));
 
 vi.mock("@/services/community-overview.service", () => ({ getCommunityOverviewStats: vi.fn() }));
 
@@ -191,5 +194,25 @@ describe("OverviewMilestones", () => {
 
     expect(await screen.findByText("Failed to load milestone figures.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("exports the CSV for the whole community, then for the picked program", async () => {
+    renderOverview();
+    await screen.findByLabelText("Milestone indicators");
+
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(downloadCommunityReport).toHaveBeenLastCalledWith({
+      communityId: "filecoin",
+      selectedProgramIds: [],
+      pageLimit: 5000,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Pick program" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(downloadCommunityReport).toHaveBeenLastCalledWith({
+      communityId: "filecoin",
+      selectedProgramIds: ["959"],
+      pageLimit: 5000,
+    });
   });
 });
