@@ -80,7 +80,8 @@ export const PAGES = {
   EVALUATE: `/evaluate`,
   MANAGE: {
     ROOT: (community: string) => `/community/${community}/manage`,
-    ACTION_ITEMS: (community: string) => `/community/${community}/manage/action-items`,
+    ACTION_ITEMS: (community: string, programId?: string) =>
+      `/community/${community}/manage/action-items${programId ? `?programId=${programId}` : ""}`,
     FUNDING_PLATFORM: {
       ROOT: (community: string) => `/community/${community}/manage/funding-platform`,
       APPLICATIONS: (community: string, programId: string) =>

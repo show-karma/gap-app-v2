@@ -27,6 +27,8 @@ export async function getReviewerInbox(
   if (filters.programId) params.append("programId", filters.programId);
   if (filters.projectUid) params.append("projectUid", filters.projectUid);
   if (filters.pendingActionItems) params.append("pendingActionItems", "true");
+  if (filters.scope) params.append("scope", filters.scope);
+  if (filters.bucket) params.append("bucket", filters.bucket);
   // Ordering mode. Omitted for "priority" so the server owns the default and
   // the two cannot drift; an unrecognised value is a 400, never a silent
   // fallback to priority order while the UI shows follow-up as active.

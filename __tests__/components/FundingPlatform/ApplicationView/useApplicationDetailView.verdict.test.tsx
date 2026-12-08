@@ -1,4 +1,4 @@
-import { act, waitFor } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { renderHookWithProviders } from "@/__tests__/utils/render";
 
 const mockToastError = vi.fn();
@@ -18,6 +18,11 @@ vi.mock("react-hot-toast", () => ({
     success: (...args: unknown[]) => mockToastSuccess(...args),
   },
 }));
+
+vi.mock("nuqs", async () => {
+  const React = await import("react");
+  return { useQueryState: () => React.useState<string | null>(null) };
+});
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -109,24 +114,61 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.canGiveVerdict).toBe(true);
   });
 
-  it("should_not_offer_a_verdict_when_the_viewer_is_an_admin", () => {
+  it("should_offer_a_verdict_when_an_admin_views_an_application_under_review", () => {
     mockIsAdmin = true;
+
+    const { result } = renderDetailView();
+
+    expect(result.current.canGiveVerdict).toBe(true);
+  });
+
+  it("should_not_offer_a_verdict_when_an_admin_views_a_pending_application", () => {
+    mockIsAdmin = true;
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "pending" };
 
     const { result } = renderDetailView();
 
     expect(result.current.canGiveVerdict).toBe(false);
   });
 
-  it.each(["draft", "approved", "rejected"])(
-    "should_not_offer_a_verdict_when_the_application_is_%s",
-    (status) => {
-      mockApplication = { id: "app-1", referenceNumber: "APP-001", status };
+  it.each([
+    "pending",
+    "resubmitted",
+    "revision_requested",
+    "draft",
+    "approved",
+    "rejected",
+    "withdrawn",
+  ])("should_not_offer_a_verdict_when_the_application_is_%s", (status) => {
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status };
 
-      const { result } = renderDetailView();
+    const { result } = renderDetailView();
 
-      expect(result.current.canGiveVerdict).toBe(false);
-    }
-  );
+    expect(result.current.canGiveVerdict).toBe(false);
+  });
+
+  it("should_show_an_existing_verdict_read_only_outside_review", () => {
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "approved" };
+
+    const { result } = renderDetailView();
+
+    expect(result.current.showVerdictReadOnly).toBe(true);
+  });
+
+  it("should_not_show_a_read_only_verdict_while_the_reviewer_can_still_give_one", () => {
+    const { result } = renderDetailView();
+
+    expect(result.current.showVerdictReadOnly).toBe(false);
+  });
+
+  it("should_show_an_admin_verdict_read_only_outside_review", () => {
+    mockIsAdmin = true;
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "pending" };
+
+    const { result } = renderDetailView();
+
+    expect(result.current.showVerdictReadOnly).toBe(true);
+  });
 
   it("should_close_an_open_status_form_when_the_verdict_form_opens", async () => {
     const { result } = renderDetailView();

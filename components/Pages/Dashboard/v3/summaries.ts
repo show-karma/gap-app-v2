@@ -3,15 +3,16 @@
  * tile summaries. No hooks, no side effects — safe to call in render.
  */
 
-import { FileText, LayoutGrid, Rocket, Users } from "lucide-react";
+import { Eye, FileText, Rocket, Users } from "lucide-react";
 import pluralize from "pluralize";
 import type { DashboardAdminCommunity } from "@/hooks/useDashboardAdmin";
 import type { ProjectWithGrantsResponse } from "@/types/v2/project";
 import type { Application, ApplicationStatus } from "@/types/whitelabel-entities";
+import { normalizeProgramId } from "@/utilities/normalizeProgramId";
 import { PAGES } from "@/utilities/pages";
 import { computeProjectPendingActions, projectPendingHref } from "../utils/pending-actions";
 import type { BadgeTone, ModuleSummary, TileRow } from "./primitives";
-import type { ReviewerProgramLink } from "./reviewerProgramLinks";
+import type { ReviewerCommunity } from "./reviewCommunities";
 
 export function buildProjectsSummary(projects: ProjectWithGrantsResponse[]): ModuleSummary {
   const rows: TileRow[] = [...projects]
@@ -107,14 +108,53 @@ export function buildApplicationsSummary(
   return { big: total, rows, rowsTotal: total };
 }
 
-export function buildReviewerProgramsSummary(links: ReviewerProgramLink[]): ModuleSummary {
-  return {
-    big: links.length,
-    rows: links.map((link) => ({
-      icon: LayoutGrid,
-      imageUrl: link.communityImage,
-      label: link.name,
-      href: link.href,
-    })),
-  };
+interface CommunityInboxCount {
+  action: number;
+  isError: boolean;
+}
+
+function reviewScopeItems(community: ReviewerCommunity): NonNullable<TileRow["subItems"]> {
+  const items = community.programs.map((program) => ({
+    label: program.name,
+    href: PAGES.MANAGE.ACTION_ITEMS(community.id, normalizeProgramId(program.id)),
+  }));
+  if (community.isAdmin) {
+    items.push({
+      label: "All programs · Community Admin",
+      href: PAGES.MANAGE.ACTION_ITEMS(community.id),
+    });
+  }
+  return { defaultExpanded: community.programs.length > 0, items };
+}
+
+function reviewBadge({ action, isError }: CommunityInboxCount): TileRow["badge"] {
+  if (isError) return undefined;
+  if (action > 0) return { tone: "amber", label: `${action} to review` };
+  return { tone: "green", label: "All caught up" };
+}
+
+export function buildReviewsSummary(
+  communities: ReviewerCommunity[],
+  inboxCounts: CommunityInboxCount[]
+): ModuleSummary {
+  const visible = communities
+    .map((community, i) => ({
+      community,
+      inbox: inboxCounts[i] ?? { action: 0, isError: false },
+    }))
+    .filter(
+      ({ community, inbox }) => inbox.isError || inbox.action > 0 || community.programs.length > 0
+    )
+    .sort((a, b) => b.inbox.action - a.inbox.action);
+
+  const rows: TileRow[] = visible.map(({ community, inbox }) => ({
+    icon: Eye,
+    label: community.community.details.name || community.id,
+    subItems: reviewScopeItems(community),
+    badge: reviewBadge(inbox),
+    href: PAGES.MANAGE.FUNDING_PLATFORM.ROOT(community.id),
+    badgeHref: PAGES.MANAGE.ACTION_ITEMS(community.id),
+  }));
+
+  return { big: visible.reduce((sum, { inbox }) => sum + inbox.action, 0), rows };
 }
