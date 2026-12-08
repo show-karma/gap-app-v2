@@ -9,8 +9,7 @@ const filterState = vi.hoisted(() => ({
   isAdmin: false,
   setPending: vi.fn(),
   params: {} as Record<string, string>,
-  programFeedItems: [] as import("@/components/Inbox/types").InboxItem[],
-  programFeedArgs: [] as Array<{ enabled: boolean; search: string }>,
+  feedArgs: [] as import("@/components/Inbox/useInboxFeed").UseInboxFeedOptions[],
 }));
 vi.mock("nuqs", () => ({
   useQueryState: (key: string, options?: { defaultValue?: string }) =>
@@ -51,21 +50,18 @@ const mockStats: InboxStats = {
 };
 let mockItems: InboxItem[] = [];
 vi.mock("@/components/Inbox/useInboxFeed", () => ({
-  useInboxFeed: () => ({
-    items: mockItems,
-    stats: mockStats,
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
-}));
-
-// Heavy detail panes → light stubs so the milestone detail is observable.
-vi.mock("@/components/Inbox/useProgramWideFeed", () => ({
-  useProgramWideFeed: (args: { enabled: boolean; search: string }) => {
-    filterState.programFeedArgs.push(args);
+  useInboxFeed: (args: import("@/components/Inbox/useInboxFeed").UseInboxFeedOptions) => {
+    filterState.feedArgs.push(args);
+    const search = args.applicationFilters?.search?.toLowerCase();
+    const items = mockItems.filter(
+      (item) =>
+        (!args.bucket || item.bucket === args.bucket) &&
+        (!search || item.title.toLowerCase().includes(search))
+    );
     return {
-      items: args.enabled ? filterState.programFeedItems : [],
+      items,
+      stats: mockStats,
+      totalCount: items.length,
       isLoading: false,
       isFetching: false,
       error: null,
@@ -197,8 +193,7 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
     mockItems = [milestone(1), waiting];
     filterState.isAdmin = false;
     filterState.params = {};
-    filterState.programFeedItems = [];
-    filterState.programFeedArgs = [];
+    filterState.feedArgs = [];
     window.history.replaceState({}, "", "/community/octant/manage/action-items");
   });
 
@@ -207,15 +202,28 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
 
     expect(screen.getByText("Milestone 1")).toBeInTheDocument();
     expect(screen.queryByText("Community garden")).not.toBeInTheDocument();
+    expect(filterState.feedArgs.at(-1)).toMatchObject({ bucket: "action", scope: null });
   });
 
-  it("still opens on waiting items when the URL only scopes the list", () => {
+  it("asks the server for the program-wide list with the URL filters", () => {
     filterState.params = { programId: "prog-1", kind: "milestone", scope: "program" };
-    filterState.programFeedItems = [milestone(1), waiting];
     render(<ReviewerInboxPage community={community} />);
 
     expect(screen.getByText("Milestone 1")).toBeInTheDocument();
     expect(screen.queryByText("Community garden")).not.toBeInTheDocument();
+    expect(filterState.feedArgs.at(-1)).toMatchObject({
+      scope: "program",
+      kind: "milestone",
+      bucket: "action",
+      programId: "prog-1",
+    });
+  });
+
+  it("asks for every program in one call when the scope has no program", () => {
+    filterState.params = { scope: "program" };
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(filterState.feedArgs.at(-1)).toMatchObject({ scope: "program", programId: null });
   });
 
   it("shows every stage when the URL asks for the all view", () => {
@@ -224,11 +232,12 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
 
     expect(screen.getByText("Milestone 1")).toBeInTheDocument();
     expect(screen.getByText("Community garden")).toBeInTheDocument();
+    expect(filterState.feedArgs.at(-1)).toMatchObject({ bucket: null });
   });
 
-  it("searches every reviewer program and ignores the dropdown filters", async () => {
-    filterState.params = { kind: "application" };
-    filterState.programFeedItems = [
+  it("searches every reviewer program on the server and pauses the dropdown filters", async () => {
+    filterState.params = { kind: "application", programId: "prog-1" };
+    mockItems = [
       { ...milestone(4), bucket: "done", title: "Garden beds", programId: "prog-2" },
       { ...milestone(5), title: "Solar panels" },
     ];
@@ -240,7 +249,13 @@ describe("ReviewerInboxPage reviewer defaults and search", () => {
 
     expect(await screen.findByText("Garden beds")).toBeInTheDocument();
     expect(screen.queryByText("Solar panels")).not.toBeInTheDocument();
-    expect(screen.getByText(/filters paused/)).toBeInTheDocument();
-    expect(filterState.programFeedArgs.at(-1)).toMatchObject({ enabled: true, search: "garden" });
+    expect(screen.getByText(/1 result in all your programs · filters paused/)).toBeInTheDocument();
+    expect(filterState.feedArgs.at(-1)).toMatchObject({
+      applicationFilters: expect.objectContaining({ search: "garden" }),
+      scope: "program",
+      kind: null,
+      bucket: null,
+      programId: null,
+    });
   });
 });

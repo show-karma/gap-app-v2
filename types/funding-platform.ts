@@ -352,6 +352,10 @@ export type InboxKindFilter = "application" | "milestone";
  */
 export type ReviewerInboxSort = "priority" | "follow_up_date";
 
+export type ReviewerInboxScope = "assigned" | "program";
+
+export type ReviewerInboxBucket = "action" | "waiting" | "done";
+
 export interface IReviewerInboxItem {
   id: string;
   kind: "application" | "milestone";
