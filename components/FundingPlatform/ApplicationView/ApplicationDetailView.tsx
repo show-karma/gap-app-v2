@@ -109,6 +109,7 @@ export default function ApplicationDetailView({
     handleStatusChangeConfirm,
     handleStatusChangeCancel,
     canGiveVerdict,
+    showVerdictReadOnly,
     isVerdictOpen,
     openVerdict,
     closeVerdict,
@@ -361,8 +362,11 @@ export default function ApplicationDetailView({
           />
         }
         statusActions={
-          showStatusActions || canGiveVerdict ? (
+          showStatusActions || canGiveVerdict || showVerdictReadOnly ? (
             <div className="flex flex-wrap items-center gap-2">
+              {showVerdictReadOnly && (
+                <ReviewerVerdictButton referenceNumber={application.referenceNumber} readOnly />
+              )}
               {canGiveVerdict && (
                 <ReviewerVerdictButton
                   referenceNumber={application.referenceNumber}

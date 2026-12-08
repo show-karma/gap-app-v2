@@ -297,7 +297,7 @@ export function ReviewerInboxPage({
   );
   const [openedMilestone, setOpenedMilestone] = useState<InboxItem | null>(null);
 
-  const feedTotal = stats.action + stats.waiting + stats.done;
+  const feedTotal = stats.action + stats.waiting + stats.done + (stats.drafts ?? 0);
   const bucketLabels: Record<ReviewBucket, string> = showProgramScope
     ? ADMIN_BUCKET_LABEL
     : {

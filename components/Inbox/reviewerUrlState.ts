@@ -7,17 +7,6 @@ export const LEGACY_REVIEW_HASH_PREFIX = "#review-";
 
 const BUCKETS: readonly ReviewBucket[] = ["action", "waiting", "done"];
 
-const APPLICATION_BUCKET: Record<string, ReviewBucket> = {
-  pending: "action",
-  under_review: "action",
-  resubmitted: "action",
-  draft: "waiting",
-  revision_requested: "waiting",
-  approved: "done",
-  rejected: "done",
-  withdrawn: "done",
-};
-
 export function bucketFromView(view: string | null): ReviewBucket | null {
   if (view === "all") return null;
   if (view === "actions") return "action";
@@ -108,7 +97,7 @@ export function applicationToInboxItem(application: IFundingApplication): InboxI
   return {
     id: application.referenceNumber,
     kind: "application",
-    bucket: APPLICATION_BUCKET[application.status] ?? "action",
+    bucket: "action",
     status: application.status,
     title: application.resolvedProjectName || application.referenceNumber,
     who: application.applicantEmail,

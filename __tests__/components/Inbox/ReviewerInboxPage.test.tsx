@@ -95,7 +95,7 @@ vi.mock("@/hooks/communities/useCommunityAdminAccess", () => ({
   useCommunityAdminAccess: () => ({ hasAccess: filterState.isAdmin, isLoading: false }),
 }));
 
-const mockStats: InboxStats = {
+const baseStats: InboxStats = {
   action: 2,
   waiting: 1,
   done: 0,
@@ -104,6 +104,7 @@ const mockStats: InboxStats = {
   milestones: 3,
   pastDue: 2,
 };
+let mockStats: InboxStats = baseStats;
 let mockItems: InboxItem[] = [];
 vi.mock("@/components/Inbox/useInboxFeed", () => ({
   useInboxFeed: (args: import("@/components/Inbox/useInboxFeed").UseInboxFeedOptions) => {
@@ -189,6 +190,7 @@ const lastCall = () => url.calls.at(-1);
 
 beforeEach(() => {
   mockItems = [milestone(1), milestone(2)];
+  mockStats = baseStats;
   filterState.isAdmin = false;
   filterState.feedArgs = [];
   filterState.restored = undefined;
@@ -344,6 +346,13 @@ describe("ReviewerInboxPage filters ↔ URL", () => {
       bucket: null,
     });
     expect(screen.getByText("Community garden")).toBeInTheDocument();
+  });
+
+  it("counts the program drafts the server lists under All", () => {
+    mockStats = { ...baseStats, drafts: 2 };
+    render(<ReviewerInboxPage community={community} />);
+
+    expect(screen.getByRole("tab", { name: /^All\s*5$/ })).toBeInTheDocument();
   });
 
   it("shows every stage when the URL asks for the all view", () => {

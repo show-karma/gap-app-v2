@@ -39,6 +39,28 @@ describe("ReviewerVerdictButton", () => {
     expect(onOpen).toHaveBeenCalled();
   });
 
+  it("shows an existing verdict without a control when read-only", () => {
+    mockMyVerdict.mockReturnValue({
+      verdict: { id: "c1", recommendation: "advance" },
+      option: { value: "advance", label: "Advance", tone: "positive" },
+      isLoading: false,
+    });
+
+    render(<ReviewerVerdictButton referenceNumber="REF-1" readOnly />);
+
+    expect(screen.getByText("Your verdict:")).toBeInTheDocument();
+    expect(screen.getByText("Advance")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("renders nothing read-only when the reviewer gave no verdict", () => {
+    mockMyVerdict.mockReturnValue({ verdict: null, option: undefined, isLoading: false });
+
+    const { container } = render(<ReviewerVerdictButton referenceNumber="REF-1" readOnly />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("is disabled while the form is open", () => {
     mockMyVerdict.mockReturnValue({ verdict: null, option: undefined, isLoading: false });
 

@@ -78,6 +78,7 @@ export interface InboxStats {
   overdue: number;
   applications: number;
   milestones: number;
+  drafts?: number;
 
   /** Admin queue counters over the full feed. Absent for reviewer scope. */
   pastDue?: number;

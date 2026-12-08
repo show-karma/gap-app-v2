@@ -6,15 +6,14 @@ import { Button } from "@/components/ui/button";
 import { useMyVerdict } from "../hooks/use-my-verdict";
 import { RecommendationChip } from "./RecommendationChip";
 
-interface ReviewerVerdictButtonProps {
-  referenceNumber: string;
-  isOpen: boolean;
-  onOpen: () => void;
-}
+type ReviewerVerdictButtonProps =
+  | { referenceNumber: string; readOnly?: false; isOpen: boolean; onOpen: () => void }
+  | { referenceNumber: string; readOnly: true; isOpen?: never; onOpen?: never };
 
 export function ReviewerVerdictButton({
   referenceNumber,
-  isOpen,
+  readOnly = false,
+  isOpen = false,
   onOpen,
 }: ReviewerVerdictButtonProps) {
   const { verdict, option, isLoading } = useMyVerdict(referenceNumber);
@@ -32,6 +31,16 @@ export function ReviewerVerdictButton({
         aria-label="Loading your verdict"
         className="block h-8 w-28 animate-pulse rounded-md bg-gray-100 motion-reduce:animate-none dark:bg-zinc-800"
       />
+    );
+  }
+
+  if (readOnly) {
+    if (!verdict?.recommendation) return null;
+    return (
+      <span className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <span>Your verdict:</span>
+        <RecommendationChip value={verdict.recommendation} option={option} />
+      </span>
     );
   }
 

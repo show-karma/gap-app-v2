@@ -154,6 +154,19 @@ describe("reviewer URL state › open item", () => {
     });
   });
 
+  it("leaves the stage of a restored application to the server", () => {
+    const draft = {
+      referenceNumber: "APP-8",
+      programId: "101125",
+      status: "draft",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    } as unknown as IFundingApplication;
+    const approved = { ...draft, status: "approved" } as IFundingApplication;
+
+    expect(applicationToInboxItem(draft).bucket).toBe(applicationToInboxItem(approved).bucket);
+  });
+
   it("builds an application item from the fetched application", () => {
     const application = {
       referenceNumber: "APP-7",
