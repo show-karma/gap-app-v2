@@ -153,6 +153,7 @@ jobs:
           SANITY_WEBHOOK_SECRET: ${{ secrets.SANITY_WEBHOOK_SECRET }}
           SANITY_PREVIEW_SECRET: ${{ secrets.SANITY_PREVIEW_SECRET }}
           PROJECT_CACHE_REVALIDATION_SECRET: ${{ secrets.PROJECT_CACHE_REVALIDATION_SECRET }}
+          INDEXER_SERVICE_KEY: ${{ secrets.INDEXER_SERVICE_KEY }}
         run: |
           node scripts/cf-env.mjs secrets -- --config wrangler.app.jsonc --env production
           CF_SECRETS=CRON_SECRET node scripts/cf-env.mjs secrets -- --env production

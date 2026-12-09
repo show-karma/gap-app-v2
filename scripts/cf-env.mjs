@@ -25,6 +25,7 @@ export const RUNTIME_SECRETS = [
   "SANITY_WEBHOOK_SECRET",
   "SANITY_PREVIEW_SECRET",
   "PROJECT_CACHE_REVALIDATION_SECRET",
+  "INDEXER_SERVICE_KEY",
 ];
 
 /** Catches redacted platform placeholders such as Vercel's `[sensitive]`. */

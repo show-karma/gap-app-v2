@@ -91,6 +91,12 @@ export const serverSchema = z.object({
   // notices on /api/cache/projects/revalidate. Unset: every notice is refused
   // and project pages refresh on their cache lifetime alone.
   PROJECT_CACHE_REVALIDATION_SECRET: z.string().optional().default(""),
+
+  // Shared with gap-indexer (same name there): sent as x-karma-service-key on
+  // server-side indexer requests so its global rate limiter lets them through
+  // (utilities/indexer-service-key.ts). Unset: those requests are limited per
+  // egress IP like any anonymous caller.
+  INDEXER_SERVICE_KEY: z.string().optional().default(""),
 });
 
 // --- Validation ---
