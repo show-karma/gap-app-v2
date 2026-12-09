@@ -164,9 +164,6 @@ export interface IFundingProgramConfig {
   aiModel?: string;
   enableRealTimeEvaluation?: boolean;
   evaluationConfig?: Record<string, any>;
-  // Admin-authored guidance surfaced to the Karma AI agent for any response
-  // about this program (e.g. a data-quality caveat). null clears it.
-  aiInsights?: string | null;
   integrations?: IProgramIntegrationsConfig | null;
   isEnabled: boolean;
   createdAt: string | Date;
