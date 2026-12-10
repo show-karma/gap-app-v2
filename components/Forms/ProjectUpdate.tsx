@@ -9,12 +9,7 @@ import { type FC, useEffect, useMemo, useRef, useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
 import { Controller, useForm } from "react-hook-form";
 import { useAccount } from "wagmi";
-import {
-  PROJECT_UPDATE_COUNTER_THRESHOLD,
-  PROJECT_UPDATE_MAX_LENGTH,
-  type UpdateType,
-  updateSchema,
-} from "@/components/Forms/ProjectUpdate.schema";
+import { type UpdateType, updateSchema } from "@/components/Forms/ProjectUpdate.schema";
 import { Button } from "@/components/Utilities/Button";
 import { DatePicker } from "@/components/Utilities/DatePicker";
 import { InfoTooltip } from "@/components/Utilities/InfoTooltip";
@@ -34,6 +29,10 @@ import type { ImpactIndicatorWithData } from "@/types/impactMeasurement";
 import type { Project as ProjectResponse } from "@/types/v2/project";
 import * as projectEvents from "@/utilities/analytics/emitters/project";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+} from "@/utilities/attestationLimits";
 import { attestWithRetry } from "@/utilities/attestWithRetry";
 import { formatDate } from "@/utilities/formatDate";
 import { sendImpactAnswers } from "@/utilities/impact";
@@ -903,9 +902,10 @@ export const ProjectUpdateForm: FC<ProjectUpdateFormProps> = ({
                 shouldTouch: true,
               })
             }
-            maxLength={PROJECT_UPDATE_MAX_LENGTH}
+            error={errors.text?.type === "too_big" ? errors.text.message : undefined}
+            characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
             showCharacterCount
-            characterCountThreshold={PROJECT_UPDATE_COUNTER_THRESHOLD}
+            characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
             placeholderText="Conducted user research and published a report, worked with our developers, added new features, etc."
           />
         </div>

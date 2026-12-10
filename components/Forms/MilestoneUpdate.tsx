@@ -31,6 +31,10 @@ import { useShareDialogStore } from "@/store/modals/shareDialog";
 import type { GrantMilestone } from "@/types/v2/grant";
 import * as milestoneEvents from "@/utilities/analytics/emitters/milestone";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+} from "@/utilities/attestationLimits";
 import { hasAnyDirtyField } from "@/utilities/hasAnyDirtyField";
 import {
   deleteMilestoneImpactAnswers,
@@ -71,7 +75,10 @@ const labelStyle = "text-slate-700 text-sm font-bold leading-tight dark:text-sla
 const inputStyle = "bg-white border border-gray-300 rounded-md p-2 dark:bg-zinc-900";
 
 const schema = z.object({
-  description: z.string().optional(),
+  description: z
+    .string()
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX })
+    .optional(),
   completionPercentage: z.string().refine(
     (value) => {
       // Number("") === 0 and Number(" ") === 0, so an empty or whitespace-only
@@ -637,6 +644,10 @@ export const MilestoneUpdateForm: FC<MilestoneUpdateFormProps> = ({
           <div className="w-full" data-color-mode="light">
             <MarkdownEditor
               value={watch("description") || ""}
+              error={errors.description?.message}
+              characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+              showCharacterCount
+              characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
               onChange={(newValue: string) => {
                 setValue("description", newValue || "", {
                   shouldValidate: true,

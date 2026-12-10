@@ -19,6 +19,10 @@ import { useProjectUpdates } from "@/hooks/v2/useProjectUpdates";
 import { useProjectStore } from "@/store";
 import { useShareDialogStore } from "@/store/modals/shareDialog";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+} from "@/utilities/attestationLimits";
 import { getProjectObjectives } from "@/utilities/gapIndexerApi/getProjectObjectives";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
@@ -207,6 +211,10 @@ export const ProjectObjectiveCompletionForm = ({
           <div className="w-full" data-color-mode="light">
             <MarkdownEditor
               value={watch("description") || ""}
+              error={errors.description?.message}
+              characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+              showCharacterCount
+              characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
               onChange={(newValue: string) => {
                 setValue("description", newValue || "", {
                   shouldValidate: true,

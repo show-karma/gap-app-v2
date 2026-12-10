@@ -5,6 +5,7 @@
 
 import { FileText, LayoutGrid, Rocket, Users } from "lucide-react";
 import pluralize from "pluralize";
+import { getProjectTitle } from "@/components/FundingPlatform/helper/getProjectTitle";
 import type { DashboardAdminCommunity } from "@/hooks/useDashboardAdmin";
 import type { ProjectWithGrantsResponse } from "@/types/v2/project";
 import type { Application, ApplicationStatus } from "@/types/whitelabel-entities";
@@ -95,14 +96,18 @@ export function buildApplicationsSummary(
 ): ModuleSummary {
   const total = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
 
-  const rows: TileRow[] = applications.map((a) => ({
-    icon: FileText,
-    label: a.programTitle || a.resolvedProjectName || a.communityName || "Application",
-    badge: getApplicationBadge(a.status),
-    href: a.communitySlug
-      ? PAGES.COMMUNITY.APPLICATION_DETAIL(a.communitySlug, a.referenceNumber)
-      : undefined,
-  }));
+  const rows: TileRow[] = applications.map((a) => {
+    const projectTitle = getProjectTitle(a);
+    return {
+      icon: FileText,
+      label: a.programTitle || projectTitle,
+      sublabel: a.programTitle ? projectTitle : undefined,
+      badge: getApplicationBadge(a.status),
+      href: a.communitySlug
+        ? PAGES.COMMUNITY.APPLICATION_DETAIL(a.communitySlug, a.referenceNumber)
+        : undefined,
+    };
+  });
 
   return { big: total, rows, rowsTotal: total };
 }

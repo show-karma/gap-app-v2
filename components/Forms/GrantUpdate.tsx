@@ -23,6 +23,10 @@ import { useShareDialogStore } from "@/store/modals/shareDialog";
 import type { Grant } from "@/types/v2/grant";
 import { track } from "@/utilities/analytics/client";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+} from "@/utilities/attestationLimits";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
 import { PAGES } from "@/utilities/pages";
@@ -39,7 +43,10 @@ const updateSchema = z.object({
     .string()
     .min(3, { message: MESSAGES.GRANT.UPDATE.FORM.TITLE.MIN })
     .max(50, { message: MESSAGES.GRANT.UPDATE.FORM.TITLE.MAX }),
-  description: z.string().min(3, { message: MESSAGES.GRANT.UPDATE.FORM.DESCRIPTION }),
+  description: z
+    .string()
+    .min(3, { message: MESSAGES.GRANT.UPDATE.FORM.DESCRIPTION })
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX }),
   proofOfWork: z
     .string()
     .refine((value) => urlRegex.test(value), {
@@ -270,6 +277,12 @@ export const GrantUpdateForm: FC<GrantUpdateFormProps> = ({
             <MarkdownEditor
               className="bg-transparent"
               value={watch("description") || ""}
+              error={
+                errors.description?.type === "too_big" ? errors.description.message : undefined
+              }
+              characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+              showCharacterCount
+              characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
               onChange={(newValue: string) => {
                 setValue("description", newValue || "", {
                   shouldValidate: true,

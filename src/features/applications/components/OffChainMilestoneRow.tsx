@@ -3,15 +3,17 @@
 import { PaperClipIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import EthereumAddressToProfileName from "@/components/EthereumAddressToProfileName";
 import { FileUpload } from "@/components/Utilities/FileUpload";
 import { MarkdownPreview } from "@/components/Utilities/MarkdownPreview";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { MilestoneStatusEntry } from "@/types/whitelabel-entities";
+import { ATTESTATION_TEXT_MAX_LENGTH } from "@/utilities/attestationLimits";
 import { formatDate } from "@/utilities/formatDate";
 import { INDEXER } from "@/utilities/indexer";
+import { MESSAGES } from "@/utilities/messages";
 import { useSubmitMilestoneCompletion } from "../hooks/use-submit-milestone-completion";
 import {
   isMilestoneCancelled,
@@ -137,10 +139,12 @@ export function OffChainMilestoneRow({
   // the existing reason on submit.
   const existingReason = completionEntry?.reason?.trim() ?? "";
   const hasExistingReason = existingReason.length > 0;
+  const errorId = useId();
+  const isTooLong = editedText.trim().length > ATTESTATION_TEXT_MAX_LENGTH;
   const hasEditedText = editedText.trim().length > 0;
 
   const isSubmitEnabled = (() => {
-    if (isUploading) return false;
+    if (isUploading || isTooLong) return false;
     if (hasEditedText) return true;
     // No new text typed — only valid when the user is updating the
     // invoice on an existing completion (we reuse the prior reason).
@@ -253,7 +257,15 @@ export function OffChainMilestoneRow({
               onChange={(e) => setEditedText(e.target.value)}
               rows={3}
               className="resize-y"
+              aria-label="Completion update"
+              aria-invalid={isTooLong}
+              aria-describedby={isTooLong ? errorId : undefined}
             />
+            {isTooLong && (
+              <p id={errorId} role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX}
+              </p>
+            )}
 
             {isInvoiceConfigLoading && (
               <div className="flex w-full flex-col items-start gap-2 mt-2">

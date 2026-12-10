@@ -4,13 +4,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { ProjectUpdateForm } from "@/components/Forms/ProjectUpdate";
-import {
-  PROJECT_UPDATE_COUNTER_THRESHOLD,
-  PROJECT_UPDATE_MAX_LENGTH,
-  updateSchema,
-} from "@/components/Forms/ProjectUpdate.schema";
+import { updateSchema } from "@/components/Forms/ProjectUpdate.schema";
 import { useImpactAnswers } from "@/hooks/useImpactAnswers";
 import { useProjectUpdates } from "@/hooks/v2/useProjectUpdates";
+import { ATTESTATION_TEXT_MAX_LENGTH } from "@/utilities/attestationLimits";
 import { MESSAGES } from "@/utilities/messages";
 
 // --- Mocks ---
@@ -180,7 +177,7 @@ vi.mock("@/utilities/messages", () => ({
       },
       TEXT: {
         MIN: "Description is required",
-        MAX: "This update is too long. Please keep it to 15,000 characters or fewer.",
+        MAX: "This update is too long. Please keep it to 12,000 characters or fewer.",
       },
       SUCCESS: "Activity posted successfully!",
       ERROR: "Failed to post activity",
@@ -634,19 +631,10 @@ describe("updateSchema body length cap", () => {
     deliverables: [],
   };
 
-  it("caps the limit at 15,000 characters", () => {
-    expect(PROJECT_UPDATE_MAX_LENGTH).toBe(15000);
-  });
-
-  it("surfaces the counter at 10,000 characters, below the cap", () => {
-    expect(PROJECT_UPDATE_COUNTER_THRESHOLD).toBe(10000);
-    expect(PROJECT_UPDATE_COUNTER_THRESHOLD).toBeLessThan(PROJECT_UPDATE_MAX_LENGTH);
-  });
-
   it("accepts a body exactly at the limit", () => {
     const result = updateSchema.safeParse({
       ...validBase,
-      text: "a".repeat(PROJECT_UPDATE_MAX_LENGTH),
+      text: "a".repeat(ATTESTATION_TEXT_MAX_LENGTH),
     });
     expect(result.success).toBe(true);
   });
@@ -654,7 +642,7 @@ describe("updateSchema body length cap", () => {
   it("rejects a body over the limit with the max-length message", () => {
     const result = updateSchema.safeParse({
       ...validBase,
-      text: "a".repeat(PROJECT_UPDATE_MAX_LENGTH + 1),
+      text: "a".repeat(ATTESTATION_TEXT_MAX_LENGTH + 1),
     });
     expect(result.success).toBe(false);
     if (!result.success) {

@@ -98,6 +98,19 @@ describe("buildApplicationsSummary", () => {
     expect(summary.rows[1].badge).toEqual({ tone: "blue", label: "Pending" });
   });
 
+  it("shows the project title under the program name", () => {
+    const summary = buildApplicationsSummary(
+      [
+        {
+          ...application("Kernel 2027", "pending"),
+          applicationData: { "1.1 Project Name": "Forest" },
+        },
+      ],
+      { pending: 1 }
+    );
+    expect(summary.rows[0]).toMatchObject({ label: "Kernel 2027", sublabel: "Forest" });
+  });
+
   it("maps draft to a gray Draft badge", () => {
     const summary = buildApplicationsSummary([application("Draft One", "draft")], { draft: 1 });
     expect(summary.rows[0].badge).toEqual({ tone: "gray", label: "Draft" });

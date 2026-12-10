@@ -77,7 +77,7 @@ export const MESSAGES = {
     },
     TEXT: {
       MIN: "Text must be at least 3 characters",
-      MAX: "This update is too long. Please keep it to 15,000 characters or fewer.",
+      MAX: "This update is too long. Please keep it to 12,000 characters or fewer.",
     },
     SUCCESS: "Update was successfully added to the project.",
     ERROR: "There was an error creating the update.",

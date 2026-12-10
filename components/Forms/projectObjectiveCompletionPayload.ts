@@ -1,5 +1,7 @@
 import type { IProjectMilestoneStatus } from "@show-karma/karma-gap-sdk/core/class/entities/ProjectMilestone";
 import { z } from "zod";
+import { ATTESTATION_TEXT_MAX_LENGTH } from "@/utilities/attestationLimits";
+import { MESSAGES } from "@/utilities/messages";
 import { urlRegex } from "@/utilities/regexs/urlRegex";
 import { sanitizeInput } from "@/utilities/sanitize";
 
@@ -9,7 +11,10 @@ import { sanitizeInput } from "@/utilities/sanitize";
  * can import without pulling in the heavy SDK / React form transitive graph.
  */
 export const projectObjectiveCompletionSchema = z.object({
-  description: z.string().optional(),
+  description: z
+    .string()
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX })
+    .optional(),
   proofOfWork: z
     .string()
     .trim()
