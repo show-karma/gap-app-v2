@@ -18,6 +18,7 @@ import { useProjectStore } from "@/store";
 import { track } from "@/utilities/analytics/client";
 import { toErrorCode } from "@/utilities/analytics/error-code";
 import { api } from "@/utilities/api/client";
+import { attestationTextBudget, attestationTextLength } from "@/utilities/attestationLimits";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
 import { PAGES } from "@/utilities/pages";
@@ -83,6 +84,17 @@ export const MilestonesScreen: React.FC = () => {
 
   // Check if all milestones are valid
   const allMilestonesValidated = milestonesForms.every((milestone) => milestone.isValid === true);
+
+  // Milestones are sent twice in the transaction: inside the grant details and on their own.
+  const milestonesText = milestonesForms.map((milestone) => milestone.data);
+  const grantAttestations = 2 + milestonesForms.length;
+  const isTooLong =
+    attestationTextLength([
+      formData.description,
+      formData.questions,
+      milestonesText,
+      milestonesText,
+    ]) > attestationTextBudget(grantAttestations);
 
   const saveAllMilestones = () => {
     milestonesForms.forEach((milestone, index) => {
@@ -363,6 +375,13 @@ export const MilestonesScreen: React.FC = () => {
           )}
         </div>
 
+        {isTooLong && (
+          <p role="alert" className="mb-4 text-sm text-red-500">
+            The grant description and its milestones are too long combined. Please shorten them, or
+            add some milestones after creating the grant.
+          </p>
+        )}
+
         <div className="flex justify-between w-full max-md:flex-col max-md:gap-2">
           <CancelButton
             onClick={handleCancel}
@@ -378,7 +397,7 @@ export const MilestonesScreen: React.FC = () => {
             />
             <NextButton
               onClick={createNewGrant}
-              disabled={!allMilestonesValidated || isCreating}
+              disabled={!allMilestonesValidated || isCreating || isTooLong}
               isLoading={isCreating}
               text={flowType === "grant" ? (isEditing ? "Update grant" : "Create grant") : "Apply"}
               className="max-md:px-5 max-md:items-center max-md:justify-center max-md:flex-col max-md:w-full"

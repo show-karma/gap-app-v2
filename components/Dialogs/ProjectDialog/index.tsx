@@ -1044,7 +1044,7 @@ export const ProjectDialog: FC<ProjectDialogProps> = ({
                   shouldValidate: true,
                 });
               }}
-              maxLength={PROJECT_DETAILS_MAX_LENGTH}
+              characterLimit={PROJECT_DETAILS_MAX_LENGTH}
               showCharacterCount
               characterCountThreshold={PROJECT_DETAILS_COUNTER_THRESHOLD}
             />
@@ -1063,7 +1063,7 @@ export const ProjectDialog: FC<ProjectDialogProps> = ({
                   shouldValidate: true,
                 });
               }}
-              maxLength={PROJECT_DETAILS_MAX_LENGTH}
+              characterLimit={PROJECT_DETAILS_MAX_LENGTH}
               showCharacterCount
               characterCountThreshold={PROJECT_DETAILS_COUNTER_THRESHOLD}
             />
@@ -1081,7 +1081,7 @@ export const ProjectDialog: FC<ProjectDialogProps> = ({
                   shouldValidate: true,
                 });
               }}
-              maxLength={PROJECT_DETAILS_MAX_LENGTH}
+              characterLimit={PROJECT_DETAILS_MAX_LENGTH}
               showCharacterCount
               characterCountThreshold={PROJECT_DETAILS_COUNTER_THRESHOLD}
             />
@@ -1099,7 +1099,7 @@ export const ProjectDialog: FC<ProjectDialogProps> = ({
                   shouldValidate: true,
                 });
               }}
-              maxLength={PROJECT_DETAILS_MAX_LENGTH}
+              characterLimit={PROJECT_DETAILS_MAX_LENGTH}
               showCharacterCount
               characterCountThreshold={PROJECT_DETAILS_COUNTER_THRESHOLD}
             />

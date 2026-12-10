@@ -26,6 +26,7 @@ import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useMilestoneImpactAnswers } from "@/hooks/useMilestoneImpactAnswers";
 import type { GrantMilestoneWithCompletion } from "@/services/milestones";
 import { useAgentChatStore } from "@/store/agentChat";
+import { ATTESTATION_TOO_LONG_MESSAGE, isAttestationTooLong } from "@/utilities/attestationLimits";
 import { formatDate } from "@/utilities/formatDate";
 import {
   CANCELLED_MILESTONE_VERIFY_MESSAGE,
@@ -938,11 +939,16 @@ export function MilestoneCard({
                 rows={3}
                 className="w-full px-3 py-2 text-sm border border-blue-300 dark:border-blue-700 rounded-md bg-white dark:bg-zinc-800 text-black dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-blue"
               />
+              {isAttestationTooLong(completionComment) && (
+                <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                  {ATTESTATION_TOO_LONG_MESSAGE}
+                </p>
+              )}
               <div className="flex gap-2">
                 <Button
                   onClick={() => onSubmitCompletion?.(milestone)}
                   className="px-3 py-1 text-xs bg-brand-blue hover:bg-brand-blue/90"
-                  disabled={isCompleting}
+                  disabled={isCompleting || isAttestationTooLong(completionComment)}
                   isLoading={isCompleting}
                 >
                   Complete
