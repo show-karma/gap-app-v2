@@ -96,18 +96,20 @@ export function buildApplicationsSummary(
 ): ModuleSummary {
   const total = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
 
-  const rows: TileRow[] = applications.map((a) => {
-    const projectTitle = getProjectTitle(a);
-    return {
-      icon: FileText,
-      label: a.programTitle || projectTitle,
-      sublabel: a.programTitle ? projectTitle : undefined,
-      badge: getApplicationBadge(a.status),
-      href: a.communitySlug
-        ? PAGES.COMMUNITY.APPLICATION_DETAIL(a.communitySlug, a.referenceNumber)
-        : undefined,
-    };
-  });
+  const programs = [...new Set(applications.map((a) => a.programTitle))];
+  const byProgram = programs.flatMap((program) =>
+    applications.filter((a) => a.programTitle === program)
+  );
+
+  const rows: TileRow[] = byProgram.map((a) => ({
+    icon: FileText,
+    label: getProjectTitle(a),
+    group: a.programTitle || undefined,
+    badge: getApplicationBadge(a.status),
+    href: a.communitySlug
+      ? PAGES.COMMUNITY.APPLICATION_DETAIL(a.communitySlug, a.referenceNumber)
+      : undefined,
+  }));
 
   return { big: total, rows, rowsTotal: total };
 }

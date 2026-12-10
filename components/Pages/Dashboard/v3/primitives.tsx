@@ -22,7 +22,8 @@ export interface TileRow {
   /** Optional logo (project/community). Falls back to `icon` when absent. */
   imageUrl?: string;
   label: string;
-  sublabel?: string;
+  /** Consecutive rows sharing a group are listed under one heading. */
+  group?: string;
   badge?: { tone: BadgeTone; label: string };
   /**
    * Deep-link to the page this row's work lives on (e.g. a project's milestones,

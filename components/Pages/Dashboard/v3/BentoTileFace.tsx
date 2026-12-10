@@ -101,14 +101,16 @@ export const TileRowItem = memo(function TileRowItem({
           src={row.imageUrl}
           alt=""
         />
-      ) : (
+      ) : row.group ? null : (
         <row.icon className="h-[13px] w-[13px] flex-none text-sf-muted" aria-hidden />
       )}
-      <span className="flex min-w-0 flex-col">
-        <span className={cn("truncate", row.href && "group-hover/row:underline")}>{row.label}</span>
-        {row.sublabel ? (
-          <span className="truncate text-xs font-normal text-sf-muted">{row.sublabel}</span>
-        ) : null}
+      <span
+        className={cn(
+          "overflow-hidden text-ellipsis whitespace-nowrap",
+          row.href && "group-hover/row:underline"
+        )}
+      >
+        {row.label}
       </span>
       {row.badge ? (
         <span className={cn(badgeClasses(row.badge.tone), "ml-auto flex-none")}>
