@@ -19,6 +19,12 @@ import { useProjectUpdates } from "@/hooks/v2/useProjectUpdates";
 import { useProjectStore } from "@/store";
 import { useShareDialogStore } from "@/store/modals/shareDialog";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+  deliverablesTooLongMessage,
+  isAttestationTooLong,
+} from "@/utilities/attestationLimits";
 import { getProjectObjectives } from "@/utilities/gapIndexerApi/getProjectObjectives";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
@@ -71,6 +77,7 @@ export const ProjectObjectiveCompletionForm = ({
     },
   });
 
+  const isTooLong = isAttestationTooLong(watch("description"), watch("deliverables"));
   const [noProofCheckbox, setNoProofCheckbox] = useState(false);
   const router = useRouter();
   const { openShareDialog } = useShareDialogStore();
@@ -207,6 +214,10 @@ export const ProjectObjectiveCompletionForm = ({
           <div className="w-full" data-color-mode="light">
             <MarkdownEditor
               value={watch("description") || ""}
+              error={isTooLong ? deliverablesTooLongMessage() : undefined}
+              characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+              showCharacterCount
+              characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
               onChange={(newValue: string) => {
                 setValue("description", newValue || "", {
                   shouldValidate: true,
@@ -280,7 +291,9 @@ export const ProjectObjectiveCompletionForm = ({
         <Button
           className="w-full max-w-max bg-brand-blue text-white text-sm px-3 py-2 max-lg:text-xs"
           type="submit"
-          disabled={!isValid || isCompleting || (!noProofCheckbox && !watch("proofOfWork"))}
+          disabled={
+            !isValid || isTooLong || isCompleting || (!noProofCheckbox && !watch("proofOfWork"))
+          }
           isLoading={isCompleting}
         >
           Complete

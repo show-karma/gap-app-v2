@@ -13,13 +13,23 @@ import { MarkdownEditor } from "@/components/Utilities/MarkdownEditor";
 import { useMilestone } from "@/hooks/useMilestone";
 import { submitGranteeInvoice } from "@/src/features/payout-disbursement/services/payout-disbursement.service";
 import type { UnifiedMilestone } from "@/types/v2/roadmap";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+  attestationsPerTransaction,
+  attestationTextBudget,
+  attestationTextLength,
+  deliverablesTooLongMessage,
+} from "@/utilities/attestationLimits";
 import { INDEXER } from "@/utilities/indexer";
+import { MESSAGES } from "@/utilities/messages";
 
 // Create form schema with zod
 const formSchema = z.object({
   description: z
     .string()
     .min(3, { message: "Description must be at least 3 characters" })
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX })
     .or(z.literal(""))
     .optional(),
   completionPercentage: z
@@ -97,6 +107,13 @@ export const GrantMilestoneCompletionForm = ({
     },
   });
 
+  const grantsPerTransaction = attestationsPerTransaction(
+    milestone.mergedGrants?.map((grant) => grant.chainID) ?? []
+  );
+  const textLimit = Math.floor(attestationTextBudget(grantsPerTransaction) / grantsPerTransaction);
+  const isTooLong =
+    attestationTextLength([watch("description"), watch("deliverables")]) > textLimit;
+
   const onSubmit = async (data: MilestoneCompletedFormData) => {
     setIsCompleting(true);
     try {
@@ -140,12 +157,17 @@ export const GrantMilestoneCompletionForm = ({
         </div>
         <MarkdownEditor
           value={watch("description") || ""}
-          onChange={(value: string) => setValue("description", value)}
+          onChange={(value: string) => setValue("description", value, { shouldValidate: true })}
           placeholderText="Describe what has been completed..."
+          characterLimit={textLimit}
+          showCharacterCount
+          characterCountThreshold={Math.min(ATTESTATION_TEXT_COUNTER_THRESHOLD, textLimit)}
         />
-        {errors.description && (
+        {isTooLong ? (
+          <span className="text-red-500 text-xs">{deliverablesTooLongMessage(textLimit)}</span>
+        ) : errors.description ? (
           <span className="text-red-500 text-xs">{errors.description.message}</span>
-        )}
+        ) : null}
       </div>
 
       <div className="flex w-full flex-row items-center gap-4 py-2">
@@ -253,7 +275,7 @@ export const GrantMilestoneCompletionForm = ({
         <Button
           type="submit"
           isLoading={isSubmitting || isCompleting}
-          disabled={isSubmitting || isCompleting || !isValid || isInvoiceUploading}
+          disabled={isSubmitting || isCompleting || !isValid || isTooLong || isInvoiceUploading}
           className="px-3 py-2 bg-brand-blue text-white"
         >
           Complete

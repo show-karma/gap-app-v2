@@ -38,11 +38,11 @@ describe("useEnrichedApplications", () => {
     vi.clearAllMocks();
   });
 
-  it("returns applications unchanged and fetches nothing when a community scope is given", () => {
+  it("stamps the community scope on every application without fetching", () => {
     const apps = [app({})];
     const { result } = renderHookWithProviders(() => useEnrichedApplications(apps, "gitcoin"));
 
-    expect(result.current).toBe(apps);
+    expect(result.current[0].communitySlug).toBe("gitcoin");
     expect(mockApiGet).not.toHaveBeenCalled();
   });
 

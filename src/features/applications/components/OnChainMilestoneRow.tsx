@@ -2,7 +2,7 @@
 
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import EthereumAddressToProfileName from "@/components/EthereumAddressToProfileName";
 import { MarkdownPreview } from "@/components/Utilities/MarkdownPreview";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@/src/components/navigation/Link";
 import type { MilestoneStatusEntry } from "@/types/whitelabel-entities";
+import { ATTESTATION_TEXT_MAX_LENGTH } from "@/utilities/attestationLimits";
 import { formatDate } from "@/utilities/formatDate";
+import { MESSAGES } from "@/utilities/messages";
 import { PAGES } from "@/utilities/pages";
 import { useSubmitMilestoneCompletion } from "../hooks/use-submit-milestone-completion";
 import {
@@ -85,7 +87,9 @@ export function OnChainMilestoneRow({
     setEditedText("");
   };
 
-  const isSubmitEnabled = editedText.trim().length > 0;
+  const errorId = useId();
+  const isTooLong = editedText.trim().length > ATTESTATION_TEXT_MAX_LENGTH;
+  const isSubmitEnabled = editedText.trim().length > 0 && !isTooLong;
 
   const handleSubmit = async () => {
     if (!entry.milestoneUID) return;
@@ -181,7 +185,15 @@ export function OnChainMilestoneRow({
               onChange={(e) => setEditedText(e.target.value)}
               rows={3}
               className="resize-y"
+              aria-label="Completion update"
+              aria-invalid={isTooLong}
+              aria-describedby={isTooLong ? errorId : undefined}
             />
+            {isTooLong && (
+              <p id={errorId} role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX}
+              </p>
+            )}
             <div className="flex gap-2">
               <Button
                 size="sm"

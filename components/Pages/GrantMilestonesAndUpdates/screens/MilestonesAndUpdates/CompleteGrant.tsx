@@ -22,6 +22,13 @@ import { useGrantStore } from "@/store/grant";
 import { useShareDialogStore } from "@/store/modals/shareDialog";
 import type { Grant } from "@/types/v2/grant";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_COMBINED_TOO_LONG_MESSAGE,
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+  ATTESTATION_TOO_LONG_MESSAGE,
+  isAttestationTooLong,
+} from "@/utilities/attestationLimits";
 import { isFundingProgramGrant } from "@/utilities/funding-programs";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
@@ -266,6 +273,11 @@ export const GrantCompletion: FC = () => {
     }
   };
 
+  const isTooLong = isAttestationTooLong(
+    description,
+    isFundingProgram ? [pitchDeckLink, demoVideoLink, trackExplanations] : ""
+  );
+
   const onSubmit = async () => {
     // Clear previous validation errors
     setValidationErrors({});
@@ -369,6 +381,16 @@ export const GrantCompletion: FC = () => {
             <div className="w-full bg-transparent" data-color-mode="light">
               <MarkdownEditor
                 value={description}
+                error={
+                  isTooLong
+                    ? isFundingProgram
+                      ? ATTESTATION_COMBINED_TOO_LONG_MESSAGE
+                      : ATTESTATION_TOO_LONG_MESSAGE
+                    : undefined
+                }
+                characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+                showCharacterCount
+                characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
                 onChange={(newValue: string) => setDescription(newValue || "")}
                 placeholderText="Summarize your grant work, your experience working on the grant and the potential impact it will have."
               />
@@ -416,7 +438,12 @@ export const GrantCompletion: FC = () => {
           )}
 
           <div className="flex w-full flex-row-reverse">
-            <Button onClick={() => onSubmit()} size="xl" disabled={isLoading} isLoading={isLoading}>
+            <Button
+              onClick={() => onSubmit()}
+              size="xl"
+              disabled={isLoading || isTooLong}
+              isLoading={isLoading}
+            >
               Mark grant as complete
             </Button>
           </div>

@@ -98,6 +98,23 @@ describe("buildApplicationsSummary", () => {
     expect(summary.rows[1].badge).toEqual({ tone: "blue", label: "Pending" });
   });
 
+  it("groups applications by program, titled by project or else reference number", () => {
+    const app = (programTitle: string, referenceNumber: string, projectName?: string) => ({
+      ...application(programTitle, "pending"),
+      referenceNumber,
+      applicationData: projectName ? { "1.1 Project Name": projectName } : {},
+    });
+    const summary = buildApplicationsSummary(
+      [app("Kernel", "APP-1", "Forest"), app("Batch 3", "APP-2"), app("Kernel", "APP-3", "Lotus")],
+      { pending: 3 }
+    );
+    expect(summary.rows.map((row) => [row.group, row.label])).toEqual([
+      ["Kernel", "Forest"],
+      ["Kernel", "Lotus"],
+      ["Batch 3", "APP-2"],
+    ]);
+  });
+
   it("maps draft to a gray Draft badge", () => {
     const summary = buildApplicationsSummary([application("Draft One", "draft")], { draft: 1 });
     expect(summary.rows[0].badge).toEqual({ tone: "gray", label: "Draft" });

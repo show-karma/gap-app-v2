@@ -1,15 +1,6 @@
 import { z } from "zod";
+import { ATTESTATION_TEXT_MAX_LENGTH } from "@/utilities/attestationLimits";
 import { MESSAGES } from "@/utilities/messages";
-
-// Cap the update body length. The whole body is serialized into the attestation
-// payload, and for sponsored (gasless) submissions the resulting operation must fit
-// under the bundler's gas limit — cost scales ~linearly with length. 15k characters
-// keeps a single update comfortably within that limit.
-export const PROJECT_UPDATE_MAX_LENGTH = 15000;
-
-// Only surface the live character counter as the body approaches the cap, so
-// short updates stay uncluttered.
-export const PROJECT_UPDATE_COUNTER_THRESHOLD = 10000;
 
 export const updateSchema = z.object({
   title: z
@@ -19,7 +10,7 @@ export const updateSchema = z.object({
   text: z
     .string()
     .min(3, { message: MESSAGES.PROJECT_UPDATE_FORM.TEXT.MIN })
-    .max(PROJECT_UPDATE_MAX_LENGTH, { message: MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX }),
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: MESSAGES.PROJECT_UPDATE_FORM.TEXT.MAX }),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   grants: z.array(z.string()).optional(),

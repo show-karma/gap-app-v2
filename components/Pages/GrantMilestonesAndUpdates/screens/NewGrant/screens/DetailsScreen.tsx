@@ -13,6 +13,11 @@ import { useProjectGrants } from "@/hooks/v2/useProjectGrants";
 import { useIsCommunityAdmin } from "@/src/core/rbac/context/permission-context";
 import { useOwnerStore, useProjectStore } from "@/store";
 import type { Grant } from "@/types/v2/grant";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+  ATTESTATION_TOO_LONG_MESSAGE,
+} from "@/utilities/attestationLimits";
 import { formatDate } from "@/utilities/formatDate";
 import { MESSAGES } from "@/utilities/messages";
 import { PAGES } from "@/utilities/pages";
@@ -40,13 +45,19 @@ const baseSchema = z.object({
     })
     .optional(),
   receivedDate: z.date().optional(),
-  description: z.string().optional(),
+  description: z
+    .string()
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: ATTESTATION_TOO_LONG_MESSAGE })
+    .optional(),
 });
 
 // Define additional fields for grant flow
 const grantSchema = z.object({
   ...baseSchema.shape,
-  description: z.string().min(1, { message: "Description is required" }),
+  description: z
+    .string()
+    .min(1, { message: "Description is required" })
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: ATTESTATION_TOO_LONG_MESSAGE }),
   amount: z.string().optional(),
   linkToProposal: z
     .string()
@@ -299,6 +310,9 @@ export const DetailsScreen: React.FC = () => {
               <MarkdownEditor
                 className="bg-transparent dark:border-gray-600"
                 value={description || ""}
+                characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+                showCharacterCount
+                characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
                 onChange={(newValue: string) => {
                   setValue("description", newValue || "", {
                     shouldValidate: true,

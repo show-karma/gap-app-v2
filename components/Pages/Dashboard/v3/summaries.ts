@@ -5,6 +5,7 @@
 
 import { Eye, FileText, Rocket, Users } from "lucide-react";
 import pluralize from "pluralize";
+import { getProjectTitle } from "@/components/FundingPlatform/helper/getProjectTitle";
 import type { DashboardAdminCommunity } from "@/hooks/useDashboardAdmin";
 import type { ProjectWithGrantsResponse } from "@/types/v2/project";
 import type { Application, ApplicationStatus } from "@/types/whitelabel-entities";
@@ -96,9 +97,15 @@ export function buildApplicationsSummary(
 ): ModuleSummary {
   const total = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
 
-  const rows: TileRow[] = applications.map((a) => ({
+  const programs = [...new Set(applications.map((a) => a.programTitle))];
+  const byProgram = programs.flatMap((program) =>
+    applications.filter((a) => a.programTitle === program)
+  );
+
+  const rows: TileRow[] = byProgram.map((a) => ({
     icon: FileText,
-    label: a.programTitle || a.resolvedProjectName || a.communityName || "Application",
+    label: getProjectTitle(a),
+    group: a.programTitle || undefined,
     badge: getApplicationBadge(a.status),
     href: a.communitySlug
       ? PAGES.COMMUNITY.APPLICATION_DETAIL(a.communitySlug, a.referenceNumber)

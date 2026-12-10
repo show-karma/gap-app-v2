@@ -3,6 +3,7 @@
 import type { FC, KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ATTESTATION_TOO_LONG_MESSAGE, isAttestationTooLong } from "@/utilities/attestationLimits";
 
 interface MilestoneVerificationFormProps {
   milestoneUID: string;
@@ -22,6 +23,8 @@ export const MilestoneVerificationForm: FC<MilestoneVerificationFormProps> = ({
   isSubmitting,
 }) => {
   const inputId = `verify-comment-${milestoneUID}`;
+  const isTooLong = isAttestationTooLong(comment);
+  const errorId = `${inputId}-error`;
   const hintId = `${inputId}-hint`;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -44,7 +47,8 @@ export const MilestoneVerificationForm: FC<MilestoneVerificationFormProps> = ({
       </div>
       <Textarea
         id={inputId}
-        aria-describedby={hintId}
+        aria-describedby={isTooLong ? `${hintId} ${errorId}` : hintId}
+        aria-invalid={isTooLong}
         value={comment}
         onChange={(event) => onCommentChange(event.target.value)}
         onKeyDown={handleKeyDown}
@@ -54,12 +58,17 @@ export const MilestoneVerificationForm: FC<MilestoneVerificationFormProps> = ({
         disabled={isSubmitting}
         className="min-h-[72px] bg-background"
       />
+      {isTooLong && (
+        <p id={errorId} role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {ATTESTATION_TOO_LONG_MESSAGE}
+        </p>
+      )}
       <div className="flex flex-row-reverse flex-wrap gap-2">
         <Button
           type="button"
           size="sm"
           onClick={onSubmit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isTooLong}
           isLoading={isSubmitting}
         >
           Verify milestone

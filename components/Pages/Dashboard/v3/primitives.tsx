@@ -22,6 +22,8 @@ export interface TileRow {
   /** Optional logo (project/community). Falls back to `icon` when absent. */
   imageUrl?: string;
   label: string;
+  /** Consecutive rows sharing a group are listed under one heading. */
+  group?: string;
   subItems?: {
     defaultExpanded: boolean;
     items: Array<{ label: string; href: string }>;

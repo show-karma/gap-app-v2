@@ -25,6 +25,11 @@ import { useOwnerStore, useProjectStore } from "@/store";
 import type { Grant } from "@/types/v2/grant";
 import { track } from "@/utilities/analytics/client";
 import { api } from "@/utilities/api/client";
+import {
+  MILESTONE_DESCRIPTION_COUNTER_THRESHOLD,
+  MILESTONE_DESCRIPTION_MAX_LENGTH,
+  MILESTONE_DESCRIPTION_TOO_LONG_MESSAGE,
+} from "@/utilities/attestationLimits";
 import { formatDate } from "@/utilities/formatDate";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
@@ -41,7 +46,10 @@ export const milestoneSchema = z.object({
     .min(3, { message: MESSAGES.MILESTONES.FORM.TITLE.MIN })
     .max(50, { message: MESSAGES.MILESTONES.FORM.TITLE.MAX }),
   priority: z.number().optional(),
-  description: z.string().optional(),
+  description: z
+    .string()
+    .max(MILESTONE_DESCRIPTION_MAX_LENGTH, { message: MILESTONE_DESCRIPTION_TOO_LONG_MESSAGE })
+    .optional(),
   dates: z
     .object({
       endsAt: z.date({
@@ -392,6 +400,10 @@ export const MilestoneForm: FC<MilestoneFormProps> = ({
         <div className="mt-2 w-full bg-transparent" data-color-mode="light">
           <MarkdownEditor
             value={watch("description") || ""}
+            error={errors.description?.message}
+            characterLimit={MILESTONE_DESCRIPTION_MAX_LENGTH}
+            showCharacterCount
+            characterCountThreshold={MILESTONE_DESCRIPTION_COUNTER_THRESHOLD}
             onChange={(newValue: string) => {
               setValue("description", newValue || "", {
                 shouldValidate: true,

@@ -1,17 +1,16 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { useState } from "react";
-import { useAccessDeniedMessages } from "@/hooks/useAccessDeniedMessages";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Spinner } from "@/components/Utilities/Spinner";
+import { useAuth } from "@/hooks/useAuth";
 import { AccessDenied } from "@/src/components/ui/AccessDenied";
 import { manageLayoutDenial } from "@/src/components/ui/access-denied-presets";
 import { usePermissionContext } from "@/src/core/rbac/context/permission-context";
 import { useGranteeApplicationAccess } from "@/src/core/rbac/hooks/use-grantee-application-access";
-import {
-  ACCESS_DENIED_DEFAULT_MESSAGES,
-  substituteAccessDeniedTemplate,
-} from "@/utilities/accessDeniedTemplate";
-import type { GranteeRedirect } from "@/utilities/fundingPlatformUrls";
+import { useGranteeMilestoneRedirect } from "@/src/core/rbac/hooks/use-grantee-milestone-redirect";
+import { Role } from "@/src/core/rbac/types/role";
+import { getApplicationDetailUrl } from "@/utilities/fundingPlatformUrls";
 import { PAGES } from "@/utilities/pages";
 import { useWhitelabel } from "@/utilities/whitelabel-context";
 
@@ -20,66 +19,77 @@ interface ManageDeniedViewProps {
   communityName?: string;
 }
 
-const CTA_LABEL: Record<GranteeRedirect["kind"], string> = {
-  application: "View your application",
-  dashboard: "Go to your dashboard",
-};
-
 /**
- * Shown when a signed-in user lacks manage access to a community. The standard
- * "needs a role" denial always renders; if the user is also an applicant
- * (grantee) of this community/program, a complementary link to their own
- * application is added below it. The lookup mounts only on denial, so it never
- * runs for users who have manage access.
+ * Shown when a user lacks manage access to a community. A signed-in applicant is
+ * redirected to the page of theirs that matches the manage link; everyone else
+ * gets the "needs a role" denial. Signed-out visitors keep the sign-in prompt,
+ * since they may be a reviewer who has not signed in yet.
  */
 export function ManageDeniedView({ communityId, communityName }: ManageDeniedViewProps) {
-  // useParams returns the full matched route's params, so on funding-platform
-  // routes programId is available here to scope the lookup to that program.
-  const { programId } = useParams() as { programId?: string };
+  const {
+    programId: combinedProgramId,
+    applicationId,
+    projectId,
+  } = useParams() as { programId?: string; applicationId?: string; projectId?: string };
+  const programId = combinedProgramId?.split("_")[0];
+  const { replace } = useRouter();
+  const { authenticated } = useAuth();
   const { isWhitelabel } = useWhitelabel();
-  const [clientOrigin] = useState(() =>
-    typeof window !== "undefined" ? window.location.origin : undefined
+  const [{ origin, tab }] = useState(() =>
+    typeof window === "undefined"
+      ? { origin: undefined, tab: undefined }
+      : {
+          origin: window.location.origin,
+          tab: new URLSearchParams(window.location.search).get("tab") ?? undefined,
+        }
   );
-  const whitelabelOrigin = isWhitelabel ? clientOrigin : undefined;
+  const whitelabelOrigin = isWhitelabel ? origin : undefined;
 
-  // A failed permission lookup also lands here (roles default to guest). Treat
-  // that as "undetermined", not a real denial — skip the applicant lookup so a
-  // transient failure can't redirect a user who was never actually denied.
-  const { isGuestDueToError } = usePermissionContext();
+  // A failed permission lookup also lands here (roles default to guest), so it is
+  // undetermined rather than denied. Reviewers are excluded because the application
+  // page sends them back to /manage.
+  const { isGuestDueToError, isReviewer, hasRoleOrHigher } = usePermissionContext();
+  const canRedirect =
+    authenticated && !isGuestDueToError && !isReviewer && !hasRoleOrHigher(Role.MILESTONE_REVIEWER);
 
+  const milestone = useGranteeMilestoneRedirect({
+    enabled: canRedirect,
+    communityId,
+    programId,
+    projectUid: projectId,
+    whitelabelOrigin,
+  });
   const grantee = useGranteeApplicationAccess({
-    enabled: !isGuestDueToError,
+    enabled: canRedirect && !applicationId,
     communityId,
     programId,
     whitelabelOrigin,
   });
 
-  // Per-community applicant copy (configurable on the Access Denied page),
-  // falling back to the Karma default. Same public endpoint AccessDenied
-  // already reads, so React Query dedupes the request.
-  const { data: messages } = useAccessDeniedMessages(communityId);
-  const applicantMessage = substituteAccessDeniedTemplate(
-    messages?.applicantMessage ?? ACCESS_DENIED_DEFAULT_MESSAGES.applicant,
-    {
-      communityName: communityName ?? "this community",
-      communitySlug: communityId,
-      appUrl: "",
-      requiredRoles: "",
-      currentRoles: null,
-    }
-  );
+  const isResolving = !applicationId && (milestone.isResolving || grantee.isResolving);
 
-  // Complementary action — the denial message stays; this is added when the
-  // denied user turns out to be an applicant. It simply pops in once the lookup
-  // resolves, so there's no denial flash to guard against.
-  const secondaryAction =
-    grantee.isGrantee && !grantee.isError
-      ? {
-          label: CTA_LABEL[grantee.redirect.kind],
-          href: grantee.redirect.url,
-          message: applicantMessage,
-        }
-      : undefined;
+  let redirectUrl: string | null = null;
+  if (canRedirect && !isResolving) {
+    if (applicationId) {
+      redirectUrl = getApplicationDetailUrl(communityId, applicationId, whitelabelOrigin, { tab });
+    } else if (milestone.redirectUrl) {
+      redirectUrl = milestone.redirectUrl;
+    } else if (grantee.isGrantee && !grantee.isError) {
+      redirectUrl = grantee.redirect.url;
+    }
+  }
+
+  useEffect(() => {
+    if (redirectUrl) replace(redirectUrl);
+  }, [redirectUrl, replace]);
+
+  if (isResolving || redirectUrl) {
+    return (
+      <div className="flex w-full items-center justify-center min-h-[400px]">
+        <Spinner />
+      </div>
+    );
+  }
 
   return (
     <AccessDenied
@@ -87,7 +97,6 @@ export function ManageDeniedView({ communityId, communityName }: ManageDeniedVie
       communitySlug={communityId}
       communityName={communityName}
       cta={{ label: "Go to Community", href: PAGES.COMMUNITY.ALL_GRANTS(communityId) }}
-      secondaryAction={secondaryAction}
     />
   );
 }

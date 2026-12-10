@@ -3,53 +3,42 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ManageDeniedView } from "../ManageDeniedView";
 
 const h = vi.hoisted(() => ({
-  grantee: undefined as unknown,
+  replace: vi.fn(),
+  params: {} as Record<string, string>,
+  authenticated: true,
+  isWhitelabel: false,
+  permission: { isGuestDueToError: false, isReviewer: false, hasRoleOrHigher: () => false },
+  grantee: {} as Record<string, unknown>,
   granteeArgs: undefined as unknown,
-  accessDeniedProps: undefined as Record<string, unknown> | undefined,
-  isGuestDueToError: false,
+  milestone: { isResolving: false, redirectUrl: null as string | null },
 }));
 
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ communityId: "filecoin", programId: "101119" }),
+  useParams: () => h.params,
+  useRouter: () => ({ replace: h.replace }),
 }));
-
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ authenticated: h.authenticated }) }));
 vi.mock("@/utilities/whitelabel-context", () => ({
-  useWhitelabel: () => ({ isWhitelabel: false }),
+  useWhitelabel: () => ({ isWhitelabel: h.isWhitelabel }),
 }));
-
-vi.mock("@/hooks/useAccessDeniedMessages", () => ({
-  useAccessDeniedMessages: () => ({ data: { applicantMessage: null } }),
-}));
-
 vi.mock("@/src/core/rbac/context/permission-context", () => ({
-  usePermissionContext: () => ({ isGuestDueToError: h.isGuestDueToError }),
+  usePermissionContext: () => h.permission,
 }));
-
 vi.mock("@/src/core/rbac/hooks/use-grantee-application-access", () => ({
   useGranteeApplicationAccess: (args: unknown) => {
     h.granteeArgs = args;
     return h.grantee;
   },
 }));
-
-// Capture the props AccessDenied receives so we can assert the complementary
-// applicant action is passed (and the denial message is never replaced).
-vi.mock("@/src/components/ui/AccessDenied", () => ({
-  AccessDenied: (props: Record<string, unknown>) => {
-    h.accessDeniedProps = props;
-    const secondary = props.secondaryAction as { label?: string; href?: string } | undefined;
-    return (
-      <div data-testid="access-denied" data-community={props.communitySlug as string}>
-        {secondary ? (
-          <a data-testid="applicant-cta" href={secondary.href}>
-            {secondary.label}
-          </a>
-        ) : null}
-      </div>
-    );
-  },
+vi.mock("@/src/core/rbac/hooks/use-grantee-milestone-redirect", () => ({
+  useGranteeMilestoneRedirect: () => h.milestone,
 }));
+vi.mock("@/src/components/ui/AccessDenied", () => ({
+  AccessDenied: () => <div data-testid="access-denied" />,
+}));
+vi.mock("@/components/Utilities/Spinner", () => ({ Spinner: () => <div data-testid="spinner" /> }));
 
+const APPLICATION_URL = "/community/filecoin/applications/APP-1";
 const noGrantee = {
   isResolving: false,
   isGrantee: false,
@@ -60,74 +49,87 @@ const noGrantee = {
 const renderView = () =>
   render(<ManageDeniedView communityId="filecoin" communityName="Filecoin" />);
 
+const expectDenied = () => {
+  expect(screen.getByTestId("access-denied")).toBeInTheDocument();
+  expect(h.replace).not.toHaveBeenCalled();
+};
+
 describe("ManageDeniedView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState({}, "", "/");
+    h.params = { communityId: "filecoin", programId: "1508_42161" };
+    h.authenticated = true;
+    h.isWhitelabel = false;
+    h.permission = { isGuestDueToError: false, isReviewer: false, hasRoleOrHigher: () => false };
     h.grantee = noGrantee;
-    h.granteeArgs = undefined;
-    h.accessDeniedProps = undefined;
-    h.isGuestDueToError = false;
+    h.milestone = { isResolving: false, redirectUrl: null };
   });
 
-  it("scopes the applicant lookup to the route's community and program", () => {
-    renderView();
-    expect(h.granteeArgs).toMatchObject({
-      enabled: true,
-      communityId: "filecoin",
-      programId: "101119",
-    });
-  });
-
-  it("always renders the community denial (never replaced)", () => {
-    renderView();
-    expect(screen.getByTestId("access-denied")).toHaveAttribute("data-community", "filecoin");
-  });
-
-  it("adds a complementary application link for an applicant", () => {
-    h.grantee = {
-      ...noGrantee,
-      isGrantee: true,
-      redirect: { kind: "application", url: "/community/filecoin/applications/REF-1" },
-    };
+  it("sends a manage application link to that application, keeping the tab", () => {
+    window.history.replaceState({}, "", "/?tab=discussion");
+    h.params = { ...h.params, applicationId: "APP-1" };
     renderView();
 
-    // Denial still present...
-    expect(screen.getByTestId("access-denied")).toBeInTheDocument();
-    // ...plus the complementary applicant CTA.
-    const cta = screen.getByTestId("applicant-cta");
-    expect(cta).toHaveAttribute("href", "/community/filecoin/applications/REF-1");
-    expect(cta).toHaveTextContent("View your application");
+    expect(h.replace).toHaveBeenCalledWith(`${APPLICATION_URL}?tab=discussion`);
+    expect(screen.queryByTestId("access-denied")).not.toBeInTheDocument();
   });
 
-  it("labels the CTA for the dashboard when the applicant has multiple applications", () => {
-    h.grantee = {
-      ...noGrantee,
-      isGrantee: true,
-      redirect: { kind: "dashboard", url: "/dashboard" },
-    };
+  it("stays on the tenant domain in whitelabel mode", () => {
+    h.isWhitelabel = true;
+    h.params = { ...h.params, applicationId: "APP-1" };
     renderView();
-    expect(screen.getByTestId("applicant-cta")).toHaveTextContent("Go to your dashboard");
+
+    expect(h.replace).toHaveBeenCalledWith(`${window.location.origin}/applications/APP-1`);
   });
 
-  it("adds no complementary action when the user is not an applicant", () => {
+  it("sends a manage milestones link to the applicant's milestones tab", () => {
+    h.params = { ...h.params, projectId: "0xproject" };
+    h.milestone = { isResolving: false, redirectUrl: `${APPLICATION_URL}?tab=milestones` };
+    h.grantee = { ...noGrantee, isGrantee: true };
     renderView();
-    expect(screen.getByTestId("access-denied")).toBeInTheDocument();
-    expect(screen.queryByTestId("applicant-cta")).not.toBeInTheDocument();
-    expect(h.accessDeniedProps?.secondaryAction).toBeUndefined();
+
+    expect(h.replace).toHaveBeenCalledWith(`${APPLICATION_URL}?tab=milestones`);
   });
 
-  it("adds no complementary action when the lookup errored", () => {
+  it("sends an applicant on any other manage page to their application or dashboard", () => {
+    h.grantee = { ...noGrantee, isGrantee: true };
+    renderView();
+
+    expect(h.replace).toHaveBeenCalledWith("/dashboard");
+    expect(h.granteeArgs).toMatchObject({ enabled: true, programId: "1508" });
+  });
+
+  it("waits for the lookup instead of flashing the denial", () => {
+    h.grantee = { ...noGrantee, isResolving: true };
+    renderView();
+
+    expect(screen.getByTestId("spinner")).toBeInTheDocument();
+    expect(h.replace).not.toHaveBeenCalled();
+  });
+
+  it("denies a user with no application", () => {
+    renderView();
+    expectDenied();
+  });
+
+  it("denies when the applicant lookup failed", () => {
     h.grantee = { ...noGrantee, isGrantee: true, isError: true };
     renderView();
-    expect(screen.queryByTestId("applicant-cta")).not.toBeInTheDocument();
+    expectDenied();
   });
 
-  it("disables the lookup on a transient permission failure (undetermined, not denied)", () => {
-    h.isGuestDueToError = true;
+  it.each([
+    ["signed-out visitor", { authenticated: false }, {}],
+    ["failed permission lookup", {}, { isGuestDueToError: true }],
+    ["reviewer", {}, { isReviewer: true }],
+    ["milestone reviewer role", {}, { hasRoleOrHigher: () => true }],
+  ])("does not redirect on a %s", (_label, state, permission) => {
+    h.params = { ...h.params, applicationId: "APP-1" };
+    Object.assign(h, state);
+    Object.assign(h.permission, permission);
     renderView();
-    // Plain denial, and the lookup is disabled so we don't redirect an
-    // undetermined user.
-    expect(screen.getByTestId("access-denied")).toBeInTheDocument();
-    expect((h.granteeArgs as { enabled: boolean }).enabled).toBe(false);
+    expectDenied();
+    expect(h.granteeArgs).toMatchObject({ enabled: false });
   });
 });

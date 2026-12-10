@@ -48,6 +48,17 @@ describe("BentoTileExpandable", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("shows a group heading once above its rows", () => {
+    const grouped = rows(3).map((row, i) => ({ ...row, group: i < 2 ? "Kernel" : "Batch 3" }));
+    render(<BentoTileExpandable module={makeModule({ summary: { big: 3, rows: grouped } })} />);
+
+    expect(listItems().map((item) => item.textContent)).toEqual([
+      "KernelProject 1",
+      "Project 2",
+      "Batch 3Project 3",
+    ]);
+  });
+
   it("expands to every row and collapses back", () => {
     render(<BentoTileExpandable module={makeModule({ summary: { big: 9, rows: rows(9) } })} />);
 

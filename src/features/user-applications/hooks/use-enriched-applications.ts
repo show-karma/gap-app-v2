@@ -16,8 +16,8 @@ interface CommunityInfo {
  * Resolve those from each application's funding-program config (deduped by
  * programId), falling back to the app's own community fields.
  *
- * Returns the input array unchanged when a `communitySlug` scope is provided
- * (the rows already carry their community) or when nothing could be resolved.
+ * A `communitySlug` scope is stamped on the rows directly, with no fetch: the
+ * applications endpoint does not return the community.
  */
 export function useEnrichedApplications(
   applications: Application[],
@@ -47,7 +47,12 @@ export function useEnrichedApplications(
   });
 
   return useMemo(() => {
-    if (communitySlug) return applications;
+    if (communitySlug) {
+      return applications.map((app) => ({
+        ...app,
+        communitySlug: app.communitySlug || communitySlug,
+      }));
+    }
 
     const knownCommunities = chosenCommunities(true);
     const communityMap = new Map<string, CommunityInfo>();

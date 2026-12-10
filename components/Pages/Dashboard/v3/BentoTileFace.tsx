@@ -108,7 +108,7 @@ export const TileRowItem = memo(function TileRowItem({
 }) {
   const inner = (
     <>
-      <TileRowIcon row={row} />
+      {row.group ? null : <TileRowIcon row={row} />}
       <span
         className={cn(
           "overflow-hidden text-ellipsis whitespace-nowrap",

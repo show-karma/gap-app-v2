@@ -1,5 +1,6 @@
 import { isAddress } from "viem";
 import { z } from "zod";
+import { ATTESTATION_TEXT_MAX_LENGTH } from "@/utilities/attestationLimits";
 import { MESSAGES } from "@/utilities/messages";
 
 // Project details bundle four narrative fields into a single attestation. The whole
@@ -7,7 +8,7 @@ import { MESSAGES } from "@/utilities/messages";
 // resulting operation must fit under the bundler's gas limit — cost scales ~linearly
 // with the combined length. Cap the four fields together, not individually, since gas
 // is driven by their sum.
-export const PROJECT_DETAILS_MAX_LENGTH = 15000;
+export const PROJECT_DETAILS_MAX_LENGTH = ATTESTATION_TEXT_MAX_LENGTH;
 
 // Only surface the per-field live character counter as a field approaches the cap,
 // so shorter fields stay uncluttered.

@@ -20,6 +20,10 @@ import { useProjectImpacts } from "@/hooks/v2/useProjectImpacts";
 import { getProjectImpacts } from "@/services/project-impacts.service";
 import { useProjectStore } from "@/store";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_COMBINED_TOO_LONG_MESSAGE,
+  isAttestationTooLong,
+} from "@/utilities/attestationLimits";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
 import { sanitizeObject } from "@/utilities/sanitize";
@@ -102,6 +106,7 @@ const EditImpactFormBlock: FC<EditImpactFormBlockProps> = ({ onClose, impactId }
     }
   }, [impactToEdit, setValue]);
 
+  const isTooLong = isAttestationTooLong(work, impact, proof);
   const isDescriptionValid = impact.length >= 3;
 
   const onSubmit: SubmitHandler<UpdateType> = async (data) => {
@@ -322,6 +327,11 @@ const EditImpactFormBlock: FC<EditImpactFormBlockProps> = ({ onClose, impactId }
           </div>
         </div>
 
+        {isTooLong && (
+          <p role="alert" className="text-sm text-red-500">
+            {ATTESTATION_COMBINED_TOO_LONG_MESSAGE}
+          </p>
+        )}
         <div className="flex w-full flex-row gap-3 justify-end">
           {onClose && (
             <Button
@@ -341,7 +351,8 @@ const EditImpactFormBlock: FC<EditImpactFormBlockProps> = ({ onClose, impactId }
               !isDescriptionValid ||
               !work.length ||
               !proof.length ||
-              !impact.length
+              !impact.length ||
+              isTooLong
             }
             isLoading={isSubmitting || isLoading}
           >

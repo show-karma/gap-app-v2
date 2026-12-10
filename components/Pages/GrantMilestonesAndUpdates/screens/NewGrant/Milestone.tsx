@@ -13,6 +13,11 @@ import { Button } from "@/components/Utilities/Button";
 import { DatePicker } from "@/components/Utilities/DatePicker";
 import { MarkdownEditor } from "@/components/Utilities/MarkdownEditor";
 import { MarkdownPreview } from "@/components/Utilities/MarkdownPreview";
+import {
+  MILESTONE_DESCRIPTION_COUNTER_THRESHOLD,
+  MILESTONE_DESCRIPTION_MAX_LENGTH,
+  MILESTONE_DESCRIPTION_TOO_LONG_MESSAGE,
+} from "@/utilities/attestationLimits";
 import { formatDate } from "@/utilities/formatDate";
 import { formatMilestoneTitle } from "@/utilities/formatMilestoneTitle";
 import { useGrantFormStore } from "./store";
@@ -51,7 +56,10 @@ const milestoneSchema = z.object({
         path: ["dates", "startsAt"],
       }
     ),
-  description: z.string().optional(),
+  description: z
+    .string()
+    .max(MILESTONE_DESCRIPTION_MAX_LENGTH, { message: MILESTONE_DESCRIPTION_TOO_LONG_MESSAGE })
+    .optional(),
 });
 
 type MilestoneType = z.infer<typeof milestoneSchema>;
@@ -121,6 +129,11 @@ export const Milestone: FC<MilestoneProps> = ({ currentMilestone, index }) => {
           priority,
         },
       });
+    } else if (
+      milestonesForms[index].isValid &&
+      (watch("description")?.length ?? 0) > MILESTONE_DESCRIPTION_MAX_LENGTH
+    ) {
+      changeMilestoneForm(index, { ...milestonesForms[index], isValid: false });
     }
   }, [
     isValid,
@@ -159,6 +172,10 @@ export const Milestone: FC<MilestoneProps> = ({ currentMilestone, index }) => {
           <div className="mt-3 w-full bg-transparent" data-color-mode="light">
             <MarkdownEditor
               value={watch("description") || ""}
+              error={errors.description?.message}
+              characterLimit={MILESTONE_DESCRIPTION_MAX_LENGTH}
+              showCharacterCount
+              characterCountThreshold={MILESTONE_DESCRIPTION_COUNTER_THRESHOLD}
               onChange={(newValue: string) => {
                 setValue("description", newValue || "", {
                   shouldValidate: true,

@@ -32,6 +32,8 @@ interface MarkdownEditorProps {
   "aria-describedby"?: string;
   /** Maximum character length (default: 50000) */
   maxLength?: number;
+  /** Limit shown in the character count. Unlike `maxLength`, text over it is kept, not cut. */
+  characterLimit?: number;
   /** Show character count (default: false) */
   showCharacterCount?: boolean;
   /** Only render the character count once length reaches this threshold (default: 0 = always when showCharacterCount) */
@@ -100,6 +102,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   "data-field-id": dataFieldId,
   "aria-describedby": ariaDescribedBy,
   maxLength = DEFAULT_MAX_LENGTH,
+  characterLimit = maxLength,
   showCharacterCount = false,
   characterCountThreshold = 0,
   enablePreviewToggle = true,
@@ -149,11 +152,11 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   // Calculate character count info
   const characterInfo = useMemo(() => {
     const length = safeValue.length;
-    const percentage = length / maxLength;
+    const percentage = length / characterLimit;
     const isNearLimit = percentage >= WARNING_THRESHOLD;
-    const isAtLimit = length >= maxLength;
+    const isAtLimit = length >= characterLimit;
     return { length, percentage, isNearLimit, isAtLimit };
-  }, [safeValue, maxLength]);
+  }, [safeValue, characterLimit]);
 
   // Validate content
   const contentValidation = useMemo(() => validateMarkdownContent(safeValue), [safeValue]);
@@ -296,7 +299,7 @@ export const MarkdownEditor: FC<MarkdownEditorProps> = ({
                   : "text-gray-500 dark:text-gray-400"
             )}
           >
-            {characterInfo.length.toLocaleString()}/{maxLength.toLocaleString()}
+            {characterInfo.length.toLocaleString()}/{characterLimit.toLocaleString()}
           </p>
         )}
       </div>
