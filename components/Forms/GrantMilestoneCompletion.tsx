@@ -16,6 +16,10 @@ import type { UnifiedMilestone } from "@/types/v2/roadmap";
 import {
   ATTESTATION_TEXT_COUNTER_THRESHOLD,
   ATTESTATION_TEXT_MAX_LENGTH,
+  attestationsPerTransaction,
+  attestationTextBudget,
+  attestationTextLength,
+  deliverablesTooLongMessage,
 } from "@/utilities/attestationLimits";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
@@ -103,6 +107,13 @@ export const GrantMilestoneCompletionForm = ({
     },
   });
 
+  const grantsPerTransaction = attestationsPerTransaction(
+    milestone.mergedGrants?.map((grant) => grant.chainID) ?? []
+  );
+  const textLimit = Math.floor(attestationTextBudget(grantsPerTransaction) / grantsPerTransaction);
+  const isTooLong =
+    attestationTextLength([watch("description"), watch("deliverables")]) > textLimit;
+
   const onSubmit = async (data: MilestoneCompletedFormData) => {
     setIsCompleting(true);
     try {
@@ -148,13 +159,15 @@ export const GrantMilestoneCompletionForm = ({
           value={watch("description") || ""}
           onChange={(value: string) => setValue("description", value, { shouldValidate: true })}
           placeholderText="Describe what has been completed..."
-          characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+          characterLimit={textLimit}
           showCharacterCount
-          characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
+          characterCountThreshold={Math.min(ATTESTATION_TEXT_COUNTER_THRESHOLD, textLimit)}
         />
-        {errors.description && (
+        {isTooLong ? (
+          <span className="text-red-500 text-xs">{deliverablesTooLongMessage(textLimit)}</span>
+        ) : errors.description ? (
           <span className="text-red-500 text-xs">{errors.description.message}</span>
-        )}
+        ) : null}
       </div>
 
       <div className="flex w-full flex-row items-center gap-4 py-2">
@@ -262,7 +275,7 @@ export const GrantMilestoneCompletionForm = ({
         <Button
           type="submit"
           isLoading={isSubmitting || isCompleting}
-          disabled={isSubmitting || isCompleting || !isValid || isInvoiceUploading}
+          disabled={isSubmitting || isCompleting || !isValid || isTooLong || isInvoiceUploading}
           className="px-3 py-2 bg-brand-blue text-white"
         >
           Complete

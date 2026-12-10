@@ -14,6 +14,11 @@ import { useWallet } from "@/hooks/useWallet";
 import { useProjectUpdates } from "@/hooks/v2/useProjectUpdates";
 import { useProjectStore } from "@/store";
 import { api } from "@/utilities/api/client";
+import {
+  MILESTONE_DESCRIPTION_COUNTER_THRESHOLD,
+  MILESTONE_DESCRIPTION_MAX_LENGTH,
+  MILESTONE_DESCRIPTION_TOO_LONG_MESSAGE,
+} from "@/utilities/attestationLimits";
 import { getProjectObjectives } from "@/utilities/gapIndexerApi/getProjectObjectives";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
@@ -28,7 +33,10 @@ const objectiveSchema = z.object({
     .string()
     .min(3, { message: MESSAGES.PROJECT_OBJECTIVE_FORM.TITLE.MIN })
     .max(50, { message: MESSAGES.PROJECT_OBJECTIVE_FORM.TITLE.MAX }),
-  text: z.string().min(3, { message: MESSAGES.PROJECT_OBJECTIVE_FORM.TEXT }),
+  text: z
+    .string()
+    .min(3, { message: MESSAGES.PROJECT_OBJECTIVE_FORM.TEXT })
+    .max(MILESTONE_DESCRIPTION_MAX_LENGTH, { message: MILESTONE_DESCRIPTION_TOO_LONG_MESSAGE }),
 });
 
 type ObjectiveType = z.infer<typeof objectiveSchema>;
@@ -315,6 +323,9 @@ export const ProjectObjectiveForm = ({
           <MarkdownEditor
             placeholderText={MESSAGES.PROJECT_OBJECTIVE_FORM.TEXT}
             value={watch("text") || ""}
+            characterLimit={MILESTONE_DESCRIPTION_MAX_LENGTH}
+            showCharacterCount
+            characterCountThreshold={MILESTONE_DESCRIPTION_COUNTER_THRESHOLD}
             onChange={(newValue: string) => {
               setValue("text", newValue || "", {
                 shouldValidate: true,

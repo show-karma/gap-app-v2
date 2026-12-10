@@ -25,6 +25,12 @@ import { useProgressModalStore } from "@/store/modals/progress";
 import type { Grant } from "@/types/v2/grant";
 import * as milestoneEvents from "@/utilities/analytics/emitters/milestone";
 import { api } from "@/utilities/api/client";
+import {
+  attestationsPerTransaction,
+  attestationTextBudget,
+  MILESTONE_DESCRIPTION_COUNTER_THRESHOLD,
+  MILESTONE_DESCRIPTION_MAX_LENGTH,
+} from "@/utilities/attestationLimits";
 import { chainNameDictionary } from "@/utilities/chainNameDictionary";
 import { INDEXER } from "@/utilities/indexer";
 import { PAGES } from "@/utilities/pages";
@@ -90,6 +96,15 @@ export const UnifiedMilestoneScreen = () => {
     label: `${grant.details?.title || "Untitled Grant"}`,
     chainId: grant.chainID,
   }));
+
+  const grantsPerTransaction = attestationsPerTransaction(
+    grants.filter((grant) => selectedGrantIds.includes(grant.uid)).map((grant) => grant.chainID)
+  );
+  const descriptionLimit = Math.min(
+    MILESTONE_DESCRIPTION_MAX_LENGTH,
+    Math.floor(attestationTextBudget(grantsPerTransaction) / grantsPerTransaction)
+  );
+  const isDescriptionTooLong = (watch("description")?.length ?? 0) > descriptionLimit;
 
   const handleGrantSelectionChange = (selectedIds: string[]) => {
     setSelectedGrantIds(selectedIds);
@@ -532,12 +547,23 @@ export const UnifiedMilestoneScreen = () => {
                 value={field.value || ""}
                 onChange={(value: string) => field.onChange(value)}
                 placeholderText="Describe this milestone..."
+                characterLimit={descriptionLimit}
+                showCharacterCount
+                characterCountThreshold={Math.min(
+                  MILESTONE_DESCRIPTION_COUNTER_THRESHOLD,
+                  descriptionLimit
+                )}
               />
             )}
           />
-          {errors.description && (
+          {errors.description ? (
             <p className="text-red-500 text-sm">{errors.description.message}</p>
-          )}
+          ) : isDescriptionTooLong ? (
+            <p role="alert" className="text-red-500 text-sm">
+              This description is too long for {grantsPerTransaction} grants at once. Please keep it
+              to {descriptionLimit.toLocaleString("en-US")} characters or fewer.
+            </p>
+          ) : null}
         </div>
 
         {/* Grant-specific Fields - Only Show If Grants Selected */}
@@ -638,7 +664,7 @@ export const UnifiedMilestoneScreen = () => {
           </Button>
           <AttestationSubmit
             signerStatus={signerStatus}
-            disabled={!isValid}
+            disabled={!isValid || isDescriptionTooLong}
             isLoading={isPending}
             onConnectWallet={connectWallet}
             label="Create Milestone"

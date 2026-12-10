@@ -20,6 +20,12 @@ import { useEndorsementStore } from "@/store/modals/endorsement";
 import { useShareDialogStore } from "@/store/modals/shareDialog";
 import { track } from "@/utilities/analytics/client";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_TEXT_COUNTER_THRESHOLD,
+  ATTESTATION_TEXT_MAX_LENGTH,
+  ATTESTATION_TOO_LONG_MESSAGE,
+  isAttestationTooLong,
+} from "@/utilities/attestationLimits";
 import { INDEXER } from "@/utilities/indexer";
 import { PAGES } from "@/utilities/pages";
 import { sanitizeObject } from "@/utilities/sanitize";
@@ -33,6 +39,7 @@ export const EndorsementDialog: FC<EndorsementDialogProps> = () => {
 
   const { isEndorsementOpen: isOpen, setIsEndorsementOpen: setIsOpen } = useEndorsementStore();
   const [comment, setComment] = useState<string>("");
+  const isTooLong = isAttestationTooLong(comment);
   const project = useProjectStore((state) => state.project);
   const { switchChainAsync } = useWallet();
   const { setupChainAndWallet, smartWalletAddress } = useSetupChainAndWallet();
@@ -232,6 +239,10 @@ export const EndorsementDialog: FC<EndorsementDialogProps> = () => {
                   <MarkdownEditor
                     placeholderText="I'm endorsing this project because..."
                     value={comment}
+                    error={isTooLong ? ATTESTATION_TOO_LONG_MESSAGE : undefined}
+                    characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
+                    showCharacterCount
+                    characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
                     onChange={(newValue: string) => {
                       setComment(newValue || "");
                     }}
@@ -248,7 +259,7 @@ export const EndorsementDialog: FC<EndorsementDialogProps> = () => {
                   <Button
                     className="text-white text-lg bg-brand-blue border-brand-blue  hover:bg-brand-blue hover:text-white"
                     onClick={handleFunction}
-                    disabled={isLoading}
+                    disabled={isLoading || isTooLong}
                     isLoading={isLoading}
                   >
                     Endorse

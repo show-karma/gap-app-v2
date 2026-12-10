@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 import { Dialog, Transition } from "@headlessui/react";
 import { ContributorProfile } from "@show-karma/karma-gap-sdk";
 import { X } from "lucide-react";
@@ -21,6 +20,11 @@ import { useWallet } from "@/hooks/useWallet";
 import { useProjectStore } from "@/store";
 import { useContributorProfileModalStore } from "@/store/modals/contributorProfile";
 import { api } from "@/utilities/api/client";
+/* eslint-disable @next/next/no-img-element */
+import {
+  ATTESTATION_TEXT_MAX_LENGTH,
+  ATTESTATION_TOO_LONG_MESSAGE,
+} from "@/utilities/attestationLimits";
 import { compareAllWallets } from "@/utilities/auth/compare-all-wallets";
 import { INDEXER } from "@/utilities/indexer";
 import { gapSupportedNetworks, getChainIdByName } from "@/utilities/network";
@@ -31,7 +35,10 @@ import { requiredString } from "@/utilities/validation/zod-primitives";
 
 const profileSchema = z.object({
   name: requiredString("Name", { min: 3, messages: { min: "This name is too short" } }),
-  aboutMe: z.string().optional(),
+  aboutMe: z
+    .string()
+    .max(ATTESTATION_TEXT_MAX_LENGTH, { message: ATTESTATION_TOO_LONG_MESSAGE })
+    .optional(),
   github: z
     .string()
     .refine((value) => urlRegex.test(value), {

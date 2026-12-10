@@ -22,6 +22,10 @@ import { useProjectImpacts } from "@/hooks/v2/useProjectImpacts";
 import { getProjectImpacts } from "@/services/project-impacts.service";
 import { useProjectStore } from "@/store";
 import { api } from "@/utilities/api/client";
+import {
+  ATTESTATION_COMBINED_TOO_LONG_MESSAGE,
+  isAttestationTooLong,
+} from "@/utilities/attestationLimits";
 import { INDEXER } from "@/utilities/indexer";
 import { MESSAGES } from "@/utilities/messages";
 import { sanitizeObject } from "@/utilities/sanitize";
@@ -159,6 +163,7 @@ export const AddImpactScreen: FC<AddImpactScreenProps> = () => {
     }
   };
 
+  const isTooLong = isAttestationTooLong(work, impact, proof);
   const isDescriptionValid = !!proof.length || !!impact.length;
 
   return (
@@ -260,6 +265,11 @@ export const AddImpactScreen: FC<AddImpactScreenProps> = () => {
               />
             </div>
           </div>
+          {isTooLong && (
+            <p role="alert" className="text-sm text-red-500">
+              {ATTESTATION_COMBINED_TOO_LONG_MESSAGE}
+            </p>
+          )}
           <div className="flex w-full flex-row-reverse">
             <Button
               type="submit"
@@ -270,7 +280,8 @@ export const AddImpactScreen: FC<AddImpactScreenProps> = () => {
                 !isDescriptionValid ||
                 !work.length ||
                 !proof.length ||
-                !impact.length
+                !impact.length ||
+                isTooLong
               }
               isLoading={isSubmitting || isLoading}
             >

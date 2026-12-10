@@ -5,7 +5,7 @@ export const MESSAGES = {
       MAX: "Title must be less than 50 characters",
     },
     DETAILS_MAX:
-      "Your description, problem, solution and mission summary are too long combined. Please keep them to 15,000 characters or fewer in total.",
+      "Your description, problem, solution and mission summary are too long combined. Please keep them to 12,000 characters or fewer in total.",
     RECIPIENT: "Invalid address",
     TAGS: "Each category must be at least 3 characters",
     SOCIALS: {

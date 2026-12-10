@@ -2,7 +2,6 @@
 
 import { PaperClipIcon, PencilSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { zodResolver } from "@hookform/resolvers/zod";
-
 import type { IMilestoneCompleted } from "@show-karma/karma-gap-sdk/core/class/karma-indexer/api/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
@@ -34,6 +33,8 @@ import { api } from "@/utilities/api/client";
 import {
   ATTESTATION_TEXT_COUNTER_THRESHOLD,
   ATTESTATION_TEXT_MAX_LENGTH,
+  deliverablesTooLongMessage,
+  isAttestationTooLong,
 } from "@/utilities/attestationLimits";
 import { hasAnyDirtyField } from "@/utilities/hasAnyDirtyField";
 import {
@@ -636,6 +637,8 @@ export const MilestoneUpdateForm: FC<MilestoneUpdateFormProps> = ({
     [grants, milestone.refUID]
   );
 
+  const isTooLong = isAttestationTooLong(watch("description"), watch("deliverables"));
+
   return (
     <form className="flex w-full flex-col" onSubmit={handleSubmit(onSubmit)}>
       <div className="flex w-full flex-col items-start gap-2">
@@ -644,7 +647,7 @@ export const MilestoneUpdateForm: FC<MilestoneUpdateFormProps> = ({
           <div className="w-full" data-color-mode="light">
             <MarkdownEditor
               value={watch("description") || ""}
-              error={errors.description?.message}
+              error={isTooLong ? deliverablesTooLongMessage() : undefined}
               characterLimit={ATTESTATION_TEXT_MAX_LENGTH}
               showCharacterCount
               characterCountThreshold={ATTESTATION_TEXT_COUNTER_THRESHOLD}
@@ -765,7 +768,9 @@ export const MilestoneUpdateForm: FC<MilestoneUpdateFormProps> = ({
         <Button
           type="submit"
           isLoading={isSubmitLoading}
-          disabled={isSubmitLoading || !isValid || isInvoiceCheckLoading || isInvoiceUploading}
+          disabled={
+            isSubmitLoading || !isValid || isTooLong || isInvoiceCheckLoading || isInvoiceUploading
+          }
           className="flex h-min w-max flex-row gap-2 items-center rounded bg-brand-blue px-4 py-2.5 hover:bg-brand-blue"
         >
           <p className="text-base font-semibold text-white ">
