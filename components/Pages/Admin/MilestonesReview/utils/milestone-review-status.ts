@@ -130,25 +130,11 @@ export function getMilestoneStatus(milestone: GrantMilestoneWithCompletion): Mil
   return MilestoneReviewStatus.Pending;
 }
 
-/**
- * Sort milestones: non-verified first by due date ascending,
- * then verified milestones by due date ascending.
- */
 export function sortMilestones(
-  milestones: GrantMilestoneWithCompletion[],
-  statusFn: (m: GrantMilestoneWithCompletion) => MilestoneReviewStatus = getMilestoneStatus
+  milestones: GrantMilestoneWithCompletion[]
 ): GrantMilestoneWithCompletion[] {
-  // Verified and cancelled milestones are terminal — sort them to the bottom.
-  const isTerminal = (m: GrantMilestoneWithCompletion) => {
-    const status = statusFn(m);
-    return status === MilestoneReviewStatus.Verified || status === MilestoneReviewStatus.Cancelled
-      ? 1
-      : 0;
-  };
-  return [...milestones].sort((a, b) => {
-    const aTerminal = isTerminal(a);
-    const bTerminal = isTerminal(b);
-    if (aTerminal !== bTerminal) return aTerminal - bTerminal;
-    return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-  });
+  return [...milestones].sort(
+    (a, b) =>
+      new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime() || a.uid.localeCompare(b.uid)
+  );
 }

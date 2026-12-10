@@ -19,9 +19,10 @@ const COMMUNITY = "test-community";
 const PROGRAM = "prog-1";
 const PROJECT = "project-uid-1";
 
-const makeApp = (referenceNumber: string, projectUID?: string) => ({
+const makeApp = (referenceNumber: string, projectUID?: string, programId = PROGRAM) => ({
   referenceNumber,
   projectUID,
+  programId,
 });
 
 const makeResponse = (apps: Array<{ referenceNumber: string; projectUID?: string }>) => ({
@@ -62,7 +63,11 @@ describe("useGranteeMilestoneRedirect", () => {
 
   it("links to the milestones tab of the application matching this project", async () => {
     mockFetchUserApplications.mockResolvedValue(
-      makeResponse([makeApp("REF-OTHER", "other-project"), makeApp("REF-MATCH", PROJECT)])
+      makeResponse([
+        makeApp("REF-OTHER", "other-project"),
+        makeApp("REF-OTHER-PROGRAM", PROJECT, "prog-2"),
+        makeApp("REF-MATCH", PROJECT),
+      ])
     );
 
     const { result } = render();

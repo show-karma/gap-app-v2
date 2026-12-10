@@ -234,25 +234,13 @@ describe("sortMilestones", () => {
 
   const late = (dueDate: string) => makeMilestone({ uid: `l-${dueDate}`, dueDate });
 
-  it("sorts non-verified milestones before verified ones", () => {
-    const milestones = [verified("2025-01-01"), pending("2025-06-01"), notStarted("2025-03-01")];
-    const sorted = sortMilestones(milestones);
-    const uids = sorted.map((m) => m.uid);
-    expect(uids).toEqual(["ns-2025-03-01", "p-2025-06-01", "v-2025-01-01"]);
-  });
-
-  it("sorts by due date ascending within non-verified group", () => {
-    const milestones = [pending("2025-06-01"), notStarted("2025-01-01"), pending("2025-03-01")];
-    const sorted = sortMilestones(milestones);
-    const uids = sorted.map((m) => m.uid);
-    expect(uids).toEqual(["ns-2025-01-01", "p-2025-03-01", "p-2025-06-01"]);
-  });
-
-  it("sorts by due date ascending within verified group", () => {
-    const milestones = [verified("2025-12-01"), verified("2025-02-01"), verified("2025-07-01")];
-    const sorted = sortMilestones(milestones);
-    const uids = sorted.map((m) => m.uid);
-    expect(uids).toEqual(["v-2025-02-01", "v-2025-07-01", "v-2025-12-01"]);
+  it("sorts by due date regardless of status", () => {
+    const milestones = [pending("2025-06-01"), notStarted("2025-03-01"), verified("2025-01-01")];
+    expect(sortMilestones(milestones).map((m) => m.uid)).toEqual([
+      "v-2025-01-01",
+      "ns-2025-03-01",
+      "p-2025-06-01",
+    ]);
   });
 
   it("does not mutate the original array", () => {
@@ -271,14 +259,5 @@ describe("sortMilestones", () => {
     const sorted = sortMilestones(milestones);
     expect(sorted).toHaveLength(1);
     expect(sorted[0].uid).toBe("ns-2025-01-01");
-  });
-
-  it("accepts a custom status function", () => {
-    const milestones = [notStarted("2025-06-01"), notStarted("2025-01-01")];
-    // Force first milestone to be treated as verified via custom statusFn
-    const sorted = sortMilestones(milestones, (m) =>
-      m.uid === "ns-2025-06-01" ? MilestoneReviewStatus.Verified : MilestoneReviewStatus.NotStarted
-    );
-    expect(sorted.map((m) => m.uid)).toEqual(["ns-2025-01-01", "ns-2025-06-01"]);
   });
 });
