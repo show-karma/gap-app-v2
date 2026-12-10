@@ -141,14 +141,13 @@ export const useMilestoneEdit = (options?: UseMilestoneEditOptions) => {
 
     if (options?.programId) {
       const reportKey = QUERY_KEYS.COMMUNITY.REPORT_MILESTONES("", 0, "", "", [])[0];
-      const pendingKey = QUERY_KEYS.COMMUNITY.PENDING_VERIFICATION("", 0, [])[0];
       const grantMilestonesKey = QUERY_KEYS.MILESTONES.PROJECT_GRANT_MILESTONES("", "")[0];
 
       invalidations.push(
         queryClient.invalidateQueries({
           predicate: (query) => {
             const key = query.queryKey[0];
-            return key === reportKey || key === pendingKey || key === grantMilestonesKey;
+            return key === reportKey || key === grantMilestonesKey;
           },
         })
       );

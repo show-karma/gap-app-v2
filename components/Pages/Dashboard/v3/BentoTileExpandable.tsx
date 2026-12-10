@@ -131,11 +131,25 @@ function ExpandableRows({
           scrollsInside && !scrolledToEnd && BOTTOM_FADE_CLASS
         )}
       >
-        {(rows.length > 0 ? visibleRows : [CAUGHT_UP_ROW]).map((row, index) => (
-          <li key={rowKey(row, index)}>
+        {(rows.length > 0 ? visibleRows : [CAUGHT_UP_ROW]).map((row, index, list) => (
+          <li
+            key={rowKey(row, index)}
+            className={index >= PREVIEW_ROWS ? REVEAL_ROW_CLASS : undefined}
+          >
+            {row.group && row.group !== list[index - 1]?.group ? (
+              <p
+                className={cn(
+                  "m-0 mb-1 flex min-w-0 items-center gap-[9px] text-[13px] font-[550] text-sf-ink-soft",
+                  index > 0 && "mt-2"
+                )}
+              >
+                <row.icon className="h-[13px] w-[13px] flex-none text-sf-muted" aria-hidden />
+                <span className="truncate">{row.group}</span>
+              </p>
+            ) : null}
             <TileRowItem
               row={row}
-              className={index >= PREVIEW_ROWS ? REVEAL_ROW_CLASS : undefined}
+              className={row.group ? "pl-[22px] font-normal text-sf-muted" : undefined}
             />
           </li>
         ))}

@@ -22,8 +22,14 @@ export interface TileRow {
   /** Optional logo (project/community). Falls back to `icon` when absent. */
   imageUrl?: string;
   label: string;
-  sublabel?: string;
+  /** Consecutive rows sharing a group are listed under one heading. */
+  group?: string;
+  subItems?: {
+    defaultExpanded: boolean;
+    items: Array<{ label: string; href: string }>;
+  };
   badge?: { tone: BadgeTone; label: string };
+  badgeHref?: string;
   /**
    * Deep-link to the page this row's work lives on (e.g. a project's milestones,
    * a community's pending applications). When set, the row renders as its own

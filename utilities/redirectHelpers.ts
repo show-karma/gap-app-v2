@@ -5,7 +5,7 @@ import { FRONTEND_NEXTJS_ROUTES } from "./frontendNextjsRoutes";
 
 /**
  * Get the governance subdomain based on environment
- * - Production: gov.karmahq.xyz
+ * - Production: gov.karmahq.org
  * - Staging: govstag.karmahq.xyz
  */
 function getGovSubdomain(): string {
@@ -36,7 +36,7 @@ export function shouldRedirectToGov(path: string): boolean {
 
 /**
  * Create redirect response to governance subdomain (environment-aware)
- * - Production: Redirects to gov.karmahq.xyz
+ * - Production: Redirects to gov.karmahq.org
  * - Staging: Redirects to govstag.karmahq.xyz
  */
 export function redirectToGov(request: NextRequest): NextResponse {
