@@ -687,7 +687,10 @@ function MilestonesReviewPageContent({
   const grantUIDsForAllocations = useMemo(() => (grantUid ? [grantUid] : []), [grantUid]);
   const { allocationMap } = useMilestoneAllocationsByGrants(grantUIDsForAllocations);
 
-  const milestones = data?.grantMilestones ?? EMPTY_MILESTONES;
+  const milestones = useMemo(
+    () => sortMilestones(data?.grantMilestones ?? EMPTY_MILESTONES),
+    [data?.grantMilestones]
+  );
   const selectedMilestone = useMemo(
     () => milestones.find((milestone) => milestone.uid === selectedMilestoneUid) ?? null,
     [milestones, selectedMilestoneUid]
@@ -730,14 +733,10 @@ function MilestonesReviewPageContent({
     return "all";
   }, [statusFilter]);
 
-  // Single-pass: group milestones by status, derive counts, filter, and sort.
-  // Sort: non-verified by due date asc first, verified by due date asc last.
   const { filteredMilestones, counts } = useMemo(() => {
-    const statusMap = new Map<GrantMilestoneWithCompletion, MilestoneReviewStatus>();
     const grouped = new Map<MilestoneReviewStatus, GrantMilestoneWithCompletion[]>();
     for (const m of milestones) {
       const s = getMilestoneStatus(m);
-      statusMap.set(m, s);
       let group = grouped.get(s);
       if (!group) {
         group = [];
@@ -762,9 +761,8 @@ function MilestonesReviewPageContent({
     };
 
     const filtered = activeFilter === "all" ? milestones : (grouped.get(activeFilter) ?? []);
-    const sorted = sortMilestones(filtered, (m) => statusMap.get(m) ?? getMilestoneStatus(m));
 
-    return { filteredMilestones: sorted, counts };
+    return { filteredMilestones: filtered, counts };
   }, [milestones, activeFilter]);
 
   // Show loading while checking authorization
