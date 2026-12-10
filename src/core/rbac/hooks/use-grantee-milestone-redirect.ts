@@ -75,7 +75,9 @@ export function useGranteeMilestoneRedirect({
   // infinite spinner for disabled callers.
   const isResolving = isEnabled ? query.isPending : false;
 
-  const match = query.data?.applications?.find((app) => app.projectUID === projectUid);
+  const match = query.data?.applications?.find(
+    (app) => app.projectUID === projectUid && app.programId === programId
+  );
   const redirectUrl =
     match?.referenceNumber && communityId
       ? getApplicationDetailUrl(communityId, match.referenceNumber, whitelabelOrigin, {
