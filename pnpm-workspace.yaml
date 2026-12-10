@@ -53,4 +53,9 @@ patchedDependencies:
   #   prerender-only one with no page (`/t/karma/project/[projectId]`), both for pages
   #   generated at build and for those cached at runtime.
   '@opennextjs/aws@4.1.15': patches/@opennextjs__aws@4.1.15.patch
+  # Also in this patch, not upstream yet (still in 1.20.20): the build inlines the
+  # manifests of routes in dot folders (app/.well-known/...). glob skips those by
+  # default, so their routes never set Next's manifests singleton and every
+  # `"use cache"` call in them threw "The manifests singleton was not initialized"
+  # (Sentry GAP-FRONTEND-2A0; __tests__/unit/cloudflare/opennext-load-manifest.test.ts).
   '@opennextjs/cloudflare@1.20.16': patches/@opennextjs__cloudflare@1.20.16.patch

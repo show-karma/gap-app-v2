@@ -230,6 +230,31 @@ index 0000000000000000000000000000000000000000..265ad9e8b56ff149b688a74e5242f680
 +    return require("${cacheComponentsSchedulerModule}").runInSequentialTasks(first, ...rest);
 +  }
 +`;
+diff --git a/dist/cli/build/patches/plugins/load-manifest.js b/dist/cli/build/patches/plugins/load-manifest.js
+index 41be72d4de4fc4a0a8d8394170607f57838f770a..1008083088c6f28340dc73b46bca504370a8a04a 100644
+--- a/dist/cli/build/patches/plugins/load-manifest.js
++++ b/dist/cli/build/patches/plugins/load-manifest.js
+@@ -94,6 +94,9 @@ async function getReadInlinedManifestCode(buildOpts) {
+     ], {
+         windowsPathsNoEscape: true,
+         nodir: true,
++        // Routes can live in dot folders (`app/.well-known/...`), which glob
++        // skips by default.
++        dot: true,
+     });
+     const returnManifests = (await Promise.all(manifests.map(async (manifest) => `
+ if (path.endsWith("${normalizePath("/" + relative(dotNextDir, manifest))}")) {
+@@ -180,6 +183,10 @@ async function getEvalManifestRule(buildOpts) {
+     const manifestPaths = await glob(join(baseDir, "**/*_client-reference-manifest.js"), {
+         windowsPathsNoEscape: true,
+         nodir: true,
++        // Routes can live in dot folders (`app/.well-known/...`), which glob
++        // skips by default. A route without its manifest never sets Next's
++        // manifests singleton, so `"use cache"` in it throws.
++        dot: true,
+     });
+     // Map of factored large objects (variable name -> {...})
+     const factoredObjects = new Map();
 diff --git a/dist/cli/build/patches/plugins/module-loading.js b/dist/cli/build/patches/plugins/module-loading.js
 index 8146287814f2f7558b96baf04de2ec3241b33698..df01b7c992ecc7da9de6b9e23cbfc7de8c4d10e4 100644
 --- a/dist/cli/build/patches/plugins/module-loading.js
