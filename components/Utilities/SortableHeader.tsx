@@ -7,6 +7,7 @@ interface SortableHeaderProps<F extends string> {
   sortBy: F | null;
   sortOrder: string;
   onSort: (field: F) => void;
+  className?: string;
 }
 
 /**
@@ -20,10 +21,11 @@ export function SortableHeader<F extends string>({
   sortBy,
   sortOrder,
   onSort,
+  className,
 }: SortableHeaderProps<F>) {
   const isActive = sortBy === field;
   return (
-    <th scope="col" className="h-11 px-4 text-left align-middle font-medium">
+    <th scope="col" className={cn("h-11 px-4 text-left align-middle font-medium", className)}>
       <button
         type="button"
         aria-label={`Sort by ${label}`}

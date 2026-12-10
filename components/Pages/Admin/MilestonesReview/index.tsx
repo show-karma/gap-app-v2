@@ -601,10 +601,9 @@ function MilestonesReviewPageContent({
       return { url: applicationDetailUrl, label: "Back to Application" };
     }
 
-    // Default: back to milestones report
     return {
-      url: PAGES.ADMIN.MILESTONES(communityId),
-      label: "Back to Milestones Report",
+      url: PAGES.MANAGE.ACTION_ITEMS(communityId),
+      label: "Back to Action Items",
     };
   }, [referrer, applicationDetailUrl, communityId]);
 
@@ -791,7 +790,7 @@ function MilestonesReviewPageContent({
         title="Milestone review access required"
         {...milestoneReviewDenial()}
         communitySlug={communityId}
-        cta={{ label: "Back to Milestones Report", href: PAGES.ADMIN.MILESTONES(communityId) }}
+        cta={{ label: "Back to Action Items", href: PAGES.MANAGE.ACTION_ITEMS(communityId) }}
       />
     );
   }

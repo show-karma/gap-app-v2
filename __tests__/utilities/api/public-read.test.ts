@@ -71,9 +71,9 @@ describe("D2 — indexer auth posture of the public loaders' endpoints", () => {
         "services/project.service.ts",
         "utilities/queries/v2/getCommunityData.ts",
         "src/features/funding-map/services/funding-programs.service.ts",
-        // Joined in the pre-flip cleanup: its two server readers (the manage
-        // portfolio-reports config and milestones-report pages) were still
-        // reaching cookies() through the default authorized read.
+        // Joined in the pre-flip cleanup: its server reader (the manage
+        // portfolio-reports config page) was still reaching cookies()
+        // through the default authorized read.
         "services/community-programs.service.ts",
       ])
     );
