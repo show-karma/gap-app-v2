@@ -390,6 +390,22 @@ async function requestApplicationsExport(
   return { data: response.data, filename };
 }
 
+const INTERNAL_EVALUATION_POLL_INTERVAL_MS = 5_000;
+const INTERNAL_EVALUATION_MAX_POLLS = 60;
+
+async function waitForInternalEvaluation(referenceNumber: string): Promise<void> {
+  for (let poll = 0; poll < INTERNAL_EVALUATION_MAX_POLLS; poll++) {
+    await new Promise((resolve) => setTimeout(resolve, INTERNAL_EVALUATION_POLL_INTERVAL_MS));
+    const application = await fundingApplicationsAPI
+      .getApplicationByReference(referenceNumber)
+      .catch(() => null);
+    const status = application?.internalAIEvaluation?.status;
+    if (status === "completed") return;
+    if (status === "failed") throw new Error("Internal AI evaluation failed. Please try again.");
+  }
+  throw new Error("The evaluation is taking longer than expected. Refresh the page in a moment.");
+}
+
 export const fundingApplicationsAPI = {
   /**
    * Submit a new funding application
@@ -628,6 +644,7 @@ export const fundingApplicationsAPI = {
   async runInternalAIEvaluation(referenceNumber: string): Promise<{
     success: boolean;
     referenceNumber: string;
+    status?: "pending" | "completed" | "failed";
     evaluation: string;
     promptId: string;
     updatedAt: string;
@@ -638,6 +655,9 @@ export const fundingApplicationsAPI = {
       {},
       { timeout: 90000 }
     );
+    if (response.data.status === "pending") {
+      await waitForInternalEvaluation(referenceNumber);
+    }
     return response.data;
   },
 

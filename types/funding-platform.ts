@@ -200,6 +200,7 @@ export interface IFundingApplication {
     evaluation?: string;
     promptId?: string;
     evaluatedAt?: string | Date;
+    status?: "pending" | "completed" | "failed";
   };
   appReviewers?: string[]; // Array of program reviewer addresses assigned to this application
   milestoneReviewers?: string[]; // Array of milestone reviewer addresses assigned to this application
