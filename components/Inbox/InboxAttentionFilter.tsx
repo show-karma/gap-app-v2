@@ -42,7 +42,7 @@ interface InboxAttentionFilterProps {
 }
 
 /** Maps a stage onto its counter in the stats payload. */
-export const STAT_KEY: Record<InboxAttentionReason, keyof IReviewerInboxStats> = {
+const STAT_KEY: Record<InboxAttentionReason, keyof IReviewerInboxStats> = {
   past_due: "pastDue",
   awaiting_review: "awaitingReview",
   awaiting_invoice: "awaitingInvoice",

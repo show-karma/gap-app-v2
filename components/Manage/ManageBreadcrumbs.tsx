@@ -35,6 +35,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   "question-builder": "Form Builder",
   setup: "Setup",
   milestones: "Milestones",
+  "milestones-report": "Milestones",
   "edit-categories": "Categories",
   "edit-projects": "Projects",
   "manage-indicators": "Impact Measurement",

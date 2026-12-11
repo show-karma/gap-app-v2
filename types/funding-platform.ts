@@ -349,10 +349,6 @@ export type InboxKindFilter = "application" | "milestone";
  */
 export type ReviewerInboxSort = "priority" | "follow_up_date";
 
-export type ReviewerInboxScope = "assigned" | "program";
-
-export type ReviewerInboxBucket = "action" | "waiting" | "done";
-
 export interface IReviewerInboxItem {
   id: string;
   kind: "application" | "milestone";
@@ -396,7 +392,6 @@ export interface IReviewerInboxStats {
   overdue: number;
   applications: number;
   milestones: number;
-  drafts?: number;
 
   /** Admin queue counters, over the full feed. Absent for reviewer scope. */
   pastDue?: number;

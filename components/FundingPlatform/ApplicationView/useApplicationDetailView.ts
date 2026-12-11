@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import type { ApplicationStatus } from "@/components/FundingPlatform/ApplicationView/HeaderActions";
@@ -57,7 +56,21 @@ const KNOWN_TAB_IDS = [
 ] as const;
 type KnownTabId = (typeof KNOWN_TAB_IDS)[number];
 
-type ApplicationViewMode = "details" | "changes";
+function syncTabParam(tabId: KnownTabId) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  if (tabId === "application") {
+    params.delete("tab");
+  } else {
+    params.set("tab", tabId);
+  }
+  const query = params.toString();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    query ? `${window.location.pathname}?${query}` : window.location.pathname
+  );
+}
 
 export function isKnownTabId(value: string | null): value is KnownTabId {
   return value !== null && (KNOWN_TAB_IDS as readonly string[]).includes(value);
@@ -97,17 +110,13 @@ export function useApplicationDetailView({
 
   const searchParams = useSearchParams();
   const shouldOpenEdit = searchParams.get("edit") === "true";
-  const [tabParam, setTabParam] = useQueryState("tab");
-  const [modeParam, setModeParam] = useQueryState("mode");
+  // ?tab=comments from TG notification deep-link
+  const tabParam = searchParams.get("tab");
 
   const { address: currentUserAddress } = useAuth();
 
-  const applicationViewMode: ApplicationViewMode = modeParam === "changes" ? "changes" : "details";
-  const setApplicationViewMode = useCallback(
-    (mode: ApplicationViewMode) =>
-      void setModeParam(mode === "changes" ? mode : null, { history: "replace" }),
-    [setModeParam]
-  );
+  // Details/Changes toggle owned by the Application tab
+  const [applicationViewMode, setApplicationViewMode] = useState<"details" | "changes">("details");
 
   // Active-tab id — used to gate the milestones admin refetch hook (don't poll
   // when admin is looking at AI Analysis or Comments). Seeded from `?tab=` so
@@ -116,13 +125,12 @@ export function useApplicationDetailView({
   const [activeTabId, setActiveTabIdState] = useState<KnownTabId>(() =>
     isKnownTabId(tabParam) ? tabParam : "application"
   );
-  const setActiveTabId = useCallback(
-    (tabId: KnownTabId) => {
-      setActiveTabIdState(tabId);
-      void setTabParam(tabId === "application" ? null : tabId, { history: "replace" });
-    },
-    [setTabParam]
-  );
+  // Mirrors the tab into `?tab=` with history.replaceState, not router.replace:
+  // a router navigation would race in-flight link clicks.
+  const setActiveTabId = useCallback((tabId: KnownTabId) => {
+    setActiveTabIdState(tabId);
+    syncTabParam(tabId);
+  }, []);
 
   // Tab the user was on when they opened a version diff, and the anchor waiting
   // to be scrolled into view once its owning tab mounts.
@@ -384,21 +392,20 @@ export function useApplicationDetailView({
 
   const handlePendingScrollHandled = useCallback(() => setPendingScrollAnchorId(null), []);
 
+  // Milestone review URL — only when approved and a projectUID exists
   const milestoneReviewUrl = useMemo(() => {
-    if (
-      application?.status?.toLowerCase() === "approved" &&
-      application.projectUID &&
-      application.referenceNumber
-    ) {
-      return PAGES.MANAGE.ACTION_ITEM_MILESTONES(communityId, application.referenceNumber);
+    if (application?.status?.toLowerCase() === "approved" && application?.projectUID) {
+      return `${PAGES.MANAGE.FUNDING_PLATFORM.MILESTONES(communityId, combinedProgramId, application.projectUID)}?from=application`;
     }
     return null;
-  }, [application?.status, application?.projectUID, application?.referenceNumber, communityId]);
+  }, [application?.status, application?.projectUID, communityId, combinedProgramId]);
 
-  const canJudge = !!application && canViewReviewerDiscussion;
-  const isUnderReview = application?.status.toLowerCase() === "under_review";
-  const canGiveVerdict = canJudge && isUnderReview;
-  const showVerdictReadOnly = canJudge && !isUnderReview;
+  // Reviewers record a verdict in Reviewer Discussion; admins approve or reject.
+  const canGiveVerdict =
+    !!application &&
+    isReviewer &&
+    !isAdmin &&
+    !["draft", "approved", "rejected"].includes(application.status.toLowerCase());
 
   const openVerdict = useCallback(() => {
     setSelectedStatus(null);
@@ -479,7 +486,6 @@ export function useApplicationDetailView({
     handleStatusChangeCancel,
     // Reviewer verdict
     canGiveVerdict,
-    showVerdictReadOnly,
     isVerdictOpen,
     openVerdict,
     closeVerdict,

@@ -108,6 +108,10 @@ vi.mock("@/components/Pages/Admin/PortfolioReports/ReportConfigPage", () => ({
   ReportConfigPage: () => <div data-testid="report-config-page">ReportConfig</div>,
 }));
 
+vi.mock("@/components/Pages/Admin/ReportMilestonePage", () => ({
+  ReportMilestonePage: () => <div data-testid="report-milestone-page">ReportMilestone</div>,
+}));
+
 vi.mock("@/components/Pages/Communities/TracksAdminPage", () => ({
   TracksAdminPage: () => <div data-testid="tracks-admin-page">TracksAdmin</div>,
 }));
@@ -233,6 +237,15 @@ describe("Community async server pages — happy path", () => {
       }
     );
     expect(screen.getByTestId("tracks-admin-page")).toBeInTheDocument();
+  });
+
+  it("/manage/milestones-report renders ReportMilestonePage", async () => {
+    await renderAsyncPage(
+      () =>
+        import("@/app/t/[tenant]/(chrome)/community/[communityId]/manage/milestones-report/page"),
+      { params: Promise.resolve({ communityId: "c1" }) }
+    );
+    expect(screen.getByTestId("report-milestone-page")).toBeInTheDocument();
   });
 
   it("/(with-header)/projects renders CommunityGrants", async () => {

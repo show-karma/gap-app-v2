@@ -2,7 +2,6 @@
 
 import React, { type FC } from "react";
 import { ATTENTION_META, FOLLOW_UP_FILTER_LABEL } from "@/components/Inbox/attentionMeta";
-import { STAT_KEY } from "@/components/Inbox/InboxAttentionFilter";
 import { Button } from "@/components/ui/button";
 import type {
   InboxKindFilter,
@@ -80,39 +79,14 @@ const InboxViewTabsComponent: FC<InboxViewTabsProps> = ({
     ...(kind !== "milestone" ? applicationViews : []),
   ];
   const views = candidates.filter((view) => view.count > 0);
-  if (value && value in ATTENTION_META && !views.some((view) => view.key === value)) {
-    const stage = value as keyof typeof ATTENTION_META;
-    views.push({
-      key: stage,
-      label: ATTENTION_META[stage].label,
-      count: Number(stats[STAT_KEY[stage]] ?? 0),
-    });
-  }
   if (views.length <= 1) return null;
 
-  return <InboxTabs label="Queue views" views={views} value={value} onChange={onChange} />;
-};
-
-export interface InboxTab<T extends string> {
-  key: T | null;
-  label: string;
-  count: number;
-}
-
-interface InboxTabsProps<T extends string> {
-  label: string;
-  views: InboxTab<T>[];
-  value: T | null;
-  onChange: (value: T | null) => void;
-}
-
-export function InboxTabs<T extends string>({ label, views, value, onChange }: InboxTabsProps<T>) {
   const selected = views.find((view) => view.key === value) ?? views[0];
 
   return (
     <div
       role="tablist"
-      aria-label={label}
+      aria-label="Queue views"
       className="flex min-w-0 items-stretch gap-1 overflow-x-auto [scrollbar-width:thin]"
     >
       {views.map((view) => {
@@ -148,7 +122,7 @@ export function InboxTabs<T extends string>({ label, views, value, onChange }: I
       })}
     </div>
   );
-}
+};
 
 export const InboxViewTabs = React.memo(InboxViewTabsComponent);
 InboxViewTabs.displayName = "InboxViewTabs";

@@ -26,7 +26,6 @@ interface InboxProgramFilterProps {
   communityId: string;
   value: string | null;
   onChange: (value: string | null) => void;
-  allowedProgramIds?: string[];
 }
 
 /**
@@ -38,7 +37,6 @@ const InboxProgramFilterComponent: FC<InboxProgramFilterProps> = ({
   communityId,
   value,
   onChange,
-  allowedProgramIds,
 }) => {
   const [open, setOpen] = useState(false);
   const { data: programs = [], isLoading } = useCommunityPrograms(communityId);
@@ -51,12 +49,9 @@ const InboxProgramFilterComponent: FC<InboxProgramFilterProps> = ({
           id: bareProgramId(program.programId) ?? "",
           title: program.metadata?.title || program.name || program.programId,
         }))
-        .filter(
-          (option) =>
-            option.id.length > 0 && (!allowedProgramIds || allowedProgramIds.includes(option.id))
-        )
+        .filter((option) => option.id.length > 0)
         .sort((a, b) => a.title.localeCompare(b.title)),
-    [programs, allowedProgramIds]
+    [programs]
   );
 
   const selected = options.find((option) => option.id === programId) ?? null;

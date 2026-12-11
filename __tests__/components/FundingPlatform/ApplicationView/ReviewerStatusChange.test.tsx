@@ -23,11 +23,6 @@ vi.mock("@/src/features/application-notes/hooks/use-application-note", async (im
   >()),
   useCanAccessApplicationNotes: () => false,
 }));
-vi.mock("nuqs", async () => {
-  const React = await import("react");
-  return { useQueryState: () => React.useState<string | null>(null) };
-});
-
 vi.mock("next/navigation", () => ({
   useParams: vi.fn(() => ({
     communityId: "test-community",

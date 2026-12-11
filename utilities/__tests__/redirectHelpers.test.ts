@@ -179,7 +179,7 @@ describe("redirectHelpers", () => {
         process.env.NEXT_PUBLIC_ENV = "production";
       });
 
-      it("should create redirect to gov.karmahq.org with same pathname", () => {
+      it("should create redirect to gov.karmahq.xyz with same pathname", () => {
         const mockRequest = {
           nextUrl: {
             pathname: "/dao/optimism",
@@ -191,7 +191,7 @@ describe("redirectHelpers", () => {
         const response = redirectToGov(mockRequest);
 
         expect(response.status).toBe(308); // Permanent Redirect
-        expect(response.headers.get("location")).toBe("http://gov.karmahq.org/dao/optimism");
+        expect(response.headers.get("location")).toBe("http://gov.karmahq.xyz/dao/optimism");
       });
 
       it("should preserve query parameters", () => {
@@ -207,7 +207,7 @@ describe("redirectHelpers", () => {
 
         expect(response.status).toBe(308);
         expect(response.headers.get("location")).toBe(
-          "http://gov.karmahq.org/dao/optimism?tab=delegates&page=2"
+          "http://gov.karmahq.xyz/dao/optimism?tab=delegates&page=2"
         );
       });
     });
@@ -264,7 +264,7 @@ describe("redirectHelpers", () => {
       const response = redirectToGov(mockRequest);
 
       expect(response.status).toBe(308);
-      expect(response.headers.get("location")).toContain("gov.karmahq.org");
+      expect(response.headers.get("location")).toContain("gov.karmahq.xyz");
     });
 
     it("should use 308 Permanent Redirect status code", () => {

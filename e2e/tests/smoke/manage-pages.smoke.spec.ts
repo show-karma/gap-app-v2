@@ -236,6 +236,42 @@ test.describe("Smoke Tests — Manage Pages", () => {
     assertNoJsErrors(jsErrors);
   });
 
+  test("T-MGMT-08: milestones report page loads", async ({ page, withApiMocks, loginAs }) => {
+    const jsErrors = collectJsErrors(page);
+
+    await withApiMocks(manageMocks());
+    await loginAs("communityAdmin", { communityId: "optimism" });
+    await page.goto("/community/optimism/manage/milestones-report", GOTO_OPTIONS);
+    await waitForPageReady(page);
+
+    // Page may render the milestones report, an access-denied notice, or
+    // redirect — all are valid "page loaded without crashing" outcomes.
+    const [hasText, hasHeading, hasNav] = await Promise.all([
+      page
+        .getByText(/milestone|permission|optimism/i)
+        .first()
+        .waitFor({ timeout: 10000 })
+        .then(() => true)
+        .catch(() => false),
+      page
+        .getByRole("heading")
+        .first()
+        .waitFor({ timeout: 10000 })
+        .then(() => true)
+        .catch(() => false),
+      page
+        .getByRole("navigation")
+        .first()
+        .waitFor({ timeout: 10000 })
+        .then(() => true)
+        .catch(() => false),
+    ]);
+    const wasRedirected = !page.url().includes("/milestones-report");
+    expect(wasRedirected || hasText || hasHeading || hasNav).toBeTruthy();
+
+    assertNoJsErrors(jsErrors);
+  });
+
   test("T-MGMT-09: payouts page loads or redirects", async ({ page, withApiMocks, loginAs }) => {
     const jsErrors = collectJsErrors(page);
 

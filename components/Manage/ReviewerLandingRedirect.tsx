@@ -6,15 +6,6 @@ import { usePermissionContext } from "@/src/core/rbac/context/permission-context
 import { ReviewerType } from "@/src/core/rbac/types";
 import { PAGES } from "@/utilities/pages";
 
-export function useIsReviewOnly(): boolean {
-  const { isLoading, isCommunityAdmin, isReviewerType } = usePermissionContext();
-  return (
-    !isLoading &&
-    !isCommunityAdmin &&
-    (isReviewerType(ReviewerType.PROGRAM) || isReviewerType(ReviewerType.MILESTONE))
-  );
-}
-
 /**
  * Redirect-only guard mounted on the /manage root.
  *
@@ -30,7 +21,12 @@ export function ReviewerLandingRedirect() {
   const params = useParams();
   const communityId = params.communityId as string;
   const router = useRouter();
-  const shouldRedirect = useIsReviewOnly();
+  const { isLoading, isCommunityAdmin, isReviewerType } = usePermissionContext();
+
+  const isProgramReviewer = isReviewerType(ReviewerType.PROGRAM);
+  const isMilestoneReviewer = isReviewerType(ReviewerType.MILESTONE);
+  const shouldRedirect =
+    !isLoading && !isCommunityAdmin && (isProgramReviewer || isMilestoneReviewer);
 
   useEffect(() => {
     if (shouldRedirect) {

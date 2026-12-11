@@ -6,8 +6,6 @@ import {
   CANONICAL_ORIGIN,
   canonicalUrl,
   docsOrigin,
-  GOV_HOST,
-  GOV_STAGING_HOST,
   isAliasHost,
   NONPROFITS_ORIGIN,
   STAGING_ORIGIN,
@@ -17,13 +15,6 @@ describe("domains", () => {
   describe("NONPROFITS_ORIGIN", () => {
     it("points at the Compass app on the canonical root", () => {
       expect(NONPROFITS_ORIGIN).toBe("https://compass.karmahq.org");
-    });
-  });
-
-  describe("GOV_HOST and GOV_STAGING_HOST", () => {
-    it("uses gov.karmahq.org in production and keeps govstag.karmahq.xyz for staging", () => {
-      expect(GOV_HOST).toBe("gov.karmahq.org");
-      expect(GOV_STAGING_HOST).toBe("govstag.karmahq.xyz");
     });
   });
 

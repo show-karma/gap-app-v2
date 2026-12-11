@@ -146,16 +146,6 @@ export const FOLLOW_UP_FILTER_LABEL = "Scheduled check-in";
 
 const APPLICATION_REASONS = new Set<string>(APPLICATION_FILTER_ORDER);
 
-const QUEUE_FILTERS = new Set<string>([
-  ...MILESTONE_FILTER_ORDER,
-  ...APPLICATION_FILTER_ORDER,
-  FOLLOW_UP_FILTER,
-]);
-
-export function parseQueueFilter(value: string | null): InboxQueueFilter | null {
-  return value !== null && QUEUE_FILTERS.has(value) ? (value as InboxQueueFilter) : null;
-}
-
 export function isApplicationReason(
   reason: InboxAttentionReason | InboxQueueFilter
 ): reason is ApplicationAttentionReason {

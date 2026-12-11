@@ -21,14 +21,6 @@ vi.mock("react-hot-toast", () => ({
   default: { error: vi.fn(), success: vi.fn() },
 }));
 
-vi.mock("nuqs", async () => {
-  const React = await import("react");
-  return {
-    useQueryState: (key: string) =>
-      React.useState<string | null>(key === "tab" ? "comments" : null),
-  };
-});
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => ({ get: (key: string) => (key === "tab" ? "comments" : null) }),
@@ -124,16 +116,6 @@ describe("useApplicationDetailView version navigation", () => {
     expect(mockSelectVersion).toHaveBeenCalledWith("v2", versions);
     expect(result.current.applicationViewMode).toBe("changes");
     expect(result.current.activeTabId).toBe("application");
-  });
-
-  it("should_switch_to_the_changes_mode_and_back_to_details", () => {
-    const { result } = renderDetailView();
-
-    act(() => result.current.handleVersionClick("v2"));
-    expect(result.current.applicationViewMode).toBe("changes");
-
-    act(() => result.current.setApplicationViewMode("details"));
-    expect(result.current.applicationViewMode).toBe("details");
   });
 
   it("should_record_the_source_tab_and_queue_the_details_scroll", () => {
