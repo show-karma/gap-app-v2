@@ -128,4 +128,58 @@ describe("BentoTileExpandable", () => {
       "/registry"
     );
   });
+
+  it("opens rows with reviewed programs and keeps admin-only rows collapsed", () => {
+    const AI = "/community/optimism/manage/action-items";
+    const adminEntry = { label: "All programs · Community Admin", href: AI };
+    const summary = {
+      big: 2,
+      rows: [
+        {
+          icon: Rocket,
+          label: "Optimism",
+          href: "/community/optimism/manage/funding-platform",
+          badge: { tone: "amber" as const, label: "2 to review" },
+          badgeHref: AI,
+          subItems: {
+            defaultExpanded: true,
+            items: [{ label: "Season 8", href: `${AI}?programId=12` }, adminEntry],
+          },
+        },
+        {
+          icon: Rocket,
+          label: "Celo",
+          href: "/community/celo/manage/action-items",
+          subItems: { defaultExpanded: false, items: [adminEntry] },
+        },
+      ],
+    };
+    render(<BentoTileExpandable module={makeModule({ summary })} />);
+
+    const optimism = screen.getByRole("button", { name: "Show programs for Optimism" });
+    const celo = screen.getByRole("button", { name: "Show programs for Celo" });
+    expect(optimism).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Optimism" })).toHaveAttribute(
+      "href",
+      "/community/optimism/manage/funding-platform"
+    );
+    expect(screen.getByRole("link", { name: "2 to review" })).toHaveAttribute("href", AI);
+    expect(celo).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("link", { name: "Season 8" })).toHaveAttribute(
+      "href",
+      `${AI}?programId=12`
+    );
+    expect(screen.getAllByRole("link", { name: "All programs · Community Admin" })).toHaveLength(1);
+
+    fireEvent.click(optimism);
+    expect(optimism).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Season 8" })).not.toBeInTheDocument();
+
+    fireEvent.click(celo);
+    expect(celo).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "All programs · Community Admin" })).toHaveAttribute(
+      "href",
+      AI
+    );
+  });
 });

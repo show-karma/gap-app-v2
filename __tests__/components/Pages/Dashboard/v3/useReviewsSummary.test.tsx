@@ -57,12 +57,17 @@ describe("useReviewsSummary", () => {
     expect(result.current.summary?.rows[1].label).toBe("Optimism");
   });
 
-  it("hides communities with zero actionable items", async () => {
+  it("hides admin-only communities with zero actionable items", async () => {
     mockGetReviewerInbox.mockResolvedValue(stats(0));
+    const admin = {
+      uid: "0x1",
+      name: "Optimism",
+      slug: "optimism",
+      chainID: 10,
+      pendingApplicationsCount: 3,
+    } as DashboardAdminCommunity;
 
-    const { result } = renderHookWithProviders(() =>
-      useReviewsSummary([program("filecoin", "Filecoin")], [], true)
-    );
+    const { result } = renderHookWithProviders(() => useReviewsSummary([], [admin], true));
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current.summary?.big).toBe(0);

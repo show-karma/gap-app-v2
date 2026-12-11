@@ -1,14 +1,16 @@
 "use client";
 
 import pluralize from "pluralize";
-import React, { type FC, useState } from "react";
+import React, { type ComponentProps, type FC, useState } from "react";
 import ApplicationDetailView from "@/components/FundingPlatform/ApplicationView/ApplicationDetailView";
 import { ActionItems } from "@/components/Inbox/ActionItems";
 import { ATTENTION_META } from "@/components/Inbox/attentionMeta";
 import { QueueSummary } from "@/components/Inbox/QueueSummary";
+import { parsePanelTab } from "@/components/Inbox/reviewerUrlState";
 import { describeFollowUp } from "@/components/Inbox/stageAge";
 import type { InboxItem } from "@/components/Inbox/types";
 import { Button } from "@/components/ui/button";
+import { PermissionProvider } from "@/src/core/rbac/context/permission-context";
 import { formatDate } from "@/utilities/formatDate";
 import { normalizeProgramId } from "@/utilities/normalizeProgramId";
 import { cn } from "@/utilities/tailwind";
@@ -18,6 +20,9 @@ interface InboxApplicationDetailProps {
   communityId: string;
   /** Community admins get the stage header and the follow-up log. */
   showAdminTools: boolean;
+  onReviewMilestone?: ComponentProps<typeof ApplicationDetailView>["onReviewMilestone"];
+  panelTab?: string | null;
+  onPanelTabChange?: (tab: string | null) => void;
 }
 
 /**
@@ -85,6 +90,8 @@ const PANEL_TABS: { key: PanelTabKey; label: string }[] = [
   { key: "followup", label: "Follow-up" },
   { key: "application", label: "Application" },
 ];
+const PANEL_TAB_KEYS = PANEL_TABS.map((tab) => tab.key);
+const DEFAULT_PANEL_TAB: PanelTabKey = "followup";
 
 /**
  * The application pane of the Reviewer Inbox: the same detail the program's
@@ -95,6 +102,9 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
   item,
   communityId,
   showAdminTools,
+  onReviewMilestone,
+  panelTab,
+  onPanelTabChange,
 }) => {
   const rawProgramId = item.programId;
   const programId = normalizeProgramId(rawProgramId);
@@ -104,16 +114,28 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
       ? `${rawProgramId}_${item.chainID}`
       : rawProgramId;
   const referenceNumber = item.referenceNumber || item.id;
-  const [activeTab, setActiveTab] = useState<PanelTabKey>("followup");
+  const [localTab, setLocalTab] = useState<PanelTabKey>(DEFAULT_PANEL_TAB);
+  const activeTab = onPanelTabChange
+    ? parsePanelTab(panelTab, PANEL_TAB_KEYS, DEFAULT_PANEL_TAB)
+    : localTab;
+  const setActiveTab = (tab: PanelTabKey) => {
+    if (onPanelTabChange) onPanelTabChange(tab === DEFAULT_PANEL_TAB ? null : tab);
+    else setLocalTab(tab);
+  };
 
   const detail = (
-    <ApplicationDetailView
-      applicationId={referenceNumber}
-      programId={programId}
-      combinedProgramId={combinedProgramId}
-      communityId={communityId}
-      variant="panel"
-    />
+    <PermissionProvider
+      resourceContext={{ communityId, programId, applicationId: referenceNumber }}
+    >
+      <ApplicationDetailView
+        applicationId={referenceNumber}
+        programId={programId}
+        combinedProgramId={combinedProgramId}
+        communityId={communityId}
+        variant="panel"
+        onReviewMilestone={onReviewMilestone}
+      />
+    </PermissionProvider>
   );
 
   if (!showAdminTools) return detail;
