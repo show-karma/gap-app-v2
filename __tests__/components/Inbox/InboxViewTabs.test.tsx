@@ -92,3 +92,22 @@ describe("InboxViewTabs", () => {
     expect(onChange).toHaveBeenCalledWith(null);
   });
 });
+
+describe("InboxViewTabs with a stage picked outside the tabs", () => {
+  it("shows the picked stage as the selected tab with its count", () => {
+    render(
+      <InboxViewTabs
+        stats={stats({ pendingReview: 22 })}
+        value="pending_review"
+        onChange={vi.fn()}
+        kind="application"
+      />
+    );
+
+    expect(screen.getByRole("tab", { name: /Pending review\s*22/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    expect(screen.getByRole("tab", { name: /^All/ })).toHaveAttribute("aria-selected", "false");
+  });
+});

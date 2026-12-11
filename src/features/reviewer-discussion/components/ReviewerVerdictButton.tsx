@@ -1,19 +1,19 @@
 "use client";
 
+import { PencilSquareIcon } from "@heroicons/react/20/solid";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useMyVerdict } from "../hooks/use-my-verdict";
 import { RecommendationChip } from "./RecommendationChip";
 
-interface ReviewerVerdictButtonProps {
-  referenceNumber: string;
-  isOpen: boolean;
-  onOpen: () => void;
-}
+type ReviewerVerdictButtonProps =
+  | { referenceNumber: string; readOnly?: false; isOpen: boolean; onOpen: () => void }
+  | { referenceNumber: string; readOnly: true; isOpen?: never; onOpen?: never };
 
 export function ReviewerVerdictButton({
   referenceNumber,
-  isOpen,
+  readOnly = false,
+  isOpen = false,
   onOpen,
 }: ReviewerVerdictButtonProps) {
   const { verdict, option, isLoading } = useMyVerdict(referenceNumber);
@@ -34,22 +34,47 @@ export function ReviewerVerdictButton({
     );
   }
 
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {verdict?.recommendation && (
+  if (readOnly) {
+    if (!verdict?.recommendation) return null;
+    return (
+      <span className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <span>Your verdict:</span>
         <RecommendationChip value={verdict.recommendation} option={option} />
-      )}
+      </span>
+    );
+  }
+
+  if (verdict?.recommendation) {
+    const label = option?.label ?? verdict.recommendation;
+    return (
       <Button
         ref={buttonRef}
         size="sm"
-        variant={verdict ? "outline" : "default"}
+        variant="outline"
         onClick={onOpen}
         disabled={isOpen}
         aria-expanded={isOpen}
         aria-controls="reviewer-verdict-form"
+        aria-label={`Change your verdict, currently ${label}`}
+        className="gap-2"
       >
-        {verdict ? "Change verdict" : "Verdict"}
+        <span>Your verdict:</span>
+        <RecommendationChip value={verdict.recommendation} option={option} />
+        <PencilSquareIcon aria-hidden className="h-4 w-4 text-gray-500 dark:text-gray-400" />
       </Button>
-    </div>
+    );
+  }
+
+  return (
+    <Button
+      ref={buttonRef}
+      size="sm"
+      onClick={onOpen}
+      disabled={isOpen}
+      aria-expanded={isOpen}
+      aria-controls="reviewer-verdict-form"
+    >
+      Verdict
+    </Button>
   );
 }

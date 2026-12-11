@@ -133,7 +133,7 @@ const InboxListItemComponent: FC<InboxListItemProps> = ({
 }) => {
   const isAdminRow = Boolean(item.attentionReason);
   const { primary, secondary } = headline(item);
-  const program = hideSubtitle ? null : shortProgram(item.subtitle);
+  const program = hideSubtitle ? null : shortProgram(item.programName ?? item.subtitle);
 
   return (
     <Button
@@ -149,8 +149,13 @@ const InboxListItemComponent: FC<InboxListItemProps> = ({
       )}
     >
       {!hideKind && !isAdminRow && (
-        <span className="mb-1 flex items-center gap-2">
+        <span className="mb-1 flex min-w-0 items-center gap-2">
           <KindTag kind={item.kind} />
+          {program && (
+            <span className="min-w-0 truncate text-xs text-gray-500 dark:text-zinc-400">
+              {program}
+            </span>
+          )}
           <StatusBadge status={item.status} className="ml-auto shrink-0" />
         </span>
       )}
