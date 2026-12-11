@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { useDashboardContext } from "@/components/Pages/Dashboard/DashboardProvider";
 import { SuperAdminSection } from "@/components/Pages/Dashboard/SuperAdminSection/SuperAdminSection";
 import { BentoGrid } from "@/components/Pages/Dashboard/v3/BentoGrid";
-import { ConnectAgentSection } from "@/components/Pages/Dashboard/v3/ConnectAgentSection";
 import { GettingStartedView } from "@/components/Pages/Dashboard/v3/GettingStartedView";
 import { SkeletonList } from "@/components/Pages/Dashboard/v3/primitives";
 import { signalDashboardRoutePainted } from "@/components/Pages/Dashboard/v3/useDashboardTransition";
@@ -16,7 +15,7 @@ import { signalDashboardRoutePainted } from "@/components/Pages/Dashboard/v3/use
  * grid and only shows here, never on a drill-in.
  */
 export default function DashboardOverviewPage() {
-  const { modules, showSuperAdmin, advisorLoading, showConnectAgent } = useDashboardContext();
+  const { modules, showSuperAdmin, advisorLoading } = useDashboardContext();
 
   // Resolve an in-flight close transition once the overview has painted so the
   // drill-in morphs back to its tile.
@@ -47,11 +46,6 @@ export default function DashboardOverviewPage() {
   return (
     <>
       {content}
-      {showConnectAgent ? (
-        <div className="mt-[18px]">
-          <ConnectAgentSection />
-        </div>
-      ) : null}
       {showSuperAdmin ? (
         <div className="mt-[18px]">
           <SuperAdminSection />

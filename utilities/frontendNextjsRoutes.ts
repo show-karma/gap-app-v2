@@ -1,9 +1,9 @@
 /**
- * Routes from frontend-nextjs (karmahq.xyz) that should redirect to gov.karmahq.org
+ * Routes from frontend-nextjs (karmahq.xyz) that should redirect to gov.karmahq.xyz
  *
  * IMPORTANT: gap-app-v2 routes ALWAYS take priority. If a route exists in both
  * gap-app-v2 and frontend-nextjs, DO NOT add it to this list. gap-app-v2 will
- * handle it, and the frontend-nextjs version will only be accessible at gov.karmahq.org
+ * handle it, and the frontend-nextjs version will only be accessible at gov.karmahq.xyz
  */
 export const FRONTEND_NEXTJS_ROUTES = [
   // Exact path matches

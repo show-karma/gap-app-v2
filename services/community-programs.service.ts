@@ -17,8 +17,8 @@ import { INDEXER } from "@/utilities/indexer";
  * On the server the read is anonymous (`publicReadOptions`). `api.get` otherwise
  * defaults `isAuthorized` to true, which routes every server read through
  * `TokenManager.getServerToken()` and a `cookies()` call -- request state that
- * leaves a HANGING_PROMISE_REJECTION on the manage page that reads this on
- * the server (`portfolio-reports/config`). Dropping the
+ * leaves a HANGING_PROMISE_REJECTION on the two manage pages that read this on
+ * the server (`portfolio-reports/config`, `milestones-report`). Dropping the
  * header provably cannot change the payload: `GET /v2/communities/:uidOrSlug/programs`
  * carries no auth preHandler at all, only the public rate limiter, and the route
  * definition says so ("Intentionally public: no auth middleware"). The client

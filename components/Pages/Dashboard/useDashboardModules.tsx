@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import type { Hex } from "viem";
 import { useEnrichedApplications } from "@/features/user-applications/hooks/use-enriched-applications";
 import { useUserApplications } from "@/features/user-applications/hooks/use-user-applications";
@@ -21,14 +21,15 @@ import type { Application } from "@/types/whitelabel-entities";
 import { PAGES } from "@/utilities/pages";
 import { fetchMyProjects } from "@/utilities/sdk/projects/fetchMyProjects";
 import { useWhitelabel } from "@/utilities/whitelabel-context";
-import { shouldShowConnectAgent } from "./v3/connectAgent";
 import type { DashModule } from "./v3/module";
 import type { ModuleStatus, ModuleSummary } from "./v3/primitives";
 import { SkeletonList } from "./v3/primitives";
+import { type ReviewerProgramLink, toReviewerProgramLinks } from "./v3/reviewerProgramLinks";
 import {
   buildApplicationsSummary,
   buildCommunitiesSummary,
   buildProjectsSummary,
+  buildReviewerProgramsSummary,
 } from "./v3/summaries";
 import { useAdvisorData } from "./v3/useAdvisorData";
 import { useReviewsSummary } from "./v3/useReviewsSummary";
@@ -56,7 +57,10 @@ interface BuildDashboardModulesParams {
   reviewsStatus: ModuleStatus;
   reviewsSummary: ModuleSummary | undefined;
   retryReviews: () => void;
+  retryPrograms: () => void;
   retryCommunities: () => void;
+  programLinks: ReviewerProgramLink[];
+  programsStatus: ModuleStatus;
   adminCommunities: DashboardAdminCommunity[];
   showAdmin: boolean;
   communitiesStatus: ModuleStatus;
@@ -82,7 +86,10 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
     reviewsStatus,
     reviewsSummary,
     retryReviews,
+    retryPrograms,
     retryCommunities,
+    programLinks,
+    programsStatus,
     adminCommunities,
     showAdmin,
     communitiesStatus,
@@ -135,6 +142,22 @@ function buildDashboardModules(params: BuildDashboardModulesParams): DashModule[
       status: reviewsStatus,
       summary: reviewsStatus === "ready" ? reviewsSummary : undefined,
       onRetry: retryReviews,
+      empty: {
+        prompt: "No reviewer assignments yet. Admins can add you to their programs.",
+        cta: { label: "Browse communities", icon: "users", href: PAGES.COMMUNITIES },
+      },
+    });
+  }
+
+  if (programsStatus !== "empty") {
+    modules.push({
+      key: "programs",
+      label: "Programs you review",
+      rowNoun: "program",
+      icon: "grid",
+      status: programsStatus,
+      summary: programsStatus === "ready" ? buildReviewerProgramsSummary(programLinks) : undefined,
+      onRetry: retryPrograms,
       empty: {
         prompt: "No reviewer assignments yet. Admins can add you to their programs.",
         cta: { label: "Browse communities", icon: "users", href: PAGES.COMMUNITIES },
@@ -195,7 +218,6 @@ export interface DashboardModulesState {
   /** The advisor gate is the only one that can be undecided once every other
    *  module resolved empty — used to hold a skeleton before getting-started. */
   advisorLoading: boolean;
-  showConnectAgent: boolean;
   /** True once every query that decides module membership has resolved. The
    *  drill-in route gates its 404 on this so a hard load doesn't 404 before its
    *  module has appeared (`isLoading` only waits for the minimum to render the
@@ -228,7 +250,13 @@ export function useDashboardModules(): DashboardModulesState {
     programs: reviewerPrograms,
     hasPrograms: hasReviewerPrograms,
     isLoading: isReviewerProgramsLoading,
+    error: reviewerProgramsError,
+    refetch: refetchReviewerPrograms,
   } = useReviewerPrograms({ enabled: tokenReady });
+  const programLinks = useMemo(
+    () => toReviewerProgramLinks(reviewerPrograms ?? []),
+    [reviewerPrograms]
+  );
 
   const userAddress = address as Hex | undefined;
 
@@ -293,6 +321,11 @@ export function useDashboardModules(): DashboardModulesState {
     : 0;
 
   const projectsStatus = computeStatus(isProjectsError, isLoadingProjects, projects.length === 0);
+  const programsStatus = computeStatus(
+    Boolean(reviewerProgramsError),
+    isReviewerProgramsLoading,
+    programLinks.length === 0
+  );
   const communitiesStatus = computeStatus(
     isAdminError,
     isAdminLoading,
@@ -307,6 +340,8 @@ export function useDashboardModules(): DashboardModulesState {
     applicationsHook.isLoading,
     applicationsTotal === 0 && !hasActiveApplicationFilters(applicationsHook.filters)
   );
+  // While the reviewer-program / admin-community lists load we can't build the
+  // review communities yet; once resolved, defer to the inbox-stats summary.
   const reviewsStatus: ModuleStatus =
     isReviewerProgramsLoading || isAdminLoading ? "loading" : reviewsSummary.status;
 
@@ -332,7 +367,10 @@ export function useDashboardModules(): DashboardModulesState {
     reviewsStatus,
     reviewsSummary: reviewsSummary.summary,
     retryReviews: reviewsSummary.retry,
+    retryPrograms: () => void refetchReviewerPrograms(),
     retryCommunities: () => void refetchAdminCommunities(),
+    programLinks,
+    programsStatus,
     adminCommunities,
     showAdmin,
     communitiesStatus,
@@ -349,13 +387,6 @@ export function useDashboardModules(): DashboardModulesState {
     showSuperAdmin,
     isGuestDueToError,
     advisorLoading: advisor.advisorLoading,
-    showConnectAgent: shouldShowConnectAgent({
-      rolesReady: tokenReady,
-      isReviewerProgramsLoading,
-      hasReviewerPrograms: Boolean(hasReviewerPrograms),
-      isAdminLoading,
-      adminCommunityCount: adminCommunities.length,
-    }),
     isSettled,
   };
 }

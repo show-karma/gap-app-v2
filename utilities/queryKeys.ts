@@ -160,16 +160,29 @@ export const QUERY_KEYS = {
     IS_ADMIN_BASE: ["isCommunityAdmin"] as const,
     IS_ADMIN_OF_ANY: (communitiesKey?: string, walletsKey?: string, signer?: unknown) =>
       ["isCommunityAdmin", "ofAny", communitiesKey, walletsKey, signer] as const,
-    OVERVIEW_STATS: (communityId: string, programIds: string[]) =>
-      ["communityOverviewStats", communityId, programIds] as const,
     REPORT_MILESTONES: (
       communityId: string,
       page: number,
       sortBy: string,
       sortOrder: string,
       programIds: string[],
-      pageLimit?: number
-    ) => ["reportMilestones", communityId, page, sortBy, sortOrder, programIds, pageLimit] as const,
+      reviewerAddress?: string
+    ) =>
+      [
+        "reportMilestones",
+        communityId,
+        page,
+        sortBy,
+        sortOrder,
+        programIds,
+        reviewerAddress,
+      ] as const,
+    PENDING_VERIFICATION: (
+      communityId: string,
+      page: number,
+      programIds: string[],
+      reviewerAddress?: string
+    ) => ["pendingVerificationMilestones", communityId, page, programIds, reviewerAddress] as const,
     PROJECT_UPDATES: (
       communityId: string,
       filter: string,

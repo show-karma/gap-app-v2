@@ -4,12 +4,7 @@ import pluralize from "pluralize";
 import React, { type FC, useMemo } from "react";
 import { InboxListItem } from "@/components/Inbox/InboxListItem";
 import { FOLLOW_UP_GROUP_LABEL, groupByFollowUp } from "@/components/Inbox/stageAge";
-import {
-  ADMIN_BUCKET_LABEL,
-  BUCKET_DOT,
-  BUCKET_META,
-  BUCKET_RANK,
-} from "@/components/Inbox/statusToBucket";
+import { ADMIN_BUCKET_LABEL, BUCKET_META, BUCKET_RANK } from "@/components/Inbox/statusToBucket";
 import type { InboxItem, ReviewBucket } from "@/components/Inbox/types";
 import { Button } from "@/components/ui/button";
 import type { ReviewerInboxSort } from "@/types/funding-platform";
@@ -39,8 +34,13 @@ interface InboxListProps {
    * sections, leaving an order the reader cannot follow.
    */
   sort?: ReviewerInboxSort;
-  heading?: string;
 }
+
+const BUCKET_DOT: Record<ReviewBucket, string> = {
+  action: "bg-primary-500",
+  waiting: "bg-amber-500",
+  done: "bg-green-500",
+};
 
 const ORDERED_BUCKETS: ReviewBucket[] = (Object.keys(BUCKET_META) as ReviewBucket[]).sort(
   (a, b) => BUCKET_RANK[a] - BUCKET_RANK[b]
@@ -173,7 +173,6 @@ const InboxListComponent: FC<InboxListProps> = ({
   kindFilter,
   onKindFilterChange,
   sort = "priority",
-  heading,
 }) => {
   const counts = useMemo(
     () => ({
@@ -219,7 +218,7 @@ const InboxListComponent: FC<InboxListProps> = ({
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
       <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-zinc-700">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
-          {heading ?? getListHeading(isCommunityAdmin, byFollowUp)}
+          {getListHeading(isCommunityAdmin, byFollowUp)}
         </h2>
         <span className="text-xs tabular-nums text-gray-500 dark:text-zinc-400">
           {isTruncated
@@ -269,8 +268,8 @@ const InboxListComponent: FC<InboxListProps> = ({
                     item={item}
                     selected={item.id === selectedId}
                     onSelect={onSelect}
-                    hideKind={isCommunityAdmin && uniform.kind}
-                    hideSubtitle={isCommunityAdmin && uniform.subtitle}
+                    hideKind={uniform.kind}
+                    hideSubtitle={uniform.subtitle}
                   />
                 ))}
               </div>
@@ -300,8 +299,8 @@ const InboxListComponent: FC<InboxListProps> = ({
                     item={item}
                     selected={item.id === selectedId}
                     onSelect={onSelect}
-                    hideKind={isCommunityAdmin && uniform.kind}
-                    hideSubtitle={isCommunityAdmin && uniform.subtitle}
+                    hideKind={uniform.kind}
+                    hideSubtitle={uniform.subtitle}
                   />
                 ))}
               </div>

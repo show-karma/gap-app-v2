@@ -10,6 +10,7 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
+  Flag,
   Globe,
   Home,
   LayoutGrid,
@@ -21,7 +22,6 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { useIsReviewOnly } from "@/components/Manage/ReviewerLandingRedirect";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -93,6 +93,12 @@ const NAV_GROUPS: NavGroup[] = [
         matchSegment: "action-items",
         label: "Action Items",
         icon: ListTodo,
+      },
+      {
+        href: PAGES.ADMIN.MILESTONES,
+        matchSegment: "milestones-report",
+        label: "Milestones",
+        icon: Flag,
       },
       {
         href: PAGES.ADMIN.PORTFOLIO_REPORTS,
@@ -182,7 +188,7 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const REVIEWER_SEGMENTS = new Set(["action-items", "funding-platform"]);
+const REVIEWER_SEGMENTS = new Set(["action-items", "funding-platform", "milestones-report"]);
 
 function isActiveRoute(pathname: string, matchSegment: string, slug: string): boolean {
   const itemPath = `${PAGES.ADMIN.ROOT(slug)}/${matchSegment}`;
@@ -310,7 +316,6 @@ export function ManageSidebar({ communityId, community }: ManageSidebarProps) {
   const { roles, isCommunityAdmin, isProgramAdmin, isReviewer, isRegistryAdmin, isLoading } =
     usePermissionContext();
   const badgeCounts = useSidebarCounts(communityId);
-  const isReviewOnly = useIsReviewOnly();
 
   const slug = community?.details?.slug || communityId;
   const communityPrefix = `/community/${slug}`;
@@ -357,22 +362,21 @@ export function ManageSidebar({ communityId, community }: ManageSidebarProps) {
       </SidebarHeader>
 
       <SidebarContent>
-        {!isReviewOnly && (
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={isDashboard} tooltip="Overview">
-                    <Link href={PAGES.ADMIN.ROOT(slug)}>
-                      <Home />
-                      <span>Overview</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
+        {/* Overview */}
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isDashboard} tooltip="Overview">
+                  <Link href={PAGES.ADMIN.ROOT(slug)}>
+                    <Home />
+                    <span>Overview</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
         {/* Nav groups */}
         {visibleGroups.map((group) => (

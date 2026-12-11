@@ -10,20 +10,6 @@ vi.mock("@/components/FundingPlatform/ApplicationView/ApplicationDetailView", ()
   },
 }));
 
-vi.mock("@/src/core/rbac/context/permission-context", () => ({
-  PermissionProvider: ({
-    resourceContext,
-    children,
-  }: {
-    resourceContext: Record<string, unknown>;
-    children: React.ReactNode;
-  }) => (
-    <div data-testid="permission-scope" data-context={JSON.stringify(resourceContext)}>
-      {children}
-    </div>
-  ),
-}));
-
 const actionItems = vi.fn();
 vi.mock("@/components/Inbox/QueueSummary", () => ({
   QueueSummary: () => <div data-testid="queue-summary" />,
@@ -70,18 +56,6 @@ describe("InboxApplicationDetail", () => {
       })
     );
     expect(screen.queryByTestId("action-items")).not.toBeInTheDocument();
-  });
-
-  it("should_resolve_the_detail_permissions_for_the_opened_application", () => {
-    render(<InboxApplicationDetail item={item} communityId="filecoin" showAdminTools={false} />);
-
-    const scope = screen.getByTestId("permission-scope");
-    expect(JSON.parse(scope.dataset.context ?? "{}")).toEqual({
-      communityId: "filecoin",
-      programId: "992",
-      applicationId: "APP-1",
-    });
-    expect(scope).toContainElement(screen.getByTestId("application-detail"));
   });
 
   it("should_show_the_stage_and_the_follow_up_log_to_admins", () => {

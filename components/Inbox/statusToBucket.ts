@@ -13,12 +13,6 @@ export const BUCKET_RANK: Record<ReviewBucket, number> = {
   done: 2,
 };
 
-export const BUCKET_DOT: Record<ReviewBucket, string> = {
-  action: "bg-primary-500",
-  waiting: "bg-amber-500",
-  done: "bg-green-500",
-};
-
 export const BUCKET_META: Record<ReviewBucket, { key: ReviewBucket; label: string }> = {
   action: { key: "action", label: "Waiting on you" },
   waiting: { key: "waiting", label: "In progress" },

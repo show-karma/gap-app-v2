@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { renderHookWithProviders } from "@/__tests__/utils/render";
 
 const mockToastError = vi.fn();
@@ -8,9 +8,7 @@ let mockIsReviewer = true;
 const mockUpdateStatusAsync = vi.fn();
 const mockRefetchApplication = vi.fn();
 
-let mockApplication:
-  | { id: string; referenceNumber: string; status: string; projectUID?: string }
-  | undefined;
+let mockApplication: { id: string; referenceNumber: string; status: string } | undefined;
 let mockIsUpdatingStatus = false;
 
 vi.mock("react-hot-toast", () => ({
@@ -20,11 +18,6 @@ vi.mock("react-hot-toast", () => ({
     success: (...args: unknown[]) => mockToastSuccess(...args),
   },
 }));
-
-vi.mock("nuqs", async () => {
-  const React = await import("react");
-  return { useQueryState: () => React.useState<string | null>(null) };
-});
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -116,61 +109,24 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.canGiveVerdict).toBe(true);
   });
 
-  it("should_offer_a_verdict_when_an_admin_views_an_application_under_review", () => {
+  it("should_not_offer_a_verdict_when_the_viewer_is_an_admin", () => {
     mockIsAdmin = true;
-
-    const { result } = renderDetailView();
-
-    expect(result.current.canGiveVerdict).toBe(true);
-  });
-
-  it("should_not_offer_a_verdict_when_an_admin_views_a_pending_application", () => {
-    mockIsAdmin = true;
-    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "pending" };
 
     const { result } = renderDetailView();
 
     expect(result.current.canGiveVerdict).toBe(false);
   });
 
-  it.each([
-    "pending",
-    "resubmitted",
-    "revision_requested",
-    "draft",
-    "approved",
-    "rejected",
-    "withdrawn",
-  ])("should_not_offer_a_verdict_when_the_application_is_%s", (status) => {
-    mockApplication = { id: "app-1", referenceNumber: "APP-001", status };
+  it.each(["draft", "approved", "rejected"])(
+    "should_not_offer_a_verdict_when_the_application_is_%s",
+    (status) => {
+      mockApplication = { id: "app-1", referenceNumber: "APP-001", status };
 
-    const { result } = renderDetailView();
+      const { result } = renderDetailView();
 
-    expect(result.current.canGiveVerdict).toBe(false);
-  });
-
-  it("should_show_an_existing_verdict_read_only_outside_review", () => {
-    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "approved" };
-
-    const { result } = renderDetailView();
-
-    expect(result.current.showVerdictReadOnly).toBe(true);
-  });
-
-  it("should_not_show_a_read_only_verdict_while_the_reviewer_can_still_give_one", () => {
-    const { result } = renderDetailView();
-
-    expect(result.current.showVerdictReadOnly).toBe(false);
-  });
-
-  it("should_show_an_admin_verdict_read_only_outside_review", () => {
-    mockIsAdmin = true;
-    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "pending" };
-
-    const { result } = renderDetailView();
-
-    expect(result.current.showVerdictReadOnly).toBe(true);
-  });
+      expect(result.current.canGiveVerdict).toBe(false);
+    }
+  );
 
   it("should_close_an_open_status_form_when_the_verdict_form_opens", async () => {
     const { result } = renderDetailView();
@@ -204,22 +160,5 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.isVerdictOpen).toBe(false);
     expect(result.current.activeTabId).toBe("reviewer-discussion");
     expect(mockToastSuccess).toHaveBeenCalledWith("Verdict posted to Reviewer Discussion");
-  });
-});
-
-describe("useApplicationDetailView milestone review link", () => {
-  it("should_open_the_application_milestones_tab_in_action_items_once_approved", () => {
-    mockApplication = {
-      id: "app-1",
-      referenceNumber: "APP-001",
-      status: "approved",
-      projectUID: "0xproject",
-    };
-
-    const { result } = renderDetailView();
-
-    expect(result.current.milestoneReviewUrl).toBe(
-      "/community/octant/manage/action-items?item=APP-001&panel=application&tab=milestones"
-    );
   });
 });

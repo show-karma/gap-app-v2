@@ -7,5 +7,5 @@ export default async function MilestonesIndexPage({
   params: Promise<{ communityId: string }>;
 }) {
   const { communityId } = await params;
-  redirect(PAGES.MANAGE.ACTION_ITEMS(communityId));
+  redirect(PAGES.ADMIN.MILESTONES(communityId));
 }

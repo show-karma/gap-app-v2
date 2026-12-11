@@ -6,8 +6,6 @@ export interface ReviewerCommunity {
   /** Slug (preferred) or UID — the identifier RBAC + the inbox endpoint key on. */
   id: string;
   community: Community;
-  programs: Array<{ id: string; name: string }>;
-  isAdmin: boolean;
 }
 
 /** Build the minimal `Community` shape the reviewer inbox reads from a program. */
@@ -32,49 +30,39 @@ function adminToCommunity(admin: DashboardAdminCommunity): Community {
   };
 }
 
+/**
+ * Derive the distinct communities a user can review in — from reviewer-role
+ * programs plus admin/owner communities with pending applications. A community
+ * can surface under either its slug or its uid, so each is claimed against a
+ * shared seen-set: whichever source hits it first wins, and it's never listed
+ * twice.
+ *
+ * Kept in a light, component-free module so both the "My reviews" tile summary
+ * hook (eager) and the code-split drill-in view can share it without pulling the
+ * heavy inbox into the initial bundle.
+ */
 export function deriveReviewerCommunities(
   programs: FundingProgram[],
   adminCommunities: DashboardAdminCommunity[]
 ): ReviewerCommunity[] {
-  const byAlias = new Map<string, ReviewerCommunity>();
-  const result: ReviewerCommunity[] = [];
-  const programIds = new Map<ReviewerCommunity, Set<string>>();
-
-  const find = (ids: Array<string | undefined | null>) =>
-    ids.reduce<ReviewerCommunity | undefined>(
-      (found, id) => found ?? (id ? byAlias.get(id.toLowerCase()) : undefined),
-      undefined
-    );
-  const claim = (community: Community, ids: Array<string | undefined | null>) => {
+  const map = new Map<string, Community>();
+  const seen = new Set<string>();
+  const claim = (community: Community, ...ids: Array<string | undefined | null>) => {
     const key = ids.find((id): id is string => !!id);
-    if (!key) return undefined;
-    let entry = find(ids);
-    if (!entry) {
-      entry = { id: key, community, programs: [], isAdmin: false };
-      result.push(entry);
-    }
-    for (const id of ids) if (id) byAlias.set(id.toLowerCase(), entry);
-    return entry;
+    if (!key) return;
+    if (ids.some((id) => id && seen.has(id.toLowerCase()))) return;
+    for (const id of ids) if (id) seen.add(id.toLowerCase());
+    map.set(key, community);
   };
 
   for (const program of programs) {
-    const entry = claim(toCommunity(program), [program.communitySlug, program.communityUID]);
-    if (!entry) continue;
-    const seen = programIds.get(entry) ?? new Set<string>();
-    programIds.set(entry, seen);
-    if (seen.has(program.programId)) continue;
-    seen.add(program.programId);
-    entry.programs.push({
-      id: program.programId,
-      name: program.name || program.metadata?.title || `Program ${program.programId}`,
-    });
+    claim(toCommunity(program), program.communitySlug, program.communityUID);
   }
+  // Community admins/owners can review applications in their own communities
+  // even without an explicit reviewer-role program.
   for (const admin of adminCommunities) {
-    const ids = [admin.slug, admin.uid];
-    const entry =
-      find(ids) ??
-      (admin.pendingApplicationsCount > 0 ? claim(adminToCommunity(admin), ids) : undefined);
-    if (entry) entry.isAdmin = true;
+    if (admin.pendingApplicationsCount <= 0) continue;
+    claim(adminToCommunity(admin), admin.slug, admin.uid);
   }
-  return result;
+  return Array.from(map, ([id, community]) => ({ id, community }));
 }

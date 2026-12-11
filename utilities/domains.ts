@@ -27,9 +27,8 @@ export const NONPROFITS_ORIGIN = `https://${NONPROFITS_HOST}` as const;
  *  Funding Map, so /funding-map now redirects here. */
 export const RFP_SEARCH_ORIGIN = "https://rfpsear.ch" as const;
 
-/** Governance app lives in a separate repo. Production flipped to .org
- *  (gov.karmahq.xyz now 308-redirects here); staging stays on .xyz for now. */
-export const GOV_HOST = "gov.karmahq.org" as const;
+/** Governance app lives in a separate repo and is NOT flipping in this release. */
+export const GOV_HOST = "gov.karmahq.xyz" as const;
 export const GOV_STAGING_HOST = "govstag.karmahq.xyz" as const;
 
 /** Former umbrella hosts. Not flipping — they only ever 301 away. */

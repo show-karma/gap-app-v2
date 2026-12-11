@@ -24,11 +24,6 @@ vi.mock("react-hot-toast", () => ({
   },
 }));
 
-vi.mock("nuqs", async () => {
-  const React = await import("react");
-  return { useQueryState: () => React.useState<string | null>(null) };
-});
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => ({ get: () => null }),

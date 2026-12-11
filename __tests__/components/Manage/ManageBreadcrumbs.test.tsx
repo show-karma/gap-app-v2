@@ -87,9 +87,9 @@ describe("ManageBreadcrumbs", () => {
 
   describe("static segment labels", () => {
     it("maps known static segments to human-readable labels", () => {
-      render(`${MANAGE_ROOT}/control-center`);
+      render(`${MANAGE_ROOT}/milestones-report`);
       expect(screen.getByText("Dashboard")).toBeInTheDocument();
-      expect(screen.getByText("Control Center")).toBeInTheDocument();
+      expect(screen.getByText("Milestones")).toBeInTheDocument();
     });
 
     it("labels the portfolio-reports segment (#1269)", () => {

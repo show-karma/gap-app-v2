@@ -33,36 +33,6 @@ function requestedQuery(): URLSearchParams {
  * places the `inboxSort` parameter name is pinned. A rename on either side has
  * to break one of them rather than degrade silently to the default ordering.
  */
-describe("getReviewerInbox › reviewer filters", () => {
-  beforeEach(() => {
-    apiGetMock.mockReset();
-    apiGetMock.mockResolvedValue(emptyResponse);
-  });
-
-  it("should_send_scope_bucket_kind_and_search_the_indexer_accepts", async () => {
-    await getReviewerInbox("filecoin", {
-      scope: "program",
-      bucket: "waiting",
-      kind: "milestone",
-      search: "garden",
-    });
-
-    const query = requestedQuery();
-    expect([
-      query.get("scope"),
-      query.get("bucket"),
-      query.get("kind"),
-      query.get("search"),
-    ]).toEqual(["program", "waiting", "milestone", "garden"]);
-  });
-
-  it("should_omit_scope_and_bucket_when_not_given", async () => {
-    await getReviewerInbox("filecoin", {});
-
-    expect([requestedQuery().has("scope"), requestedQuery().has("bucket")]).toEqual([false, false]);
-  });
-});
-
 describe("getReviewerInbox › inboxSort", () => {
   beforeEach(() => {
     apiGetMock.mockReset();

@@ -651,10 +651,10 @@ Step 1: Log In
 Go to app.filpgf.io and log in with email. You must be logged in with the same account that was assigned the milestone reviewer role.
 Step 2: Access Your Reviews
 Click Dashboard in the header navigation to open your reviewer dashboard. You will see a list of communities and programs where you have been assigned as a reviewer.
-Open Action Items from the community's manage area to see the milestones assigned to you across programs.
+Look for the View Milestones button next to programs where you are a milestone reviewer. Click it to open the milestones report.
 Reviewing Milestones
 Step 3: Open a Project's Milestones
-From Action Items, select a project to review. The milestone review page shows all milestones for that project, organized by status:
+From the milestones report, select a project to review. The milestone review page shows all milestones for that project, organized by status:
 Not Started — The grantee has not yet submitted completion for this milestone.
 Pending Completion — The grantee has submitted off-chain completion details, but onchain completion has not been recorded yet.
 Pending Verification — The grantee has completed the milestone onchain and it is ready for your review.

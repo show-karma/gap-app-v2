@@ -1,12 +1,13 @@
 import { useQueries } from "@tanstack/react-query";
+import { Eye } from "lucide-react";
 import { useMemo } from "react";
 import { QUERY_KEYS } from "@/hooks/fundingPlatformQueryKeys";
 import type { DashboardAdminCommunity } from "@/hooks/useDashboardAdmin";
 import type { FundingProgram } from "@/services/fundingPlatformService";
 import { getReviewerInbox } from "@/services/reviewerInboxService";
-import type { ModuleStatus, ModuleSummary } from "./primitives";
+import { PAGES } from "@/utilities/pages";
+import type { ModuleStatus, ModuleSummary, TileRow } from "./primitives";
 import { deriveReviewerCommunities } from "./reviewCommunities";
-import { buildReviewsSummary } from "./summaries";
 
 // Fetch only the header stats: they're community-wide regardless of page size,
 // so `limit: 1` keeps the item payload minimal.
@@ -53,9 +54,24 @@ export function useReviewsSummary(
   if (queries.some((q) => q.isLoading)) return { status: "loading", retry };
   if (queries.length > 0 && queries.every((q) => q.isError)) return { status: "error", retry };
 
-  const summary = buildReviewsSummary(
-    communities,
-    queries.map((q) => ({ action: q.data?.stats?.action ?? 0, isError: q.isError }))
-  );
-  return { status: "ready", summary, retry };
+  const perCommunity = communities.map((c, i) => ({
+    id: c.id,
+    name: c.community.details.name || c.id,
+    action: queries[i]?.data?.stats?.action ?? 0,
+  }));
+
+  const withWork = perCommunity.filter((c) => c.action > 0);
+  const totalAction = withWork.reduce((sum, c) => sum + c.action, 0);
+
+  const rows: TileRow[] = [...withWork]
+    .sort((a, b) => b.action - a.action)
+    .map((c) => ({
+      icon: Eye,
+      label: c.name,
+      badge: { tone: "amber", label: `${c.action} to review` },
+      // Straight to that community's review queue.
+      href: PAGES.MANAGE.ACTION_ITEMS(c.id),
+    }));
+
+  return { status: "ready", summary: { big: totalAction, rows }, retry };
 }
