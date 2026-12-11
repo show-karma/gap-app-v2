@@ -46,7 +46,7 @@ vi.mock("@/store/userProfiles", () => ({
 
 // Minimal ContributorProfile mock
 interface MockContributorProfile {
-  name?: string;
+  data: { name?: string };
 }
 let mockContributorProfile: MockContributorProfile | null = null;
 
@@ -166,24 +166,8 @@ describe("EthereumAddressToProfileName", () => {
   // Fallback chain
   // -------------------------------------------------------------------------
   describe("fallback chain", () => {
-    it("tier 1: prefers ContributorProfile.name over everything", () => {
-      mockContributorProfile = { name: "Contributor Alice" };
-      mockProfilesData[MOCK_ADDRESS_LOWER] = {
-        publicAddress: MOCK_ADDRESS_LOWER,
-        name: "Privy Name",
-        isTried: true,
-      };
-      mockEnsData[MOCK_ADDRESS_LOWER] = { name: "ens.eth" };
-
-      render(<EthereumAddressToProfileName address={MOCK_ADDRESS} />, {
-        wrapper: createWrapper(),
-      });
-
-      expect(screen.getByText("Contributor Alice")).toBeInTheDocument();
-    });
-
-    it("tier 2: falls back to Privy name when no contributor profile", () => {
-      mockContributorProfile = null;
+    it("tier 1: prefers the Privy name over everything", () => {
+      mockContributorProfile = { data: { name: "Contributor Alice" } };
       mockProfilesData[MOCK_ADDRESS_LOWER] = {
         publicAddress: MOCK_ADDRESS_LOWER,
         name: "Privy Name",
@@ -196,6 +180,22 @@ describe("EthereumAddressToProfileName", () => {
       });
 
       expect(screen.getByText("Privy Name")).toBeInTheDocument();
+    });
+
+    it("tier 2: falls back to the contributor profile when the Privy name is empty", () => {
+      mockContributorProfile = { data: { name: "Contributor Alice" } };
+      mockProfilesData[MOCK_ADDRESS_LOWER] = {
+        publicAddress: MOCK_ADDRESS_LOWER,
+        name: "",
+        isTried: true,
+      };
+      mockEnsData[MOCK_ADDRESS_LOWER] = { name: "ens.eth" };
+
+      render(<EthereumAddressToProfileName address={MOCK_ADDRESS} />, {
+        wrapper: createWrapper(),
+      });
+
+      expect(screen.getByText("Contributor Alice")).toBeInTheDocument();
     });
 
     it("masks another user's email — never renders it as a public label", () => {

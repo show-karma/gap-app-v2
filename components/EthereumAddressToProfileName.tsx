@@ -29,8 +29,8 @@ function emailLocalPart(email: string | undefined): string | undefined {
  * Displays a human-readable name for an Ethereum address.
  *
  * Fallback chain (highest priority first):
- * 1. ContributorProfile.name (on-chain attestation)
- * 2. Privy name (from public user profiles endpoint)
+ * 1. Privy name (from public user profiles endpoint)
+ * 2. ContributorProfile name (on-chain attestation)
  * 3. ENS name
  * 4. Self identity — ONLY when the address is the logged-in user's own wallet:
  *    a provider display name (Google name, Farcaster/Twitter/Discord handle) or,
@@ -107,13 +107,13 @@ const EthereumAddressToProfileName: React.FC<Props> = ({
         undefined
       : undefined;
 
-  // Compute display name: contributor → privy.name → ens.name → (self) identity → truncated address
+  // Compute display name: privy.name → contributor → ens.name → (self) identity → truncated address
   const displayName = useMemo(() => {
     if (!isValidAddress) return address ?? "";
 
-    if (contributorProfile?.name) return contributorProfile.name;
-
     if (privyProfile?.isTried && privyProfile.name) return privyProfile.name;
+
+    if (contributorProfile?.data?.name) return contributorProfile.data.name;
 
     if (ensEntry?.name) return ensEntry.name;
 
