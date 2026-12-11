@@ -10,6 +10,8 @@ import { type DropdownItem, MultiSelectDropdown } from "@/components/Utilities/M
 import { ReviewerType, useReviewerAssignment } from "@/hooks/useReviewerAssignment";
 import type { AddMilestoneReviewerRequest } from "@/services/milestone-reviewers.service";
 import type { AddReviewerRequest } from "@/services/program-reviewers.service";
+import { useCan } from "@/src/core/rbac/context/permission-context";
+import { Permission } from "@/src/core/rbac/types";
 import { shortAddress } from "@/utilities/shortAddress";
 
 const ReviewerPickerModal = dynamic(
@@ -61,6 +63,7 @@ export const ReviewerAssignmentDropdown: FC<ReviewerAssignmentDropdownProps> = (
   isAddingReviewer = false,
   needsReviewer = false,
 }) => {
+  const canManageReviewers = useCan(Permission.PROGRAM_MANAGE_REVIEWERS);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
@@ -146,20 +149,22 @@ export const ReviewerAssignmentDropdown: FC<ReviewerAssignmentDropdownProps> = (
         placeholder={
           isLoading
             ? "Updating..."
-            : needsReviewer || reviewerType === ReviewerType.MILESTONE
-              ? "Add Reviewers"
-              : `Select ${reviewerType} reviewers...`
+            : !canManageReviewers
+              ? "No reviewers"
+              : needsReviewer || reviewerType === ReviewerType.MILESTONE
+                ? "Add Reviewers"
+                : `Select ${reviewerType} reviewers...`
         }
         searchPlaceholder="Search reviewers..."
         className="min-w-[200px]"
-        disabled={isLoading}
+        disabled={isLoading || !canManageReviewers}
         isLoading={isLoading}
         emptyActionLabel={reviewerActionLabel}
         onEmptyAction={handleEmptyAction}
         showUnknownSelections
         formatUnknownLabel={shortAddress}
         unknownSelectionHint={`Not configured as a ${reviewerType} reviewer for this program`}
-        invalid={needsReviewer}
+        invalid={needsReviewer && canManageReviewers}
       />
       {communityUID ? (
         <ReviewerPickerModal
