@@ -44,6 +44,10 @@ allowBuilds:
 # render stage with process.nextTick, which workerd runs as a microtask, so
 # runtime prerenders on Workers hang or render incomplete. Drop this entry once a
 # released @opennextjs/cloudflare contains the fix.
+# The same patch turns on esbuild `keepNames` for the Next server bundle: without
+# it bundling renames some functions (Next's Router `io` became `io2`), and a
+# shell prerendered at build failed to resume in the Worker (GAP-FRONTEND-29Y).
+# Keep that part when dropping the backport.
 patchedDependencies:
   # Cache interception (open-next.config.ts) serves a cached page before the Next
   # server loads. Two fixes in cacheInterceptor.js, not reported upstream yet:

@@ -30,7 +30,7 @@ patchedDependencies:
     hash: 50cd383668252d38aa27d5c0877bca59aebbf83e5f355839c6d0ad11df5b99ca
     path: patches/@opennextjs__aws@4.1.15.patch
   '@opennextjs/cloudflare@1.20.16':
-    hash: 4a1344c08c330f5555209accfbc25ea6a9158238193d67c5e8a68ede9ce7fa06
+    hash: e419b4beff5f4c8181d966ccc634f005b47182c62fbf3da41bd1bd79329492e5
     path: patches/@opennextjs__cloudflare@1.20.16.patch
 
 importers:
@@ -421,7 +421,7 @@ importers:
         version: 16.4.6(@playwright/test@1.58.2)
       '@opennextjs/cloudflare':
         specifier: 1.20.16
-        version: 1.20.16(patch_hash=4a1344c08c330f5555209accfbc25ea6a9158238193d67c5e8a68ede9ce7fa06)(encoding@0.1.13)(next@16.4.6(@babel/core@7.29.0)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@20.2.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.92.1))(wrangler@4.148.0(@types/node@20.2.5)(bufferutil@4.0.9)(utf-8-validate@5.0.10))
+        version: 1.20.16(patch_hash=e419b4beff5f4c8181d966ccc634f005b47182c62fbf3da41bd1bd79329492e5)(encoding@0.1.13)(next@16.4.6(@babel/core@7.29.0)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@20.2.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.92.1))(wrangler@4.148.0(@types/node@20.2.5)(bufferutil@4.0.9)(utf-8-validate@5.0.10))
       '@playwright/test':
         specifier: ^1.58.2
         version: 1.58.2
@@ -22638,7 +22638,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@opennextjs/cloudflare@1.20.16(patch_hash=4a1344c08c330f5555209accfbc25ea6a9158238193d67c5e8a68ede9ce7fa06)(encoding@0.1.13)(next@16.4.6(@babel/core@7.29.0)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@20.2.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.92.1))(wrangler@4.148.0(@types/node@20.2.5)(bufferutil@4.0.9)(utf-8-validate@5.0.10))':
+  '@opennextjs/cloudflare@1.20.16(patch_hash=e419b4beff5f4c8181d966ccc634f005b47182c62fbf3da41bd1bd79329492e5)(encoding@0.1.13)(next@16.4.6(@babel/core@7.29.0)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@20.2.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.92.1))(wrangler@4.148.0(@types/node@20.2.5)(bufferutil@4.0.9)(utf-8-validate@5.0.10))':
     dependencies:
       '@ast-grep/napi': 0.45.3
       '@dotenvx/dotenvx': 2.38.2

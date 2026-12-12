@@ -11,7 +11,7 @@ index 5f376b79e4ee23c8f5f9578fa420ae7cdcc9cf84..3340f6f98a950ac425705e74e32c7bb4
      logger.info("OpenNext build complete.");
  }
 diff --git a/dist/cli/build/bundle-server.js b/dist/cli/build/bundle-server.js
-index 7420316008e9651c5a1e41d2edcc3d00b8d023f8..ec249e8ee7ddf3ffc25c3f382afc8db6917fbfbd 100644
+index 7420316008e9651c5a1e41d2edcc3d00b8d023f8..e911276e8a1dceff8ccc7eb830aba165103b59c2 100644
 --- a/dist/cli/build/bundle-server.js
 +++ b/dist/cli/build/bundle-server.js
 @@ -4,6 +4,7 @@ import path from "node:path";
@@ -67,7 +67,23 @@ index 7420316008e9651c5a1e41d2edcc3d00b8d023f8..ec249e8ee7ddf3ffc25c3f382afc8db6
          bundle: true,
          outfile: openNextServerBundle,
          format: "esm",
-@@ -104,6 +119,7 @@ export async function bundleServer(buildOpts, projectOpts) {
+@@ -83,6 +98,15 @@ export async function bundleServer(buildOpts, projectOpts) {
+         // Minify code as much as possible but stay safe by not renaming identifiers
+         minifyWhitespace: projectOpts.minify && !debug,
+         minifyIdentifiers: false,
++        // Keep each function's `.name` as written (pnpm patch in gap-app-v2,
++        // Sentry GAP-FRONTEND-29Y). Bundling renames a function whose name
++        // collides with a top-level name of another module (Next's Router,
++        // minified to `io`, becomes `io2`), and without keepNames its `.name`
++        // changes with it. React records component names in a prerender's
++        // postponed state and checks them on resume, so a shell prerendered by
++        // `next build` in Node (`io`) could not be resumed by the Worker (`io2`)
++        // and the page fell back to client rendering.
++        keepNames: true,
+         minifySyntax: projectOpts.minify && !debug,
+         legalComments: "none",
+         metafile: true,
+@@ -104,6 +128,7 @@ export async function bundleServer(buildOpts, projectOpts) {
              fixRequire(updater),
              handleOptionalDependencies(optionalDependencies),
              patchInstrumentation(updater, buildOpts),
