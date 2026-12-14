@@ -107,10 +107,11 @@ export function useApplicationDetailView({
   // Both hooks are `!isLoading && …`, so these are FALSE while permissions
   // resolve — the internal tabs fail closed and never flash for an applicant.
   const canViewReviewerDiscussion = isAdmin || isReviewer;
-  const { isLoading: isLoadingPermissions, can, hasRole } = usePermissionContext();
-  // The backend gives a reviewer or admin only the applicant role on an
-  // application they applied to, so the page shows them what an applicant sees.
-  const isOwnApplication = hasRole(Role.APPLICANT);
+  const { isLoading: isLoadingPermissions, can, roles } = usePermissionContext();
+  // The backend leaves a reviewer without admin access only the applicant role
+  // on an application they applied to, so the page shows them what an
+  // applicant sees. Admins keep their higher role and the full view.
+  const isOwnApplication = roles.primaryRole === Role.APPLICANT;
 
   const searchParams = useSearchParams();
   const shouldOpenEdit = searchParams.get("edit") === "true";

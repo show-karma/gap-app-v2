@@ -70,7 +70,11 @@ vi.mock("@/src/core/rbac", async () => {
 });
 
 vi.mock("@/src/core/rbac/context/permission-context", () => ({
-  usePermissionContext: () => ({ isLoading: false, can: () => true, hasRole: () => false }),
+  usePermissionContext: () => ({
+    isLoading: false,
+    can: () => true,
+    roles: { primaryRole: "PROGRAM_REVIEWER", roles: ["PROGRAM_REVIEWER"] },
+  }),
 }));
 
 vi.mock("@/src/features/applications/hooks/use-milestones-admin-refetch", () => ({

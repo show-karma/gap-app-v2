@@ -129,7 +129,7 @@ const ApplicationPanel: FC<
 > = ({ item, communityId, showAdminTools, combinedProgramId, referenceNumber }) => {
   const programId = normalizeProgramId(item.programId);
   const [activeTab, setActiveTab] = useState<PanelTabKey>("followup");
-  const { hasRole, isLoading } = usePermissionContext();
+  const { roles, isLoading } = usePermissionContext();
 
   const detail = (
     <ApplicationDetailView
@@ -141,7 +141,7 @@ const ApplicationPanel: FC<
     />
   );
 
-  if (!showAdminTools || isLoading || hasRole(Role.APPLICANT)) return detail;
+  if (!showAdminTools || isLoading || roles.primaryRole === Role.APPLICANT) return detail;
 
   return (
     <div className="space-y-4">

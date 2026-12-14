@@ -11,7 +11,7 @@ vi.mock("@/components/FundingPlatform/ApplicationView/ApplicationDetailView", ()
 }));
 
 const permissionProvider = vi.fn();
-const hasRole = vi.fn((_role: string) => false);
+const primaryRole = vi.fn(() => "COMMUNITY_ADMIN");
 const isLoadingPermissions = vi.fn(() => false);
 vi.mock("@/src/core/rbac/context/permission-context", () => ({
   PermissionProvider: ({
@@ -24,7 +24,10 @@ vi.mock("@/src/core/rbac/context/permission-context", () => ({
     permissionProvider(resourceContext);
     return children;
   },
-  usePermissionContext: () => ({ hasRole, isLoading: isLoadingPermissions() }),
+  usePermissionContext: () => ({
+    roles: { primaryRole: primaryRole(), roles: [primaryRole()] },
+    isLoading: isLoadingPermissions(),
+  }),
 }));
 
 const actionItems = vi.fn();
@@ -56,7 +59,7 @@ const item: InboxItem = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  hasRole.mockImplementation(() => false);
+  primaryRole.mockImplementation(() => "COMMUNITY_ADMIN");
   isLoadingPermissions.mockImplementation(() => false);
 });
 
@@ -87,8 +90,8 @@ describe("InboxApplicationDetail", () => {
     });
   });
 
-  it("should_show_an_admin_their_own_application_without_the_follow_up_tools", () => {
-    hasRole.mockImplementation((role: string) => role === "APPLICANT");
+  it("should_hide_the_follow_up_tools_from_a_reviewer_on_their_own_application", () => {
+    primaryRole.mockImplementation(() => "APPLICANT");
 
     render(<InboxApplicationDetail item={item} communityId="filecoin" showAdminTools />);
 

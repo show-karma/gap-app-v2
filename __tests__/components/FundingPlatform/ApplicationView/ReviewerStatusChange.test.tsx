@@ -179,7 +179,7 @@ vi.mock("@/src/core/rbac/context/permission-context", () => ({
     can: vi.fn(() => true),
     canAny: vi.fn(() => true),
     canAll: vi.fn(() => true),
-    hasRole: vi.fn((role: string) => role !== "APPLICANT"),
+    hasRole: vi.fn(() => true),
     hasRoleOrHigher: vi.fn(() => true),
     isLoading: false,
     roles: { primaryRole: "PROGRAM_REVIEWER", roles: ["PROGRAM_REVIEWER"] },
@@ -420,7 +420,7 @@ describe("Reviewer Status Change Functionality", () => {
       can: vi.fn(() => true),
       canAny: vi.fn(() => true),
       canAll: vi.fn(() => true),
-      hasRole: vi.fn((role: string) => role !== "APPLICANT"),
+      hasRole: vi.fn(() => true),
       hasRoleOrHigher: vi.fn(() => true),
       isLoading: false,
       roles: { primaryRole: "PROGRAM_REVIEWER", roles: ["PROGRAM_REVIEWER"] },
@@ -660,7 +660,7 @@ describe("Reviewer Status Change Functionality", () => {
         can: vi.fn(() => false),
         canAny: vi.fn(() => false),
         canAll: vi.fn(() => false),
-        hasRole: vi.fn((role: string) => role !== "APPLICANT"),
+        hasRole: vi.fn(() => true),
         hasRoleOrHigher: vi.fn(() => true),
         isLoading: false,
         roles: { primaryRole: "PROGRAM_REVIEWER", roles: ["PROGRAM_REVIEWER"] },
@@ -698,6 +698,27 @@ describe("Reviewer Status Change Functionality", () => {
       expect(screen.queryByTestId("tab-notes")).not.toBeInTheDocument();
       expect(screen.queryByTestId("status-actions-container")).not.toBeInTheDocument();
       expect(screen.queryByText(/reviewer mode/i)).not.toBeInTheDocument();
+    });
+
+    it("should_keep_the_full_view_for_an_admin_who_also_applied", () => {
+      vi.mocked(usePermissionContext).mockReturnValue({
+        can: vi.fn(() => true),
+        canAny: vi.fn(() => true),
+        canAll: vi.fn(() => true),
+        hasRole: vi.fn(() => true),
+        hasRoleOrHigher: vi.fn(() => true),
+        isLoading: false,
+        roles: {
+          primaryRole: "COMMUNITY_ADMIN",
+          roles: ["COMMUNITY_ADMIN", "APPLICANT"],
+        },
+        permissions: ["application:view_assigned", "application:review"],
+      });
+
+      render(React.createElement(ReviewerApplicationDetailPage));
+
+      expect(screen.getByTestId("tab-ai-analysis")).toBeInTheDocument();
+      expect(screen.getByTestId("status-actions-container")).toBeInTheDocument();
     });
   });
 
