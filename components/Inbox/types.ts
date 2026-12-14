@@ -31,6 +31,7 @@ export interface InboxItem {
   /** Project title (milestones). */
   project?: string;
   programId: string;
+  programName?: string;
   /** Applications only: the chain the program is attested on. */
   chainID?: number | null;
   /** AI score/rating, when available (applications). */
@@ -76,6 +77,7 @@ export interface InboxStats {
   overdue: number;
   applications: number;
   milestones: number;
+  drafts?: number;
 
   /** Admin queue counters over the full feed. Absent for reviewer scope. */
   pastDue?: number;

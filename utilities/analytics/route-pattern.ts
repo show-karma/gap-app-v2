@@ -90,7 +90,6 @@ export const ROUTE_TEMPLATES: readonly string[] = [
   "/community/:communityId/manage/knowledge-base",
   "/community/:communityId/manage/kyc-settings",
   "/community/:communityId/manage/manage-indicators",
-  "/community/:communityId/manage/milestones-report",
   "/community/:communityId/manage/notification-settings",
   "/community/:communityId/manage/payouts",
   "/community/:communityId/manage/portfolio-reports",

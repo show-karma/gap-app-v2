@@ -290,7 +290,7 @@ export async function proxy(request: NextRequest) {
 
   // --- Standard canonical-host logic below ---
 
-  // Redirect frontend-nextjs routes to gov.karmahq.xyz
+  // Redirect frontend-nextjs routes to gov.karmahq.org
   if (shouldRedirectToGov(path)) {
     return redirectToGov(request);
   }

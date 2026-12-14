@@ -348,8 +348,9 @@ For questions about this migration:
 > **Stale-path note (2026-08):** the paths above are one developer's local checkout, and
 > `middleware.ts` no longer exists — the single interception file is `proxy.ts` at the repo
 > root (Next 16 recognises `proxy` as an interception filename). The gov redirect logic
-> itself is unchanged and still lives in `utilities/redirectHelpers.ts` +
-> `utilities/frontendNextjsRoutes.ts`.
+> itself still lives in `utilities/redirectHelpers.ts` + `utilities/frontendNextjsRoutes.ts`,
+> and production `GOV_HOST` now points to `gov.karmahq.org` (`gov.karmahq.xyz` 308-redirects
+> there; `GOV_STAGING_HOST` remains `govstag.karmahq.xyz`).
 
 ---
 
@@ -371,7 +372,7 @@ one canonical host serves 200s, everything else collapses onto it.
 | Legacy GAP subdomain | `gap.karmahq.xyz` → 308 | unchanged, now targets `.org` |
 | Staging | `staging.karmahq.xyz` (200) | **`staging.karmahq.org`** (200) |
 | `www.karmahq.xyz` | *was* the canonical | **now a 308 alias** — this is the biggest single change |
-| Governance | `gov.karmahq.xyz` / `govstag.karmahq.xyz` | **unchanged, stays `.xyz`** (separate repo) |
+| Governance | `gov.karmahq.xyz` / `govstag.karmahq.xyz` | **`gov.karmahq.org`** (prod flipped; `gov.karmahq.xyz` 308-redirects) / **`govstag.karmahq.xyz`** (staging stays `.xyz`) |
 | API | `gapapi.karmahq.xyz` / `gapstagapi.karmahq.xyz` | **unchanged, stays `.xyz`** |
 | Docs | `docs.gap.karmahq.xyz` | **unchanged, stays `.xyz`** (GitBook) |
 | Email sender | `@karmahq.xyz` | **unchanged, stays `.xyz`** until DKIM/SPF exist for `.org` |
@@ -389,8 +390,8 @@ LEGACY_ROOT_DOMAINS  = ["karmahq.xyz"]          // permanent — see the warning
 CANONICAL_HOST       = "www.karmahq.org"
 CANONICAL_ORIGIN     = "https://www.karmahq.org"
 STAGING_HOST/ORIGIN  = "staging.karmahq.org"
-GOV_HOST             = "gov.karmahq.xyz"        // not flipping
-GOV_STAGING_HOST     = "govstag.karmahq.xyz"    // not flipping
+GOV_HOST             = "gov.karmahq.org"        // flipped after gov.karmahq.xyz 308-redirect
+GOV_STAGING_HOST     = "govstag.karmahq.xyz"    // not flipping yet
 LEGACY_UMBRELLA_HOSTS= { prod: "app.karmahq.xyz", staging: "testapp.karmahq.xyz" }
 ALIAS_HOSTS          // 4 hosts that each owe exactly one 308
 appOrigin()          // env-aware canonical origin (NEXT_PUBLIC_ENV, read at call time)
@@ -434,7 +435,7 @@ the redirect target host to the request host, so a canonical host inside `ALIAS_
 | `src/infrastructure/config/domain-constants.ts` | `DOMAIN_CONFIGS` **gains** `karmahq.org` + `staging.karmahq.org` and **keeps** all four `.xyz` rows (`isSharedDomain()` fails open, so an omission degrades silently). `getDomainInfo()` routes through the shared `bareHostname`. `getDefaultSharedDomain()` returns `ROOT_DOMAIN`. **No `www.*` row** — see deferred work §5. |
 | `utilities/meta.ts` | `SITE_URL = CANONICAL_ORIGIN`. Everything derived from it follows automatically: `metadataBase`, OG URLs, `robots.txt` `sitemap:`/`host:`, all eight `.well-known` routes, both sitemap generators, and every JSON-LD emitter. |
 | `utilities/getBaseUrl.ts`, `utilities/enviromentVars.ts`, `hooks/useInviteLink.ts` | All now `appOrigin()`. `envVars.VERCEL_URL` was **renamed to `envVars.APP_ORIGIN`** — it never read `process.env.VERCEL_URL`; the name was a lie. |
-| `utilities/redirectHelpers.ts` | Gov hosts come from `GOV_HOST` / `GOV_STAGING_HOST`. Values and the 308 status are unchanged. |
+| `utilities/redirectHelpers.ts` | Gov hosts come from `GOV_HOST` / `GOV_STAGING_HOST`. `GOV_HOST` now targets `gov.karmahq.org` (308 status unchanged); `GOV_STAGING_HOST` stays `govstag.karmahq.xyz`. |
 | `next.config.ts` | CSP `frame-src` **adds** `https://privy.karmahq.org` **alongside** `https://privy.karmahq.xyz`. Nothing removed. The 12 `redirects()` entries are path-only and needed no edit. |
 | Content, components, SEO scripts | ~60 files repointed at `SITE_URL` / `CANONICAL_ORIGIN` / `CANONICAL_HOST` / `ROOT_DOMAIN` / `appOrigin()`. |
 
@@ -459,7 +460,7 @@ the redirect target host to the request host, so a canonical host inside `ALIAS_
 | Kept | Reason |
 |---|---|
 | `gapapi.karmahq.xyz` / `gapstagapi.karmahq.xyz` | Moving them rotates the MCP OAuth audience, which is verified by **scalar exact-string equality** — every live MCP access token would be invalidated instantly. Needs byte-exact coordination with `karma-oauth`, a service outside this tree. |
-| `gov.karmahq.xyz` / `govstag.karmahq.xyz` | Separate repository, separate schedule. |
+| `govstag.karmahq.xyz` | Governance staging stays on `.xyz` until it flips; production moved to `gov.karmahq.org` (`gov.karmahq.xyz` now 308-redirects). |
 | `docs.gap.karmahq.xyz` / `docs.karmahq.xyz` | Externally hosted on GitBook. |
 | `privy.karmahq.xyz` | Privy custom auth domain. `privy.karmahq.org` was **added** to the CSP alongside it, never substituted — a CSP violation blanks the login iframe with **no catchable JS error**. |
 | `api.karmahq.xyz`, `anon.karmahq.xyz`, `gap-api.karmahq.xyz` | Not served by any repo in this tree; ownership unverified. |

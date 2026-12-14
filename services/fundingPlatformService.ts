@@ -14,6 +14,8 @@ import type {
   InboxKindFilter,
   InboxQueueFilter,
   IPaginatedApplicationsResponse,
+  ReviewerInboxBucket,
+  ReviewerInboxScope,
   ReviewerInboxSort,
 } from "@/types/funding-platform";
 import { emitApplicationStatusChanged } from "@/utilities/analytics/emitters/application";
@@ -137,6 +139,8 @@ export interface IApplicationFilters {
    * (`priority`), so the server owns the default rather than the client.
    */
   inboxSort?: ReviewerInboxSort;
+  scope?: ReviewerInboxScope;
+  bucket?: ReviewerInboxBucket;
 }
 
 export type FundingProgram = {
@@ -157,6 +161,7 @@ export type FundingProgram = {
     rejectedApplications: number;
     revisionRequestedApplications?: number;
     underReviewApplications?: number;
+    resubmittedApplications?: number;
   };
   isProgramReviewer?: boolean;
   isMilestoneReviewer?: boolean;

@@ -49,6 +49,7 @@ import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
 import { InboxContactsPopover } from "./InboxContactsPopover";
 import { InboxMilestoneSimocracyTab } from "./InboxMilestoneSimocracyTab";
+import { parsePanelTab } from "./reviewerUrlState";
 
 const MarkdownPreview = dynamic(
   () =>
@@ -377,6 +378,8 @@ interface InboxMilestoneDetailProps {
   stageAgeDays?: number;
   /** Admin queue: next scheduled chase, the key the queue can be sorted on. */
   nextFollowUpAt?: string | null;
+  panelTab?: string | null;
+  onPanelTabChange?: (tab: string | null) => void;
 }
 
 export function InboxMilestoneDetail({
@@ -392,17 +395,32 @@ export function InboxMilestoneDetail({
   attentionReason,
   stageAgeDays,
   nextFollowUpAt,
+  panelTab,
+  onPanelTabChange,
 }: InboxMilestoneDetailProps) {
   const parsedProgramId = useMemo(() => parseProgramId(programId), [programId]);
   const queryClient = useQueryClient();
   const panelTabs = showAdminTools ? ADMIN_PANEL_TABS : PANEL_TABS;
-  const [activePanelTab, setActivePanelTab] = useState<PanelTabKey>(
-    showAdminTools ? "followup" : "details"
+  const defaultPanelTab: PanelTabKey = showAdminTools ? "followup" : "details";
+  const [localPanelTab, setLocalPanelTab] = useState<PanelTabKey>(defaultPanelTab);
+  const activePanelTab = onPanelTabChange
+    ? parsePanelTab(
+        panelTab,
+        panelTabs.map((tab) => tab.key),
+        defaultPanelTab
+      )
+    : localPanelTab;
+  const setActivePanelTab = useCallback(
+    (next: PanelTabKey) => {
+      if (onPanelTabChange) onPanelTabChange(next === defaultPanelTab ? null : next);
+      else setLocalPanelTab(next);
+    },
+    [onPanelTabChange, defaultPanelTab]
   );
   const handleTabKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>) =>
-      moveTabFocus(event, panelTabs, (next) => setActivePanelTab(next)),
-    [panelTabs]
+      moveTabFocus(event, panelTabs, setActivePanelTab),
+    [panelTabs, setActivePanelTab]
   );
   const {
     timeline,
