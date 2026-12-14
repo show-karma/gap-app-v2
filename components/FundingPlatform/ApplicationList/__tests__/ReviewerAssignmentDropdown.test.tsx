@@ -8,6 +8,10 @@ import type { ProgramReviewer } from "@/services/program-reviewers.service";
 import { ReviewerAssignmentDropdown } from "../ReviewerAssignmentDropdown";
 
 // Mock dependencies
+const mockUseCan = vi.fn();
+vi.mock("@/src/core/rbac/context/permission-context", () => ({
+  useCan: (...args: unknown[]) => mockUseCan(...args),
+}));
 vi.mock("@/services/application-reviewers.service");
 vi.mock("react-hot-toast", () => ({
   toast: {
@@ -26,6 +30,8 @@ vi.mock("@/components/Utilities/MultiSelectDropdown", () => {
       placeholder,
       emptyActionLabel,
       onEmptyAction,
+      disabled,
+      invalid,
     }: {
       items: Array<{ id: string; label: string }>;
       selectedIds: string[];
@@ -33,6 +39,8 @@ vi.mock("@/components/Utilities/MultiSelectDropdown", () => {
       placeholder: string;
       emptyActionLabel?: string;
       onEmptyAction?: () => void;
+      disabled?: boolean;
+      invalid?: boolean;
     }) => {
       // Maintain local state to handle rapid clicks
       const [localSelectedIds, setLocalSelectedIds] = React.useState<string[]>(initialSelectedIds);
@@ -42,7 +50,11 @@ vi.mock("@/components/Utilities/MultiSelectDropdown", () => {
       }, [initialSelectedIds]);
 
       return (
-        <div data-testid="multi-select-dropdown">
+        <div
+          data-testid="multi-select-dropdown"
+          aria-disabled={Boolean(disabled)}
+          aria-invalid={Boolean(invalid)}
+        >
           <div data-testid="placeholder">{placeholder}</div>
           <div data-testid="selected-ids">{localSelectedIds.join(",")}</div>
           {items.map((item) => (
@@ -143,6 +155,7 @@ describe("ReviewerAssignmentDropdown", () => {
       },
     });
     vi.clearAllMocks();
+    mockUseCan.mockReturnValue(true);
     mockAssignReviewers.mockResolvedValue(undefined);
   });
 
@@ -210,6 +223,18 @@ describe("ReviewerAssignmentDropdown", () => {
       renderComponent({ reviewerType: ReviewerType.MILESTONE });
 
       expect(screen.getByTestId("placeholder")).toHaveTextContent("Add Reviewers");
+    });
+
+    it("should_be_read_only_for_someone_who_cannot_manage_reviewers", () => {
+      mockUseCan.mockReturnValue(false);
+
+      renderComponent({ reviewerType: ReviewerType.APP, needsReviewer: true });
+
+      const dropdown = screen.getByTestId("multi-select-dropdown");
+      expect(mockUseCan).toHaveBeenCalledWith("program:manage_reviewers");
+      expect(dropdown).toHaveAttribute("aria-disabled", "true");
+      expect(dropdown).toHaveAttribute("aria-invalid", "false");
+      expect(screen.getByTestId("placeholder")).toHaveTextContent("No reviewers");
     });
 
     it("should render all available reviewers as options", () => {
