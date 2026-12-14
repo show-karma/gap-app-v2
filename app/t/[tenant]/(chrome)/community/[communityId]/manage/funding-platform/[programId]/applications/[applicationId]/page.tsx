@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import ApplicationDetailView from "@/components/FundingPlatform/ApplicationView/ApplicationDetailView";
 import { Spinner } from "@/components/Utilities/Spinner";
 import { FundingPlatformGuard } from "@/src/core/rbac";
+import { PermissionProvider } from "@/src/core/rbac/context/permission-context";
 import { getApplicationDetailUrl } from "@/utilities/fundingPlatformUrls";
 import { useWhitelabel } from "@/utilities/whitelabel-context";
 
@@ -32,7 +33,7 @@ function ApplicationDetailPageContent() {
     ? combinedProgramId.split("_")[0]
     : combinedProgramId;
 
-  // DEV-496: an applicant (or logged-out visitor) handed this reviewer URL is
+  // An applicant (or logged-out visitor) handed this reviewer URL is
   // sent to the canonical public application page for the same reference. The
   // applicationId param IS the (globally unique) reference number, so the
   // redirect targets the same entity regardless of whether it is the viewer's own.
@@ -41,15 +42,24 @@ function ApplicationDetailPageContent() {
   });
 
   return (
-    <FundingPlatformGuard onDeniedRedirectTo={applicantRedirect}>
-      <ApplicationDetailView
-        applicationId={applicationId}
-        programId={programId}
-        combinedProgramId={combinedProgramId}
-        communityId={communityId}
-        variant="page"
-      />
-    </FundingPlatformGuard>
+    // A program reviewer or admin keeps this page on their own application: the
+    // guard reads program-level roles while the view below keeps the layout's
+    // application-level ones, where the backend gives them only the applicant role.
+    <PermissionProvider resourceContext={{ communityId, programId: combinedProgramId }}>
+      <FundingPlatformGuard onDeniedRedirectTo={applicantRedirect}>
+        <PermissionProvider
+          resourceContext={{ communityId, programId: combinedProgramId, applicationId }}
+        >
+          <ApplicationDetailView
+            applicationId={applicationId}
+            programId={programId}
+            combinedProgramId={combinedProgramId}
+            communityId={communityId}
+            variant="page"
+          />
+        </PermissionProvider>
+      </FundingPlatformGuard>
+    </PermissionProvider>
   );
 }
 

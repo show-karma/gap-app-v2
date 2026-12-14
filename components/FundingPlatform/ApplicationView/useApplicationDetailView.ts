@@ -29,6 +29,7 @@ import {
   useIsFundingPlatformReviewer,
 } from "@/src/core/rbac";
 import { usePermissionContext } from "@/src/core/rbac/context/permission-context";
+import { Role } from "@/src/core/rbac/types";
 import { useCanAccessApplicationNotes } from "@/src/features/application-notes/hooks/use-application-note";
 import { useMilestonesAdminRefetch } from "@/src/features/applications/hooks/use-milestones-admin-refetch";
 import { useProgramPrompts } from "@/src/features/prompt-management";
@@ -106,7 +107,11 @@ export function useApplicationDetailView({
   // Both hooks are `!isLoading && …`, so these are FALSE while permissions
   // resolve — the internal tabs fail closed and never flash for an applicant.
   const canViewReviewerDiscussion = isAdmin || isReviewer;
-  const { isLoading: isLoadingPermissions, can } = usePermissionContext();
+  const { isLoading: isLoadingPermissions, can, roles } = usePermissionContext();
+  // The backend leaves a reviewer without admin access only the applicant role
+  // on an application they applied to, so the page shows them what an
+  // applicant sees. Admins keep their higher role and the full view.
+  const isOwnApplication = roles.primaryRole === Role.APPLICANT;
 
   const searchParams = useSearchParams();
   const shouldOpenEdit = searchParams.get("edit") === "true";
@@ -394,11 +399,21 @@ export function useApplicationDetailView({
 
   // Milestone review URL — only when approved and a projectUID exists
   const milestoneReviewUrl = useMemo(() => {
-    if (application?.status?.toLowerCase() === "approved" && application?.projectUID) {
+    if (
+      !isOwnApplication &&
+      application?.status?.toLowerCase() === "approved" &&
+      application?.projectUID
+    ) {
       return `${PAGES.MANAGE.FUNDING_PLATFORM.MILESTONES(communityId, combinedProgramId, application.projectUID)}?from=application`;
     }
     return null;
-  }, [application?.status, application?.projectUID, communityId, combinedProgramId]);
+  }, [
+    isOwnApplication,
+    application?.status,
+    application?.projectUID,
+    communityId,
+    combinedProgramId,
+  ]);
 
   // Reviewers record a verdict in Reviewer Discussion; admins approve or reject.
   const canGiveVerdict =
@@ -457,6 +472,7 @@ export function useApplicationDetailView({
     // Permissions / derived flags
     isAdmin,
     isReviewer,
+    isOwnApplication,
     canViewNotes,
     canViewReviewerDiscussion,
     showIntegrationsTab,

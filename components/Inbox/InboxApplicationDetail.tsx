@@ -9,6 +9,11 @@ import { QueueSummary } from "@/components/Inbox/QueueSummary";
 import { describeFollowUp } from "@/components/Inbox/stageAge";
 import type { InboxItem } from "@/components/Inbox/types";
 import { Button } from "@/components/ui/button";
+import {
+  PermissionProvider,
+  usePermissionContext,
+} from "@/src/core/rbac/context/permission-context";
+import { Role } from "@/src/core/rbac/types";
 import { formatDate } from "@/utilities/formatDate";
 import { normalizeProgramId } from "@/utilities/normalizeProgramId";
 import { cn } from "@/utilities/tailwind";
@@ -91,20 +96,40 @@ const PANEL_TABS: { key: PanelTabKey; label: string }[] = [
  * applications page shows, with the admin's stage header and follow-up log
  * above it so the queue is a place to work from, not just to read.
  */
-const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
-  item,
-  communityId,
-  showAdminTools,
-}) => {
-  const rawProgramId = item.programId;
-  const programId = normalizeProgramId(rawProgramId);
+const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = (props) => {
+  const rawProgramId = props.item.programId;
   const combinedProgramId = rawProgramId.includes("_")
     ? rawProgramId
-    : item.chainID
-      ? `${rawProgramId}_${item.chainID}`
+    : props.item.chainID
+      ? `${rawProgramId}_${props.item.chainID}`
       : rawProgramId;
-  const referenceNumber = item.referenceNumber || item.id;
+  const referenceNumber = props.item.referenceNumber || props.item.id;
+
+  // Same application-level roles as the program's application page, so a
+  // reviewer or admin sees their own application as an applicant here too.
+  return (
+    <PermissionProvider
+      resourceContext={{
+        communityId: props.communityId,
+        programId: combinedProgramId,
+        applicationId: referenceNumber,
+      }}
+    >
+      <ApplicationPanel
+        {...props}
+        combinedProgramId={combinedProgramId}
+        referenceNumber={referenceNumber}
+      />
+    </PermissionProvider>
+  );
+};
+
+const ApplicationPanel: FC<
+  InboxApplicationDetailProps & { combinedProgramId: string; referenceNumber: string }
+> = ({ item, communityId, showAdminTools, combinedProgramId, referenceNumber }) => {
+  const programId = normalizeProgramId(item.programId);
   const [activeTab, setActiveTab] = useState<PanelTabKey>("followup");
+  const { roles, isLoading } = usePermissionContext();
 
   const detail = (
     <ApplicationDetailView
@@ -116,7 +141,7 @@ const InboxApplicationDetailComponent: FC<InboxApplicationDetailProps> = ({
     />
   );
 
-  if (!showAdminTools) return detail;
+  if (!showAdminTools || isLoading || roles.primaryRole === Role.APPLICANT) return detail;
 
   return (
     <div className="space-y-4">

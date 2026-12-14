@@ -187,6 +187,7 @@ vi.mock("@/src/core/rbac/context/permission-context", () => ({
   })),
   useIsReviewer: vi.fn(() => true),
   useCan: vi.fn(() => true),
+  PermissionProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 // Mock UI components
@@ -670,6 +671,54 @@ describe("Reviewer Status Change Functionality", () => {
       render(React.createElement(ReviewerApplicationDetailPage));
 
       expect(screen.getByText(/reviewer mode/i)).toBeInTheDocument();
+    });
+  });
+
+  describe("On their own application", () => {
+    it("should_show_a_reviewer_only_what_an_applicant_sees", () => {
+      vi.mocked(usePermissionContext).mockReturnValue({
+        can: vi.fn(() => false),
+        canAny: vi.fn(() => false),
+        canAll: vi.fn(() => false),
+        hasRole: vi.fn((role: string) => role === "APPLICANT"),
+        hasRoleOrHigher: vi.fn(() => false),
+        isLoading: false,
+        isReviewer: false,
+        roles: { primaryRole: "APPLICANT", roles: ["APPLICANT"] },
+        permissions: [],
+      });
+      vi.mocked(useCan).mockReturnValue(false);
+
+      render(React.createElement(ReviewerApplicationDetailPage));
+
+      expect(screen.getByTestId("tab-application")).toBeInTheDocument();
+      expect(screen.getByTestId("tab-comments")).toBeInTheDocument();
+      expect(screen.queryByTestId("tab-ai-analysis")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("tab-reviewer-discussion")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("tab-notes")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("status-actions-container")).not.toBeInTheDocument();
+      expect(screen.queryByText(/reviewer mode/i)).not.toBeInTheDocument();
+    });
+
+    it("should_keep_the_full_view_for_an_admin_who_also_applied", () => {
+      vi.mocked(usePermissionContext).mockReturnValue({
+        can: vi.fn(() => true),
+        canAny: vi.fn(() => true),
+        canAll: vi.fn(() => true),
+        hasRole: vi.fn(() => true),
+        hasRoleOrHigher: vi.fn(() => true),
+        isLoading: false,
+        roles: {
+          primaryRole: "COMMUNITY_ADMIN",
+          roles: ["COMMUNITY_ADMIN", "APPLICANT"],
+        },
+        permissions: ["application:view_assigned", "application:review"],
+      });
+
+      render(React.createElement(ReviewerApplicationDetailPage));
+
+      expect(screen.getByTestId("tab-ai-analysis")).toBeInTheDocument();
+      expect(screen.getByTestId("status-actions-container")).toBeInTheDocument();
     });
   });
 

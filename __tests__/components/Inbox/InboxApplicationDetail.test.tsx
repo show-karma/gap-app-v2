@@ -10,6 +10,26 @@ vi.mock("@/components/FundingPlatform/ApplicationView/ApplicationDetailView", ()
   },
 }));
 
+const permissionProvider = vi.fn();
+const primaryRole = vi.fn(() => "COMMUNITY_ADMIN");
+const isLoadingPermissions = vi.fn(() => false);
+vi.mock("@/src/core/rbac/context/permission-context", () => ({
+  PermissionProvider: ({
+    children,
+    resourceContext,
+  }: {
+    children: React.ReactNode;
+    resourceContext: Record<string, unknown>;
+  }) => {
+    permissionProvider(resourceContext);
+    return children;
+  },
+  usePermissionContext: () => ({
+    roles: { primaryRole: primaryRole(), roles: [primaryRole()] },
+    isLoading: isLoadingPermissions(),
+  }),
+}));
+
 const actionItems = vi.fn();
 vi.mock("@/components/Inbox/QueueSummary", () => ({
   QueueSummary: () => <div data-testid="queue-summary" />,
@@ -39,6 +59,8 @@ const item: InboxItem = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  primaryRole.mockImplementation(() => "COMMUNITY_ADMIN");
+  isLoadingPermissions.mockImplementation(() => false);
 });
 
 describe("InboxApplicationDetail", () => {
@@ -56,6 +78,35 @@ describe("InboxApplicationDetail", () => {
       })
     );
     expect(screen.queryByTestId("action-items")).not.toBeInTheDocument();
+  });
+
+  it("should_read_the_roles_for_this_application", () => {
+    render(<InboxApplicationDetail item={item} communityId="filecoin" showAdminTools />);
+
+    expect(permissionProvider).toHaveBeenCalledWith({
+      communityId: "filecoin",
+      programId: "992_42161",
+      applicationId: "APP-1",
+    });
+  });
+
+  it("should_hide_the_follow_up_tools_from_a_reviewer_on_their_own_application", () => {
+    primaryRole.mockImplementation(() => "APPLICANT");
+
+    render(<InboxApplicationDetail item={item} communityId="filecoin" showAdminTools />);
+
+    expect(screen.getByTestId("application-detail")).toBeInTheDocument();
+    expect(screen.queryByText("KYB pending")).not.toBeInTheDocument();
+    expect(actionItems).not.toHaveBeenCalled();
+  });
+
+  it("should_hold_the_follow_up_tools_until_the_roles_for_this_application_load", () => {
+    isLoadingPermissions.mockImplementation(() => true);
+
+    render(<InboxApplicationDetail item={item} communityId="filecoin" showAdminTools />);
+
+    expect(screen.getByTestId("application-detail")).toBeInTheDocument();
+    expect(actionItems).not.toHaveBeenCalled();
   });
 
   it("should_show_the_stage_and_the_follow_up_log_to_admins", () => {
