@@ -82,6 +82,7 @@ export default function ApplicationDetailView({
     isLoadingComments,
     isAdmin,
     isReviewer,
+    isOwnApplication,
     canViewNotes,
     canViewReviewerDiscussion,
     showIntegrationsTab,
@@ -206,25 +207,29 @@ export default function ApplicationDetailView({
           } satisfies TabConfig,
         ]
       : []),
-    {
-      id: "ai-analysis",
-      label: "AI Analysis",
-      icon: TabIcons.AIAnalysis,
-      content: (
-        <TabPanel>
-          <AIAnalysisTab
-            application={application}
-            program={program}
-            onEvaluationComplete={refetchApplication}
-            hasExternalPrompt={hasExternalPrompt}
-            hasInternalPrompt={hasInternalPrompt}
-            onOpenSimocracyTab={
-              showIntegrationsTab ? () => handleUserTabChange("integrations") : undefined
-            }
-          />
-        </TabPanel>
-      ),
-    },
+    ...(isOwnApplication
+      ? []
+      : [
+          {
+            id: "ai-analysis",
+            label: "AI Analysis",
+            icon: TabIcons.AIAnalysis,
+            content: (
+              <TabPanel>
+                <AIAnalysisTab
+                  application={application}
+                  program={program}
+                  onEvaluationComplete={refetchApplication}
+                  hasExternalPrompt={hasExternalPrompt}
+                  hasInternalPrompt={hasInternalPrompt}
+                  onOpenSimocracyTab={
+                    showIntegrationsTab ? () => handleUserTabChange("integrations") : undefined
+                  }
+                />
+              </TabPanel>
+            ),
+          } satisfies TabConfig,
+        ]),
     // Integrations tab only renders when the program has at least one enabled
     // integration. Conditional spread fails closed: no entry exists while the
     // integrations index loads or when every integration is disabled.
@@ -477,7 +482,7 @@ export default function ApplicationDetailView({
   // Page variant: full standalone route layout.
   return (
     <div className={cn("min-h-screen", className)}>
-      {!isAdmin && (
+      {!isAdmin && !isOwnApplication && (
         <div className="mb-4 flex justify-end">
           <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg">
             <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
