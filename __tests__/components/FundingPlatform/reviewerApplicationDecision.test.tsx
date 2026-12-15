@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import { TableStatusActionButtons } from "@/components/FundingPlatform/ApplicationList/TableStatusActionButtons";
 import HeaderActions from "@/components/FundingPlatform/ApplicationView/HeaderActions";
 import { StatusActionButtons } from "@/components/FundingPlatform/ApplicationView/StatusActionButtons";
 import { getPermissionsForRoles } from "@/src/core/rbac/policies/permission-matrix";
@@ -40,20 +39,6 @@ describe("application decision actions for a program reviewer", () => {
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Request Revision" })).toBeInTheDocument();
-  });
-
-  it("offers only Request Revision on an under_review row in the applications table", () => {
-    render(
-      <TableStatusActionButtons
-        applicationId="APP-1"
-        currentStatus="under_review"
-        onStatusChange={noop}
-      />
-    );
-
-    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Reject/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Request Revision/ })).toBeInTheDocument();
   });
 
   it("offers Approve and Reject to a program admin on an under_review application", () => {

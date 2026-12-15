@@ -7,7 +7,7 @@ import { Spinner } from "@/components/Utilities/Spinner";
 import { ReviewerType } from "@/hooks/useReviewerAssignment";
 import type { MilestoneReviewer } from "@/services/milestone-reviewers.service";
 import type { ProgramReviewer } from "@/services/program-reviewers.service";
-import type { FundingApplicationStatusV2, IFundingApplication } from "@/types/funding-platform";
+import type { IFundingApplication } from "@/types/funding-platform";
 import type { KycStatusResponse } from "@/types/kyc";
 import { isMissingAppReviewer, isMissingMilestoneReviewer } from "@/utilities/application-status";
 import { PAGES } from "@/utilities/pages";
@@ -16,7 +16,6 @@ import { formatInternalAIScore } from "../helper/getInternalAIScore";
 import { AIEvaluationModal, type EvaluationType } from "./AIEvaluationModal";
 import { ApplicationStatusBadge } from "./applicationStatusBadge";
 import { ReviewerAssignmentDropdown } from "./ReviewerAssignmentDropdown";
-import { TableStatusActionButtons } from "./TableStatusActionButtons";
 
 interface ApplicationTableRowProps {
   programId: string;
@@ -27,7 +26,6 @@ interface ApplicationTableRowProps {
   showInternalAIScoreColumn: boolean;
   showAppReviewersColumn: boolean;
   showMilestoneReviewersColumn: boolean;
-  showStatusActions: boolean;
   programReviewers: ProgramReviewer[];
   milestoneReviewers: MilestoneReviewer[];
   onAddProgramReviewer: (data: { name: string; email: string; telegram?: string }) => Promise<{
@@ -44,9 +42,7 @@ interface ApplicationTableRowProps {
   isAddingMilestoneReviewer?: boolean;
   onApplicationSelect?: (application: IFundingApplication) => void;
   onApplicationHover?: (applicationId: string) => void;
-  onStatusChange?: (applicationId: string, status: string, e: React.MouseEvent) => void;
   onReviewerAssignmentChange?: () => void;
-  isUpdatingStatus?: boolean;
   isKycEnabled?: boolean;
   kycStatus?: KycStatusResponse | null;
   isLoadingKycStatus?: boolean;
@@ -61,7 +57,6 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
   showInternalAIScoreColumn,
   showAppReviewersColumn,
   showMilestoneReviewersColumn,
-  showStatusActions,
   programReviewers,
   milestoneReviewers,
   onAddProgramReviewer,
@@ -70,9 +65,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
   isAddingMilestoneReviewer = false,
   onApplicationSelect,
   onApplicationHover,
-  onStatusChange,
   onReviewerAssignmentChange,
-  isUpdatingStatus = false,
   isKycEnabled = false,
   kycStatus = null,
   isLoadingKycStatus = false,
@@ -124,18 +117,26 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
         }}
         onMouseEnter={() => onApplicationHover?.(application.referenceNumber)}
       >
-        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
+        <td className="px-3 py-2.5 whitespace-nowrap text-xs font-medium text-gray-900 dark:text-white">
           {application.referenceNumber}
         </td>
-        <td className="px-4 py-4 text-sm text-gray-900 dark:text-white">
-          <div className="max-w-xs truncate" title={projectDisplayName}>
+        <td className="w-1/2 max-w-0 px-3 py-2.5 text-sm text-gray-900 dark:text-white">
+          <div className="truncate" title={projectDisplayName}>
             {projectDisplayName}
           </div>
+          <div
+            className="truncate text-xs text-gray-600 2xl:hidden dark:text-gray-400"
+            title={application.applicantEmail}
+          >
+            {application.applicantEmail}
+          </div>
         </td>
-        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-          {application.applicantEmail}
+        <td className="hidden w-1/2 max-w-0 px-3 py-2.5 text-sm text-gray-600 2xl:table-cell dark:text-gray-400">
+          <div className="truncate" title={application.applicantEmail}>
+            {application.applicantEmail}
+          </div>
         </td>
-        <td className="px-4 py-4 whitespace-nowrap">
+        <td className="px-3 py-2.5 whitespace-nowrap">
           <div className="flex items-center gap-2">
             <ApplicationStatusBadge status={application.status} />
             {application.status === "approved" && application.postApprovalCompleted && (
@@ -149,7 +150,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
           </div>
         </td>
         {isKycEnabled && (
-          <td className="px-4 py-4 whitespace-nowrap">
+          <td className="px-3 py-2.5 whitespace-nowrap">
             {isLoadingKycStatus ? (
               <Spinner className="w-4 h-4" />
             ) : (
@@ -165,7 +166,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
           </td>
         )}
         {showAIScoreColumn && (
-          <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 text-center">
+          <td className="px-3 py-2.5 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 text-center">
             {application.aiEvaluation?.evaluation ? (
               <button
                 type="button"
@@ -180,7 +181,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
           </td>
         )}
         {showInternalAIScoreColumn && (
-          <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 text-center">
+          <td className="px-3 py-2.5 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 text-center">
             {application.internalAIEvaluation?.evaluation ? (
               <button
                 type="button"
@@ -195,7 +196,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
           </td>
         )}
         {showAppReviewersColumn && (
-          <td className="px-4 py-4 text-sm">
+          <td className="px-3 py-2.5 text-sm">
             {/* biome-ignore lint/a11y/noStaticElementInteractions: This div only stops event propagation, interactivity is handled by the dropdown */}
             <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
               <ReviewerAssignmentDropdown
@@ -214,7 +215,7 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
           </td>
         )}
         {showMilestoneReviewersColumn && (
-          <td className="px-4 py-4 text-sm">
+          <td className="px-3 py-2.5 text-sm">
             {/* biome-ignore lint/a11y/noStaticElementInteractions: This div only stops event propagation, interactivity is handled by the dropdown */}
             <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
               <ReviewerAssignmentDropdown
@@ -230,16 +231,6 @@ const ApplicationTableRowComponent: FC<ApplicationTableRowProps> = ({
                 needsReviewer={missingMilestoneReviewer}
               />
             </div>
-          </td>
-        )}
-        {showStatusActions && onStatusChange && (
-          <td className="px-4 py-4 whitespace-nowrap text-sm">
-            <TableStatusActionButtons
-              applicationId={application.referenceNumber}
-              currentStatus={application.status as FundingApplicationStatusV2}
-              onStatusChange={onStatusChange}
-              isUpdating={isUpdatingStatus}
-            />
           </td>
         )}
       </tr>

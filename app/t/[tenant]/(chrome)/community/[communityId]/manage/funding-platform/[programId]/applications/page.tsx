@@ -8,7 +8,7 @@ import { ApplicationListWithAPI } from "@/components/FundingPlatform";
 import { Button } from "@/components/Utilities/Button";
 import { Spinner } from "@/components/Utilities/Spinner";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
-import { useApplication, useApplicationStatus, useProgramConfig } from "@/hooks/useFundingPlatform";
+import { useApplication, useProgramConfig } from "@/hooks/useFundingPlatform";
 import type { IApplicationFilters } from "@/services/fundingPlatformService";
 import { Link } from "@/src/components/navigation/Link";
 import { AdminOnly, FundingPlatformGuard, useIsFundingPlatformAdmin } from "@/src/core/rbac";
@@ -31,10 +31,8 @@ import { useWhitelabel } from "@/utilities/whitelabel-context";
 function ApplicationsListSection(props: {
   programId: string;
   communityId: string;
-  showStatusActions: boolean;
   onApplicationSelect: (application: IFundingApplication) => void;
   onApplicationHover: (applicationId: string) => void;
-  onStatusChange: (applicationId: string, status: string, note?: string) => Promise<unknown>;
   isAdmin: boolean;
 }) {
   const searchParams = useSearchParams();
@@ -100,7 +98,6 @@ export default function ApplicationsPage() {
 
   const { data: programConfig } = useProgramConfig(programId);
   const { prefetchApplication } = useApplication(null);
-  const { updateStatusAsync } = useApplicationStatus(programId);
 
   const handleBackClick = useBackNavigation({
     fallbackRoute: PAGES.MANAGE.FUNDING_PLATFORM.ROOT(communityId),
@@ -112,10 +109,6 @@ export default function ApplicationsPage() {
 
   const handleApplicationHover = (applicationId: string) => {
     prefetchApplication(applicationId);
-  };
-
-  const handleStatusChange = async (applicationId: string, status: string, note?: string) => {
-    return updateStatusAsync({ applicationId, status, note });
   };
 
   if (isLoading) {
@@ -188,10 +181,8 @@ export default function ApplicationsPage() {
             <ApplicationsListSection
               programId={programId}
               communityId={communityId}
-              showStatusActions={isAdmin}
               onApplicationSelect={handleApplicationSelect}
               onApplicationHover={handleApplicationHover}
-              onStatusChange={handleStatusChange}
               isAdmin={isAdmin}
             />
           </Suspense>

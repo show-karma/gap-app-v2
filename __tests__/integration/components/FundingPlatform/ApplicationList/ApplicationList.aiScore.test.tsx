@@ -210,8 +210,8 @@ describe("ApplicationList - AI Score Column", () => {
       const aiScoreCell = cells[4]; // AI Score is the 5th column (index 4)
 
       expect(aiScoreCell).toHaveClass(
-        "px-4",
-        "py-4",
+        "px-3",
+        "py-2.5",
         "whitespace-nowrap",
         "text-sm",
         "text-gray-600",

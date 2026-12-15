@@ -156,7 +156,7 @@ export const ReviewerAssignmentDropdown: FC<ReviewerAssignmentDropdownProps> = (
                 : `Select ${reviewerType} reviewers...`
         }
         searchPlaceholder="Search reviewers..."
-        className="min-w-[200px]"
+        className="w-32 min-[1400px]:w-40 2xl:w-48"
         disabled={isLoading || !canManageReviewers}
         isLoading={isLoading}
         emptyActionLabel={reviewerActionLabel}
