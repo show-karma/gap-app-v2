@@ -22,10 +22,7 @@ import type {
   IFundingApplication,
   IFundingProgramConfig,
 } from "@/types/funding-platform";
-import {
-  fetchFreshApplicationByReference,
-  notifyStatusUpdateError,
-} from "./applicationStatusMutation";
+import { notifyStatusUpdateError } from "./applicationStatusMutation";
 import { QUERY_KEYS } from "./fundingPlatformQueryKeys";
 import { useAuth } from "./useAuth";
 
@@ -302,51 +299,9 @@ export const useFundingApplications = (programId: string, filters: IApplicationF
     },
   });
 
-  const updateStatusMutation = useMutation({
-    mutationFn: ({
-      applicationId,
-      status,
-      note,
-      approvedAmount,
-      approvedCurrency,
-    }: {
-      applicationId: string;
-      status: string;
-      note?: string;
-      approvedAmount?: string;
-      approvedCurrency?: string;
-    }) =>
-      fundingPlatformService.applications.updateApplicationStatus(applicationId, {
-        status: status as FundingApplicationStatusV2,
-        reason: note || "",
-        approvedAmount,
-        approvedCurrency,
-      }),
-    onError: notifyStatusUpdateError,
-    // Re-sync on failure too: a 409 means the stale row must refresh, not invite a retry.
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: QUERY_KEYS.applications(programId, { limit: 25 }),
-      });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.applicationStats(programId) });
-    },
-  });
-
   // Flatten the paginated data
   const applications = applicationsQuery.data?.pages.flatMap((page) => page.applications) || [];
   const firstPage = applicationsQuery.data?.pages[0];
-
-  // Refreshes every loaded page — drops now-invalid row actions after a conflict.
-  const refetchApplicationsData = applicationsQuery.refetch;
-  const refetchApplications = useCallback(async (): Promise<IFundingApplication[]> => {
-    const { data } = await refetchApplicationsData();
-    return data?.pages.flatMap((page) => page.applications) || [];
-  }, [refetchApplicationsData]);
-
-  const fetchApplicationByReference = useCallback(
-    (referenceNumber: string) => fetchFreshApplicationByReference(queryClient, referenceNumber),
-    [queryClient]
-  );
 
   return {
     applications,
@@ -361,11 +316,7 @@ export const useFundingApplications = (programId: string, filters: IApplicationF
     error: applicationsQuery.error, // Only show error if applications query fails, stats are optional
     statsError: statsQuery.error, // Separate error for stats (non-blocking)
     submitApplication: submitApplicationMutation.mutate,
-    updateApplicationStatus: updateStatusMutation.mutateAsync,
     isSubmitting: submitApplicationMutation.isPending,
-    isUpdatingStatus: updateStatusMutation.isPending,
-    refetchApplications,
-    fetchApplicationByReference,
     refetch: () => {
       applicationsQuery.refetch();
       statsQuery.refetch();

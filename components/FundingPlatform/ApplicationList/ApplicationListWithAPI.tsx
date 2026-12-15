@@ -26,9 +26,7 @@ interface IApplicationListWithAPIProps {
   communityId: string;
   onApplicationSelect?: (application: IFundingApplication) => void;
   onApplicationHover?: (applicationId: string) => void;
-  showStatusActions?: boolean;
   initialFilters?: IApplicationFilters;
-  onStatusChange?: (applicationId: string, status: string, note?: string) => Promise<any>;
   isAdmin?: boolean;
 }
 
@@ -37,7 +35,6 @@ const ApplicationListWithAPI: FC<IApplicationListWithAPIProps> = ({
   communityId,
   onApplicationSelect,
   onApplicationHover,
-  showStatusActions = false,
   initialFilters = {},
   isAdmin = false,
 }) => {
@@ -64,9 +61,6 @@ const ApplicationListWithAPI: FC<IApplicationListWithAPIProps> = ({
     hasNextPage,
     fetchNextPage,
     error,
-    updateApplicationStatus,
-    refetchApplications,
-    fetchApplicationByReference,
     refetch,
   } = useFundingApplications(programId, queryParams);
 
@@ -131,28 +125,6 @@ const ApplicationListWithAPI: FC<IApplicationListWithAPIProps> = ({
     {
       enabled: !!communityId && referenceNumbers.length > 0,
     }
-  );
-
-  // `updateApplicationStatus` is the list mutation's `mutateAsync`; its own
-  // `onSettled` already invalidates the applications and stats queries on both
-  // outcomes, so no second refetch is layered on here.
-  const handleStatusChange = useCallback(
-    async (
-      applicationId: string,
-      status: string,
-      note?: string,
-      approvedAmount?: string,
-      approvedCurrency?: string
-    ): Promise<void> => {
-      await updateApplicationStatus({
-        applicationId,
-        status,
-        note,
-        approvedAmount,
-        approvedCurrency,
-      });
-    },
-    [updateApplicationStatus]
   );
 
   const handleExport = useCallback(
@@ -233,10 +205,6 @@ const ApplicationListWithAPI: FC<IApplicationListWithAPIProps> = ({
           isLoading={isLoading && applications.length === 0}
           onApplicationSelect={onApplicationSelect}
           onApplicationHover={onApplicationHover}
-          onStatusChange={showStatusActions ? handleStatusChange : undefined}
-          onRefreshApplications={refetchApplications}
-          onFetchApplication={fetchApplicationByReference}
-          showStatusActions={showStatusActions}
           sortBy={sortBy}
           sortOrder={sortOrder}
           onSortChange={handleSortChange}

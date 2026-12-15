@@ -48,7 +48,6 @@ import {
   useApplicationStatus,
   useApplicationStatusV2,
   useFundingApplication,
-  useFundingApplications,
 } from "@/hooks/useFundingPlatform";
 
 const PROGRAM_ID = "prog-1";
@@ -145,36 +144,6 @@ describe("useApplicationStatus", () => {
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
     expect(mockToastError).toHaveBeenCalledWith(CURRENCY_MISMATCH_MESSAGE);
-  });
-});
-
-describe("useFundingApplications", () => {
-  it("should_invalidate_the_list_and_stats_when_the_update_conflicts", async () => {
-    mockUpdateApplicationStatus.mockRejectedValue(conflictError());
-    const queryClient = createTestQueryClient();
-    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-    const { result } = renderHookWithProviders(() => useFundingApplications(PROGRAM_ID), {
-      queryClient,
-    });
-
-    await expect(
-      result.current.updateApplicationStatus({
-        applicationId: APPLICATION_ID,
-        status: "approved",
-      })
-    ).rejects.toBeTruthy();
-
-    await waitFor(() => {
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ["applications", PROGRAM_ID, { limit: 25 }],
-      });
-    });
-    expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["application-stats", PROGRAM_ID],
-    });
-    expect(mockToastError).toHaveBeenCalledTimes(1);
-    expect(mockToastError).toHaveBeenCalledWith(STATUS_CONFLICT_MESSAGE);
   });
 });
 

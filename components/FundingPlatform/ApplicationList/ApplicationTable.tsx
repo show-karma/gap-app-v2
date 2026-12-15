@@ -24,7 +24,6 @@ interface ApplicationTableProps {
   showInternalAIScoreColumn: boolean;
   showAppReviewersColumn: boolean;
   showMilestoneReviewersColumn: boolean;
-  showStatusActions: boolean;
   programReviewers: ProgramReviewer[];
   milestoneReviewers: MilestoneReviewer[];
   onAddProgramReviewer: (data: { name: string; email: string; telegram?: string }) => Promise<{
@@ -45,9 +44,7 @@ interface ApplicationTableProps {
   isMilestoneReviewersError: boolean;
   onApplicationSelect?: (application: IFundingApplication) => void;
   onApplicationHover?: (applicationId: string) => void;
-  onStatusChange?: (applicationId: string, status: string, e: React.MouseEvent) => void;
   onReviewerAssignmentChange?: () => void;
-  isUpdatingStatus?: boolean;
   isKycEnabled?: boolean;
   kycStatuses?: Map<string, KycStatusResponse | null>;
   isLoadingKycStatuses?: boolean;
@@ -65,7 +62,6 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
   showInternalAIScoreColumn,
   showAppReviewersColumn,
   showMilestoneReviewersColumn,
-  showStatusActions,
   programReviewers,
   milestoneReviewers,
   onAddProgramReviewer,
@@ -78,15 +74,13 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
   isMilestoneReviewersError,
   onApplicationSelect,
   onApplicationHover,
-  onStatusChange,
   onReviewerAssignmentChange,
-  isUpdatingStatus = false,
   isKycEnabled = false,
   kycStatuses = EMPTY_KYC_MAP,
   isLoadingKycStatuses = false,
 }) => {
   return (
-    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+    <table className="w-full min-w-[900px] divide-y divide-gray-200 dark:divide-gray-700">
       <thead className="bg-gray-50 dark:bg-zinc-900">
         <tr>
           <SortableTableHeader
@@ -95,6 +89,7 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
             currentSortKey={sortBy}
             currentSortDirection={sortOrder}
             onSort={onSortChange}
+            className="px-3"
           />
           <SortableTableHeader
             label="Project Title"
@@ -102,6 +97,7 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
             currentSortKey={sortBy}
             currentSortDirection={sortOrder}
             onSort={onSortChange}
+            className="px-3"
           />
           <SortableTableHeader
             label="Applicant Email"
@@ -109,6 +105,7 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
             currentSortKey={sortBy}
             currentSortDirection={sortOrder}
             onSort={onSortChange}
+            className="hidden px-3 2xl:table-cell"
           />
           <SortableTableHeader
             label="Status"
@@ -116,11 +113,12 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
             currentSortKey={sortBy}
             currentSortDirection={sortOrder}
             onSort={onSortChange}
+            className="px-3"
           />
           {isKycEnabled && (
             <th
               scope="col"
-              className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider"
+              className="px-3 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider"
             >
               KYC/KYB
             </th>
@@ -132,6 +130,7 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
               currentSortKey={sortBy}
               currentSortDirection={sortOrder}
               onSort={onSortChange}
+              className="px-3"
             />
           )}
           {showInternalAIScoreColumn && (
@@ -141,12 +140,13 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
               currentSortKey={sortBy}
               currentSortDirection={sortOrder}
               onSort={onSortChange}
+              className="px-3"
             />
           )}
           {showAppReviewersColumn && (
             <th
               scope="col"
-              className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider"
+              className="px-3 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider"
               aria-label="Application Reviewers"
             >
               <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
           {showMilestoneReviewersColumn && (
             <th
               scope="col"
-              className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider"
+              className="px-3 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider"
               aria-label="Milestone Reviewers"
             >
               <div className="flex items-center gap-2">
@@ -189,11 +189,6 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
               </div>
             </th>
           )}
-          {showStatusActions && (
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-              Actions
-            </th>
-          )}
         </tr>
       </thead>
       <tbody className="bg-white dark:bg-zinc-800 divide-y divide-gray-200 dark:divide-gray-700">
@@ -208,7 +203,6 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
             showInternalAIScoreColumn={showInternalAIScoreColumn}
             showAppReviewersColumn={showAppReviewersColumn}
             showMilestoneReviewersColumn={showMilestoneReviewersColumn}
-            showStatusActions={showStatusActions}
             programReviewers={programReviewers}
             milestoneReviewers={milestoneReviewers}
             onAddProgramReviewer={onAddProgramReviewer}
@@ -217,9 +211,7 @@ const ApplicationTableComponent: FC<ApplicationTableProps> = ({
             isAddingMilestoneReviewer={isAddingMilestoneReviewer}
             onApplicationSelect={onApplicationSelect}
             onApplicationHover={onApplicationHover}
-            onStatusChange={onStatusChange}
             onReviewerAssignmentChange={onReviewerAssignmentChange}
-            isUpdatingStatus={isUpdatingStatus}
             isKycEnabled={isKycEnabled}
             kycStatus={kycStatuses.get(application.referenceNumber) ?? null}
             isLoadingKycStatus={isLoadingKycStatuses}

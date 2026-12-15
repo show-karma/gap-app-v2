@@ -11,10 +11,32 @@ describe("MultiSelectDropdown", () => {
   const orphanId = "0xa97bcd2f7e40daa8218f94f55b57ab09ec24cde0";
 
   describe("known selections", () => {
-    it("renders a chip for each selected id that matches an item", () => {
-      render(<MultiSelectDropdown items={items} selectedIds={["0x1111"]} onChange={vi.fn()} />);
+    it("shows every selected label without opening the dropdown", () => {
+      render(
+        <MultiSelectDropdown items={items} selectedIds={["0x1111", "0x2222"]} onChange={vi.fn()} />
+      );
 
       expect(screen.getByText("John Doe")).toBeInTheDocument();
+      expect(screen.getByText("Jane Smith")).toBeInTheDocument();
+    });
+
+    it("lets a read-only viewer open the full selection without editing it", () => {
+      const onChange = vi.fn();
+      render(
+        <MultiSelectDropdown
+          items={[...items, { id: "0x3333", label: "Bob Wilson" }]}
+          selectedIds={["0x1111", "0x2222"]}
+          onChange={onChange}
+          disabled
+        />
+      );
+
+      fireEvent.click(screen.getByRole("combobox"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Jane Smith" }));
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.queryByText("Bob Wilson")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
     });
   });
 
@@ -40,12 +62,11 @@ describe("MultiSelectDropdown", () => {
         />
       );
 
-      // No chip and no truncated address — falls back to placeholder.
       expect(screen.queryByText(orphanId)).not.toBeInTheDocument();
       expect(screen.getByText("Select items")).toBeInTheDocument();
     });
 
-    it("renders an orphan selection as a chip when showUnknownSelections is on", () => {
+    it("shows an orphan selection when showUnknownSelections is on", () => {
       render(
         <MultiSelectDropdown
           items={items}
@@ -59,7 +80,7 @@ describe("MultiSelectDropdown", () => {
       expect(screen.getByText(orphanId)).toBeInTheDocument();
     });
 
-    it("applies the label formatter to orphan chips", () => {
+    it("applies the label formatter to orphan selections", () => {
       const formatUnknownLabel = (id: string) => `${id.slice(0, 6)}...${id.slice(-6)}`;
       render(
         <MultiSelectDropdown
@@ -75,7 +96,7 @@ describe("MultiSelectDropdown", () => {
       expect(screen.queryByText(orphanId)).not.toBeInTheDocument();
     });
 
-    it("keeps orphan chips removable and reports the remaining ids", () => {
+    it("keeps orphan selections removable and reports the remaining ids", () => {
       const onChange = vi.fn();
       render(
         <MultiSelectDropdown
@@ -86,16 +107,13 @@ describe("MultiSelectDropdown", () => {
         />
       );
 
-      const removeButton = screen.getByRole("button", {
-        name: `Remove ${orphanId}`,
-      });
-
-      fireEvent.click(removeButton);
+      fireEvent.click(screen.getByRole("combobox"));
+      fireEvent.click(screen.getByRole("button", { name: orphanId }));
 
       expect(onChange).toHaveBeenCalledWith(["0x1111"]);
     });
 
-    it("renders both known and orphan chips together", () => {
+    it("lists both known and orphan selections when opened", () => {
       render(
         <MultiSelectDropdown
           items={items}
@@ -105,8 +123,10 @@ describe("MultiSelectDropdown", () => {
         />
       );
 
-      expect(screen.getByText("John Doe")).toBeInTheDocument();
-      expect(screen.getByText(orphanId)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("combobox"));
+
+      expect(screen.getByRole("button", { name: "John Doe" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: orphanId })).toBeInTheDocument();
     });
   });
 });

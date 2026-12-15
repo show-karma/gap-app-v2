@@ -106,7 +106,7 @@ export const ApplicationListFilterBar: FC<ApplicationListFilterBarProps> = ({
       </div>
     </div>
 
-    <div className="flex justify-between mt-4 space-x-2">
+    <div className="mt-4 flex flex-wrap justify-between gap-2">
       <div className="flex flex-row items-center gap-2">
         <div className="w-64">
           <ReviewerFilterDropdown
