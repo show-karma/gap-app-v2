@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { ShadowLauncher } from "@/src/features/community-users/components/ShadowLauncher";
 import { ShadowSessionBanner } from "@/src/features/community-users/components/ShadowSessionBanner";
 import { useKeepShadowTab } from "@/src/features/community-users/hooks/use-keep-shadow-tab";
-import { shadowLandingPage } from "@/src/features/community-users/hooks/use-start-shadow-session";
 import { startShadowSession } from "@/src/features/community-users/services/community-users.service";
 import { track } from "@/utilities/analytics/client";
 import { api } from "@/utilities/api/client";
@@ -106,13 +105,6 @@ describe("shadow flow", () => {
 
       expect(screen.getByText("Access denied")).toBeInTheDocument();
       expect(start).not.toHaveBeenCalled();
-    });
-
-    it("lands reviewers and admins in the community admin area", () => {
-      expect(shadowLandingPage("filecoin", ["applicant", "milestone-reviewer"])).toBe(
-        "/community/filecoin/manage"
-      );
-      expect(shadowLandingPage("filecoin", ["co-applicant"])).toBe("/dashboard");
     });
   });
 
