@@ -26,6 +26,8 @@
  * catalog; a test in each repo enforces it.
  */
 
+import type { CommunityUserRole } from "@/src/features/community-users/types";
+
 /**
  * A stable UI surface a flow can be launched from.
  *
@@ -199,6 +201,9 @@ export interface AnalyticsEventMap {
     reviewer_type: "app" | "milestone";
     reviewer_count: number;
   };
+  shadow_session_started: {
+    target_role: CommunityUserRole;
+  };
   comment_posted: {
     target_type: ApplicationCommentTargetType;
     is_public: boolean;
@@ -347,6 +352,7 @@ export const ANALYTICS_EVENT_NAMES = [
   "post_approval_submit_failed",
   "application_status_changed",
   "reviewer_assigned",
+  "shadow_session_started",
   "comment_posted",
   "donation_started",
   "donation_completed",

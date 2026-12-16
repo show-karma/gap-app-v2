@@ -237,6 +237,12 @@ export const INDEXER = {
       DRAFT_FOLLOW_UP_MEMBERS: (communityId: string, qs: string) =>
         `/v2/milestone-action-items/${communityId}/follow-up/members?${qs}`,
     },
+    COMMUNITY_USERS: {
+      LIST: (communityId: string) => `/v2/communities/${communityId}/users`,
+      START_SHADOW: (communityId: string, address: string) =>
+        `/v2/communities/${communityId}/users/${address}/shadow-sessions`,
+      END_SHADOW: () => `/v2/shadow-sessions/current`,
+    },
     AUTH: {
       PERMISSIONS: (params?: {
         communityId?: string;

@@ -12,6 +12,7 @@ import {
 import type { TenantConfig } from "@/src/infrastructure/types/tenant";
 import { ensureCryptoRandomUUID } from "@/utilities/auth/ensure-crypto-random-uuid";
 import { hasPersistedPrivySession } from "@/utilities/auth/persisted-privy-session";
+import { readShadowSession } from "@/utilities/auth/shadow-session";
 import { queryClient } from "@/utilities/query-client";
 import { minimalWagmiConfig } from "@/utilities/wagmi/privy-config";
 
@@ -79,6 +80,9 @@ function PrivyLoader({
   const loadRequested = usePrivyLoadRequested();
 
   useEffect(() => {
+    // A shadow tab must never hold the admin's own Privy session.
+    if (readShadowSession()) return;
+
     const doLoad = () => {
       ensureCryptoRandomUUID();
       import("./PrivyWagmiProviders").then(setPrivy).catch((err) => {

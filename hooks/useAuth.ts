@@ -116,6 +116,7 @@ export const useAuth = () => {
     wallets,
     walletsReady,
     isConnected,
+    viewAsAddress,
   } = bridge;
 
   const router = useRouter();
@@ -145,7 +146,7 @@ export const useAuth = () => {
         : user,
     [isE2EMockAuthenticated, user, e2eMockAddress]
   );
-  const address = (primaryWallet?.address as Hex | undefined) || e2eMockAddress;
+  const address = ((primaryWallet?.address ?? viewAsAddress) as Hex | undefined) || e2eMockAddress;
   // Does the session outlive losing every wallet? Derived as a boolean so the
   // disconnect effect below doesn't re-run on every new Privy `user` identity.
   const hasSurvivingIdentity = useMemo(() => hasNonWalletIdentity(user), [user]);

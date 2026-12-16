@@ -129,6 +129,9 @@ export const PAGES = {
     ACCESS_DENIED_MESSAGES: (community: string) =>
       `/community/${community}/manage/access-denied-messages`,
     PROGRAM_SCORES: (community: string) => `/community/${community}/manage/program-scores`,
+    USERS: (community: string) => `/community/${community}/manage/users`,
+    SHADOW_USER: (community: string, address: string) =>
+      `/community/${community}/manage/users/shadow/${address}`,
     SEND_EMAIL: (community: string) => `/community/${community}/manage/send-email`,
     PORTFOLIO_REPORTS: (community: string) => `/community/${community}/manage/portfolio-reports`,
     PORTFOLIO_REPORTS_PREVIEW: (community: string, reportId: string) =>

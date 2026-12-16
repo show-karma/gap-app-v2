@@ -54,21 +54,19 @@ export default async function ApplicationDetailPage({
   const { communityId, applicationId } = await params;
   const data = await fetchAppWithProgram(applicationId);
 
-  if (!data?.application) {
-    return <ApplicationUnavailable communityId={communityId} />;
-  }
-
   return (
     <PermissionProvider
       resourceContext={{
-        programId: data.program?.programId,
+        programId: data?.program?.programId,
         applicationId,
       }}
     >
       <ApplicationPageClient
         communityId={communityId}
-        application={data.application}
-        program={data.program}
+        applicationId={applicationId}
+        application={data?.application ?? null}
+        unavailable={<ApplicationUnavailable communityId={communityId} />}
+        program={data?.program ?? null}
       />
     </PermissionProvider>
   );

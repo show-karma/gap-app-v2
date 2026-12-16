@@ -1,5 +1,6 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse, type Method } from "axios";
 import type { ZodType } from "zod";
+import { noteShadowSessionEnded, readShadowSession } from "@/utilities/auth/shadow-session";
 import { TokenManager } from "@/utilities/auth/token-manager";
 import { envVars } from "@/utilities/enviromentVars";
 import { sanitizeObject } from "@/utilities/sanitize";
@@ -199,7 +200,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       timeout: timeoutMs,
     });
 
-    const shouldAttachAuth = isAuthorized && isDefaultBaseURL && Boolean(config.getAuthToken);
+    // Every write from a shadow tab carries the shadow token, even one that needs
+    // no sign-in, so the indexer can refuse it.
+    const isShadowWrite = upperMethod !== "GET" && readShadowSession() !== null;
+    const shouldAttachAuth =
+      (isAuthorized || isShadowWrite) && isDefaultBaseURL && Boolean(config.getAuthToken);
 
     const doOnce = async (): Promise<AxiosResponse> => {
       const token = shouldAttachAuth && config.getAuthToken ? await config.getAuthToken() : null;
@@ -207,9 +212,12 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         return await axios.request(buildConfig(token));
       } catch (rawErr) {
         const apiErr = toApiError(rawErr, ctx);
+        const isUnauthorized = apiErr instanceof HttpError && apiErr.status === 401;
+        if (isUnauthorized) noteShadowSessionEnded(apiErr.body);
         const canRefreshAuth =
-          apiErr instanceof HttpError &&
-          apiErr.status === 401 &&
+          isUnauthorized &&
+          // A shadow token has no fresher version to retry with.
+          readShadowSession() === null &&
           isAuthorized &&
           isDefaultBaseURL &&
           Boolean(config.onAuthExpired);

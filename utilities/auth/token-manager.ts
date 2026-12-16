@@ -1,3 +1,5 @@
+import { readShadowSession } from "./shadow-session";
+
 /**
  * Token management utilities for Privy JWT authentication
  * This is a thin wrapper around Privy's token methods
@@ -129,6 +131,9 @@ export class TokenManager {
     if (typeof window === "undefined") {
       return TokenManager.getServerToken();
     }
+
+    const shadowSession = readShadowSession();
+    if (shadowSession) return shadowSession.token;
 
     // Cypress E2E auth bypass: return mock token from localStorage
     if (

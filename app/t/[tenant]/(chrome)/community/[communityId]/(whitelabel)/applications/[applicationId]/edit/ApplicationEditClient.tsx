@@ -3,9 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { Link } from "@/src/components/navigation/Link";
 import { useIsFundingPlatformAdmin } from "@/src/core/rbac";
+import { ApplicationAsViewer } from "@/src/features/applications/components/ApplicationAsViewer";
 import { ApplicationForm } from "@/src/features/applications/components/ApplicationForm";
 import { useApplicationStatusHistory } from "@/src/features/applications/hooks/use-application-status-history";
 import { useApplicationUpdate } from "@/src/features/applications/hooks/use-application-update";
@@ -18,12 +19,29 @@ import type { ApplicationFormData } from "@/src/features/applications/types";
 import type { Application, FundingProgram } from "@/types/whitelabel-entities";
 import { api } from "@/utilities/api/client";
 
-interface ApplicationEditClientProps {
+interface ApplicationEditContentProps {
   communityId: string;
   application: Application;
 }
 
-export function ApplicationEditClient({ communityId, application }: ApplicationEditClientProps) {
+interface ApplicationEditClientProps {
+  communityId: string;
+  applicationId: string;
+  application: Application | null;
+  unavailable: ReactNode;
+}
+
+export function ApplicationEditClient(props: ApplicationEditClientProps) {
+  return (
+    <ApplicationAsViewer {...props}>
+      {(visible) => (
+        <ApplicationEditContent communityId={props.communityId} application={visible} />
+      )}
+    </ApplicationAsViewer>
+  );
+}
+
+function ApplicationEditContent({ communityId, application }: ApplicationEditContentProps) {
   const router = useRouter();
   const isAdmin = useIsFundingPlatformAdmin();
 

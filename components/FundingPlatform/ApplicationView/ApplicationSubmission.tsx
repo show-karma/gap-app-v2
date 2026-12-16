@@ -18,6 +18,7 @@ import { MilestoneInput } from "@/components/FundingPlatform/FormFields/Mileston
 import { Button } from "@/components/Utilities/Button";
 import { MarkdownEditor } from "@/components/Utilities/MarkdownEditor";
 import { MarkdownPreview } from "@/components/Utilities/MarkdownPreview";
+import { usePrivyBridge } from "@/contexts/privy-bridge-context";
 import type { IFormField, IFormSchema } from "@/types/funding-platform";
 import { cn } from "@/utilities/tailwind";
 import { PROJECT_UID_REGEX } from "@/utilities/validation";
@@ -121,7 +122,10 @@ const ApplicationSubmission: FC<IApplicationSubmissionProps> = ({
   isEditMode = false,
   onMatchingDiagnostics,
 }) => {
-  const { address } = useAccount();
+  const { address: walletAddress } = useAccount();
+  const { viewAsAddress } = usePrivyBridge();
+  // A shadow tab has no wallet, but the form has to look as the applicant sees it.
+  const address = walletAddress ?? viewAsAddress;
   const [submitting, setSubmitting] = useState(false);
 
   // Generate dynamic Zod schema based on form schema

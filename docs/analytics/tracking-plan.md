@@ -175,6 +175,7 @@ down. The verifier's role is on their Mixpanel profile.
 | `post_approval_submit_failed` | That submission throws. | `error_code`, `application_id`, `program_id` | Program conversion |
 | `application_status_changed` | An admin or reviewer writes a new status. | `application_id`, `to` | Program conversion |
 | `reviewer_assigned` | Reviewers are assigned to an application. | `application_id`, `reviewer_type`, `reviewer_count` | — |
+| `shadow_session_started` | A community admin or staff member opens the product as a community user. | `target_role` | — |
 | `comment_posted` | A comment POST succeeds, on any of the four comment surfaces. | `target_type`, `is_public`, `is_reply` | — |
 
 `application_started` carries `is_authenticated` rather than the originally

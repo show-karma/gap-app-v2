@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Tag,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo } from "react";
@@ -182,6 +183,18 @@ const NAV_GROUPS: NavGroup[] = [
         matchSegment: "access-denied-messages",
         label: "Access Denied Page",
         icon: ShieldAlert,
+        communityAdminOnly: true,
+      },
+    ],
+  },
+  {
+    title: "Admin",
+    items: [
+      {
+        href: PAGES.ADMIN.USERS,
+        matchSegment: "users",
+        label: "Users",
+        icon: Users,
         communityAdminOnly: true,
       },
     ],

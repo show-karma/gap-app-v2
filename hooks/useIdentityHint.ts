@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePrivyBridge } from "@/contexts/privy-bridge-context";
 import { useAccountIdentity } from "@/hooks/useAccountIdentity";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantSafe } from "@/store/tenant";
@@ -24,12 +25,14 @@ import { clearIdentityHint, writeIdentityHint } from "@/utilities/auth/identity-
  */
 export function useIdentityHint(): void {
   const { ready, authenticated } = useAuth();
+  const { viewAsAddress } = usePrivyBridge();
   const { name, avatar, address } = useAccountIdentity();
   const tenant = useTenantSafe();
   const domain = tenant?.identityHintCookieDomain;
 
   useEffect(() => {
-    if (!domain || !ready) return;
+    // The cookie is shared by every tab, and a shadow tab is not who signed in.
+    if (!domain || !ready || viewAsAddress) return;
 
     if (!authenticated) {
       clearIdentityHint(domain);
@@ -50,5 +53,5 @@ export function useIdentityHint(): void {
           : { v: 1, name },
       domain
     );
-  }, [domain, ready, authenticated, name, avatar, address]);
+  }, [domain, ready, viewAsAddress, authenticated, name, avatar, address]);
 }

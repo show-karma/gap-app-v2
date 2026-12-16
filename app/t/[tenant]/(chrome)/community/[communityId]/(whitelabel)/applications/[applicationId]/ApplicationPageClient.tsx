@@ -3,7 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import pluralize from "pluralize";
-import { useCallback, useEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo } from "react";
 import { ApplicationDataView } from "@/components/FundingPlatform/ApplicationView/ApplicationTab/ApplicationDataView";
 import { IntegrationsTab } from "@/components/FundingPlatform/ApplicationView/IntegrationsTab";
 import { TabDescription } from "@/components/FundingPlatform/ApplicationView/TabPanel";
@@ -21,6 +21,7 @@ import { CommentTimeline } from "@/src/features/application-comments/components/
 import { PublicComments } from "@/src/features/application-comments/components/PublicComments";
 import { PrivateNotesTab } from "@/src/features/application-notes/components/PrivateNotesTab";
 import { useCanAccessApplicationNotes } from "@/src/features/application-notes/hooks/use-application-note";
+import { ApplicationAsViewer } from "@/src/features/applications/components/ApplicationAsViewer";
 import { MilestonesTab } from "@/src/features/applications/components/MilestonesTab";
 import { useApplication } from "@/src/features/applications/hooks/use-application";
 import { useApplicationAccess } from "@/src/features/applications/hooks/use-application-access";
@@ -41,10 +42,16 @@ import type { ApplicationViewerRole } from "./components/NextStepCard";
 import { PostApprovalTab } from "./components/PostApprovalTab";
 import { useUrlTabState } from "./components/use-url-tab-state";
 
-interface ApplicationPageClientProps {
+interface ApplicationPageContentProps {
   communityId: string;
   application: Application;
   program: FundingProgram | null;
+}
+
+interface ApplicationPageClientProps extends Omit<ApplicationPageContentProps, "application"> {
+  applicationId: string;
+  application: Application | null;
+  unavailable: ReactNode;
 }
 
 const editableStatuses: ApplicationStatus[] = [
@@ -74,9 +81,30 @@ function InternalTabSection({
 
 export function ApplicationPageClient({
   communityId,
+  applicationId,
   application,
+  unavailable,
   program,
 }: ApplicationPageClientProps) {
+  return (
+    <ApplicationAsViewer
+      communityId={communityId}
+      applicationId={applicationId}
+      application={application}
+      unavailable={unavailable}
+    >
+      {(visible) => (
+        <ApplicationPageContent communityId={communityId} application={visible} program={program} />
+      )}
+    </ApplicationAsViewer>
+  );
+}
+
+function ApplicationPageContent({
+  communityId,
+  application,
+  program,
+}: ApplicationPageContentProps) {
   const { user, authenticated } = useAuth();
   const isAdmin = useIsFundingPlatformAdmin();
   const {
