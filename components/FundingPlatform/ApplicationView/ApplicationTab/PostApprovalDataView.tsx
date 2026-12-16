@@ -14,6 +14,16 @@ export interface PostApprovalDataViewProps {
   program?: ProgramWithFormSchema;
 }
 
+// postApprovalData is Record<string, any> — a malformed saved answer can leave
+// a nested field (e.g. an item title) as a non-string, and rendering an object
+// as a React child throws the page-level error boundary ("object with keys {}").
+const fieldText = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (value == null) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};
+
 export const PostApprovalDataView: FC<PostApprovalDataViewProps> = ({ application, program }) => {
   // Resolve post-approval form schema from program object
   const postApprovalFormSchema =
@@ -50,16 +60,18 @@ export const PostApprovalDataView: FC<PostApprovalDataViewProps> = ({ applicatio
               >
                 <div className="space-y-2">
                   <div className="flex justify-between items-start gap-4">
-                    <h5 className="font-medium text-gray-900 dark:text-gray-100">{item.title}</h5>
+                    <h5 className="font-medium text-gray-900 dark:text-gray-100">
+                      {fieldText(item.title)}
+                    </h5>
                     {item.dueDate && (
                       <span className="text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 px-2 py-1 rounded flex-shrink-0">
-                        Due: {formatDate(item.dueDate)}
+                        Due: {formatDate(fieldText(item.dueDate))}
                       </span>
                     )}
                   </div>
                   {item.description && (
                     <div className="text-sm text-gray-600 dark:text-gray-400 prose prose-sm dark:prose-invert max-w-none">
-                      <MarkdownPreview source={item.description} />
+                      <MarkdownPreview source={fieldText(item.description)} />
                     </div>
                   )}
                 </div>
