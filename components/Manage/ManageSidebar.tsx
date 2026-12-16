@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Tag,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo } from "react";
@@ -153,6 +154,13 @@ const NAV_GROUPS: NavGroup[] = [
         matchSegment: "manage-indicators",
         label: "Impact Measurement",
         icon: BarChart2,
+      },
+      {
+        href: PAGES.ADMIN.USERS,
+        matchSegment: "users",
+        label: "Users",
+        icon: Users,
+        communityAdminOnly: true,
       },
     ],
   },

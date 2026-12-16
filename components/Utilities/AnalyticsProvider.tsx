@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { type RefObject, useEffect, useMemo, useRef } from "react";
+import { usePrivyBridge } from "@/contexts/privy-bridge-context";
 import { useAuth } from "@/hooks/useAuth";
 import { linkedAccountTypes, primaryAuthMethod } from "@/utilities/analytics/auth-method";
 import { takePendingLogoutReason } from "@/utilities/analytics/auth-transitions";
@@ -115,6 +116,7 @@ export function AnalyticsProvider() {
   const pathname = usePathname();
   const { isWhitelabel, communitySlug } = useWhitelabel();
   const { ready, authenticated, user, address } = useAuth();
+  const { viewAsAddress } = usePrivyBridge();
   // Bound by the community layout from the RESOLVED community, not read off the
   // URL — `/community/[communityId]` accepts a slug or a uid, and grouping on
   // the URL segment splits one community into two groups. The layout only
@@ -169,6 +171,9 @@ export function AnalyticsProvider() {
    */
   useEffect(() => {
     if (!ready || !pathname) return;
+
+    // What an admin does while viewing as a user is not that user's activity.
+    if (viewAsAddress) return;
 
     // Privy says authenticated but has not produced the user yet. There is no
     // identity to attribute anything to, and Mixpanel may still be holding the
@@ -230,6 +235,7 @@ export function AnalyticsProvider() {
     boundCommunityId,
     boundCommunitySlug,
     memory,
+    viewAsAddress,
   ]);
 
   return null;

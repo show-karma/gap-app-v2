@@ -100,6 +100,8 @@ export const ROUTE_TEMPLATES: readonly string[] = [
   "/community/:communityId/manage/program-scores",
   "/community/:communityId/manage/send-email",
   "/community/:communityId/manage/tracks",
+  "/community/:communityId/manage/users",
+  "/community/:communityId/manage/users/shadow/:address",
   "/community/:communityId/programs",
   "/community/:communityId/programs/:programId",
   "/community/:communityId/programs/:programId/apply",

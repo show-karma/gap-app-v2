@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { usePrivyBridge } from "@/contexts/privy-bridge-context";
 import { vercelAnalyticsEnabled } from "@/utilities/deployment-env";
 import { isAskKarmaPathname } from "@/utilities/pages";
 
@@ -62,6 +63,14 @@ const AnalyticsProvider = dynamic(
   { ssr: false }
 );
 
+const ShadowSessionBanner = dynamic(
+  () =>
+    import("@/src/features/community-users/components/ShadowSessionBanner").then(
+      (mod) => mod.ShadowSessionBanner
+    ),
+  { ssr: false }
+);
+
 interface DeferredLayoutComponentsProps {
   toasterConfig: {
     position: "top-right";
@@ -81,8 +90,10 @@ interface DeferredLayoutComponentsProps {
  */
 function AgentChatBubbleSlot() {
   const isAskKarmaRoute = isAskKarmaPathname(usePathname() ?? "");
+  // Chatting writes, and a shadow tab is read-only.
+  const { viewAsAddress } = usePrivyBridge();
 
-  return isAskKarmaRoute ? null : <AgentChatBubble />;
+  return isAskKarmaRoute || viewAsAddress ? null : <AgentChatBubble />;
 }
 
 export function DeferredLayoutComponents({ toasterConfig }: DeferredLayoutComponentsProps) {
@@ -116,6 +127,7 @@ export function DeferredLayoutComponents({ toasterConfig }: DeferredLayoutCompon
       <HotjarAnalytics />
       <AiReferrerTracker />
       <AnalyticsProvider />
+      <ShadowSessionBanner />
       <ContributorProfileDialog />
       <ApiKeyManagementModal />
       <OnboardingDialog />

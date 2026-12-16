@@ -47,6 +47,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   "notification-settings": "Notification Settings",
   "knowledge-base": "Knowledge Base",
   "access-denied-messages": "Access Denied Page",
+  users: "Users",
+  shadow: "Shadow",
   impact: "Impact",
   "portfolio-reports": "Portfolio Reports",
 };

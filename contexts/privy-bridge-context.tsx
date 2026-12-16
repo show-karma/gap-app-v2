@@ -16,7 +16,9 @@
  * actual values come from PrivyBridgeUpdater at runtime.
  */
 import type { ConnectedWallet, User } from "@privy-io/react-auth";
-import { createContext, type ReactNode, useCallback, useContext, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { toShadowBridge } from "@/utilities/auth/shadow-bridge";
+import { readShadowSession } from "@/utilities/auth/shadow-session";
 
 export interface PrivyBridgeValue {
   // From usePrivy
@@ -36,6 +38,8 @@ export interface PrivyBridgeValue {
   smartWalletClient: any;
   // From useAccount
   isConnected: boolean;
+  /** Set only in a shadow tab: the address the app is being viewed as. */
+  viewAsAddress?: string;
 }
 
 const noop = () => {};
@@ -84,12 +88,20 @@ export function PrivyBridgeProvider({ children }: { children: ReactNode }) {
   const [loadRequested, setLoadRequested] = useState(false);
   const setter = useCallback((v: PrivyBridgeValue) => setValue(v), []);
   const loadPrivy = useCallback(() => setLoadRequested(true), []);
+  // Read after mount so the first client render matches the server's.
+  const [shadowValue, setShadowValue] = useState<PrivyBridgeValue | null>(null);
+  useEffect(() => {
+    const session = readShadowSession();
+    if (session) setShadowValue({ ...PRIVY_BRIDGE_DEFAULTS, ...toShadowBridge(session) });
+  }, []);
 
   return (
     <PrivyBridgeSetterContext.Provider value={setter}>
       <LoadPrivyContext.Provider value={loadPrivy}>
         <PrivyLoadRequestedContext.Provider value={loadRequested}>
-          <PrivyBridgeContext.Provider value={value}>{children}</PrivyBridgeContext.Provider>
+          <PrivyBridgeContext.Provider value={shadowValue ?? value}>
+            {children}
+          </PrivyBridgeContext.Provider>
         </PrivyLoadRequestedContext.Provider>
       </LoadPrivyContext.Provider>
     </PrivyBridgeSetterContext.Provider>

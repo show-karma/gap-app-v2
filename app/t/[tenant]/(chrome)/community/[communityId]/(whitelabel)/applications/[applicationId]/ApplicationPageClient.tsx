@@ -21,6 +21,7 @@ import { CommentTimeline } from "@/src/features/application-comments/components/
 import { PublicComments } from "@/src/features/application-comments/components/PublicComments";
 import { PrivateNotesTab } from "@/src/features/application-notes/components/PrivateNotesTab";
 import { useCanAccessApplicationNotes } from "@/src/features/application-notes/hooks/use-application-note";
+import { ApplicationAsViewer } from "@/src/features/applications/components/ApplicationAsViewer";
 import { MilestonesTab } from "@/src/features/applications/components/MilestonesTab";
 import { useApplication } from "@/src/features/applications/hooks/use-application";
 import { useApplicationAccess } from "@/src/features/applications/hooks/use-application-access";
@@ -72,11 +73,15 @@ function InternalTabSection({
   );
 }
 
-export function ApplicationPageClient({
-  communityId,
-  application,
-  program,
-}: ApplicationPageClientProps) {
+export function ApplicationPageClient({ application, ...props }: ApplicationPageClientProps) {
+  return (
+    <ApplicationAsViewer communityId={props.communityId} application={application}>
+      {(visible) => <ApplicationPageContent {...props} application={visible} />}
+    </ApplicationAsViewer>
+  );
+}
+
+function ApplicationPageContent({ communityId, application, program }: ApplicationPageClientProps) {
   const { user, authenticated } = useAuth();
   const isAdmin = useIsFundingPlatformAdmin();
   const {

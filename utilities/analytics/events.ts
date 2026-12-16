@@ -69,6 +69,15 @@ export const ENTRY_POINT_SURFACES = [
 /** Prefix marking an entry point derived from the route rather than named. */
 export const ROUTE_ENTRY_POINT_PREFIX = "route:";
 
+/** Mirrors the roles of the community users list. */
+export type CommunityUserRole =
+  | "community-admin"
+  | "application-reviewer"
+  | "milestone-reviewer"
+  | "applicant"
+  | "co-applicant"
+  | "project-member";
+
 export type AuthMethod = "email" | "google" | "wallet" | "farcaster" | "unknown";
 
 export type LogoutReason =
@@ -198,6 +207,9 @@ export interface AnalyticsEventMap {
     application_id: string;
     reviewer_type: "app" | "milestone";
     reviewer_count: number;
+  };
+  shadow_session_started: {
+    target_role: CommunityUserRole;
   };
   comment_posted: {
     target_type: ApplicationCommentTargetType;
@@ -347,6 +359,7 @@ export const ANALYTICS_EVENT_NAMES = [
   "post_approval_submit_failed",
   "application_status_changed",
   "reviewer_assigned",
+  "shadow_session_started",
   "comment_posted",
   "donation_started",
   "donation_completed",

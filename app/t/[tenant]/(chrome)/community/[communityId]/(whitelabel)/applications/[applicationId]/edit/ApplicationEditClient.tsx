@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { Link } from "@/src/components/navigation/Link";
 import { useIsFundingPlatformAdmin } from "@/src/core/rbac";
+import { ApplicationAsViewer } from "@/src/features/applications/components/ApplicationAsViewer";
 import { ApplicationForm } from "@/src/features/applications/components/ApplicationForm";
 import { useApplicationStatusHistory } from "@/src/features/applications/hooks/use-application-status-history";
 import { useApplicationUpdate } from "@/src/features/applications/hooks/use-application-update";
@@ -24,6 +25,14 @@ interface ApplicationEditClientProps {
 }
 
 export function ApplicationEditClient({ communityId, application }: ApplicationEditClientProps) {
+  return (
+    <ApplicationAsViewer communityId={communityId} application={application}>
+      {(visible) => <ApplicationEditContent communityId={communityId} application={visible} />}
+    </ApplicationAsViewer>
+  );
+}
+
+function ApplicationEditContent({ communityId, application }: ApplicationEditClientProps) {
   const router = useRouter();
   const isAdmin = useIsFundingPlatformAdmin();
 
