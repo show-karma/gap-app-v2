@@ -2,6 +2,7 @@
 
 import { Dialog, Transition } from "@headlessui/react";
 import { PlusIcon } from "@heroicons/react/24/solid";
+import { isAxiosError } from "axios";
 import { type FC, Fragment, type ReactNode, useState } from "react";
 import { useAccount } from "wagmi";
 import { useAttestationToast } from "@/hooks/useAttestationToast";
@@ -63,7 +64,9 @@ export const TransferOwnershipDialog: FC<TransferOwnershipProps> = ({
       setIsLoading(true);
 
       // Resolve email to wallet address
-      const newOwnerAddress = await communityAdminsService.resolveEmailToWallet(newOwnerEmail);
+      const newOwnerAddress = await communityAdminsService.resolveEmailToWallet(newOwnerEmail, {
+        projectId: project.uid,
+      });
 
       startAttestation("Transferring ownership...");
       const setup = await setupChainAndWallet({
@@ -110,7 +113,12 @@ export const TransferOwnershipDialog: FC<TransferOwnershipProps> = ({
         });
       closeModal();
     } catch (error: any) {
-      showError("Failed to transfer ownership. Please try again.");
+      const isForbidden = isAxiosError(error) && error.response?.status === 403;
+      showError(
+        isForbidden
+          ? "Only the project owner can transfer ownership."
+          : "Failed to transfer ownership. Please try again."
+      );
       errorManager(
         `Error transferring ownership from ${project.owner} to ${newOwnerEmail}`,
         error,
@@ -120,9 +128,7 @@ export const TransferOwnershipDialog: FC<TransferOwnershipProps> = ({
           newOwnerEmail,
           address: address,
         },
-        {
-          error: "Failed to transfer ownership.",
-        }
+        isForbidden ? undefined : { error: "Failed to transfer ownership." }
       );
     } finally {
       setIsLoading(false);

@@ -95,16 +95,20 @@ describe("communityAdminsService", () => {
       });
     });
 
-    it("should include name in the request body when provided", async () => {
+    it("should include name and projectId in the request body when provided", async () => {
       mockAxiosInstance.post.mockResolvedValueOnce({
         data: { walletAddress: "0x1234567890123456789012345678901234567890" },
       });
 
-      await communityAdminsService.resolveEmailToWallet("alice@example.com", "Alice");
+      await communityAdminsService.resolveEmailToWallet("alice@example.com", {
+        name: "Alice",
+        projectId: "0xproject",
+      });
 
       expect(mockAxiosInstance.post).toHaveBeenCalledWith("/v2/user/resolve-email", {
         email: "alice@example.com",
         name: "Alice",
+        projectId: "0xproject",
       });
     });
 
