@@ -2,6 +2,7 @@ import { api } from "@/utilities/api/client";
 import { INDEXER } from "@/utilities/indexer";
 import {
   type CommunityUserRole,
+  type CommunityUserSort,
   type CommunityUsersPage,
   communityUsersPageSchema,
   type StartedShadowSession,
@@ -12,6 +13,8 @@ export interface CommunityUsersQuery {
   page: number;
   search: string;
   role: CommunityUserRole | null;
+  signIn: string | null;
+  sort: CommunityUserSort;
 }
 
 export const COMMUNITY_USERS_PAGE_SIZE = 25;
@@ -29,6 +32,8 @@ export function getCommunityUsers(
       limit: COMMUNITY_USERS_PAGE_SIZE,
       ...(query.search ? { search: query.search } : {}),
       ...(query.role ? { role: query.role } : {}),
+      ...(query.signIn ? { signIn: query.signIn } : {}),
+      sort: query.sort,
     },
   });
 }

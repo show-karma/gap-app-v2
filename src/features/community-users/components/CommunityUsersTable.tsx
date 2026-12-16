@@ -3,19 +3,28 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/utilities/formatDate";
 import { PAGES } from "@/utilities/pages";
-import { LOGIN_METHOD_LABELS, ROLE_LABELS, SHADOW_REFUSAL_LABELS } from "../labels";
-import type { CommunityUser } from "../types";
+import { LOGIN_METHOD_LABELS, ROLE_LABELS, SHADOW_REFUSAL_LABELS, walletLabel } from "../labels";
+import type { CommunityUser, LoginMethod } from "../types";
 
 const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
+const methodLabel = (method: LoginMethod, wallet: string | null) =>
+  wallet ? walletLabel(wallet) : LOGIN_METHOD_LABELS[method];
+
 function signInLines(user: CommunityUser): { methods: string; last: string | null } {
   if (user.loginLookupFailed) return { methods: "Could not be checked", last: null };
-  if (!user.loginMethods) return { methods: "No account yet", last: null };
+  if (!user.signIn) return { methods: "No account yet", last: null };
+  const { loginMethods, wallets, lastLogin } = user.signIn;
+  const methods = loginMethods.flatMap((method) =>
+    method === "wallet" && wallets.length > 0
+      ? wallets.map(walletLabel)
+      : [LOGIN_METHOD_LABELS[method]]
+  );
   return {
-    methods: user.loginMethods.map((method) => LOGIN_METHOD_LABELS[method]).join(", ") || "Other",
-    last: user.lastLogin
-      ? `Last on ${formatDate(user.lastLogin.at)}${
-          user.loginMethods.length > 1 ? ` with ${LOGIN_METHOD_LABELS[user.lastLogin.method]}` : ""
+    methods: methods.join(", ") || "Other",
+    last: lastLogin
+      ? `Last on ${formatDate(lastLogin.at)}${
+          methods.length > 1 ? ` with ${methodLabel(lastLogin.method, lastLogin.wallet)}` : ""
         }`
       : "Never signed in",
   };

@@ -49,12 +49,20 @@ vi.mock("@/src/features/community-users/services/community-users.service", () =>
 
 const listUsers = vi.mocked(getCommunityUsers);
 
+const createSignIn = (
+  overrides: Partial<NonNullable<CommunityUser["signIn"]>> = {}
+): NonNullable<CommunityUser["signIn"]> => ({
+  loginMethods: ["email", "google"],
+  wallets: [],
+  lastLogin: { method: "google", wallet: null, at: "2026-11-30T21:36:00.000Z" },
+  ...overrides,
+});
+
 const createUser = (overrides: Partial<CommunityUser> = {}): CommunityUser => ({
   address: "0x1111111111111111111111111111111111111111",
   name: "Molly",
   email: "molly@example.com",
-  loginMethods: ["email", "google"],
-  lastLogin: { method: "google", at: "2026-11-30T21:36:00.000Z" },
+  signIn: createSignIn(),
   loginLookupFailed: false,
   roles: ["application-reviewer", "applicant"],
   shadowRefusal: null,
@@ -64,6 +72,10 @@ const createUser = (overrides: Partial<CommunityUser> = {}): CommunityUser => ({
 const pageOf = (payload: CommunityUser[], adminsComplete = true) => ({
   payload,
   pagination: { totalCount: payload.length, page: 1, limit: 25, totalPages: 1 },
+  signInOptions: [
+    { value: "email", count: 2 },
+    { value: "wallet:metamask", count: 1 },
+  ],
   adminsComplete,
 });
 
@@ -126,9 +138,9 @@ describe("CommunityUsersPage", () => {
   });
 
   it.each([
-    [{ lastLogin: null }, "Never signed in"],
-    [{ loginMethods: null, lastLogin: null }, "No account yet"],
-    [{ loginMethods: null, lastLogin: null, loginLookupFailed: true }, "Could not be checked"],
+    [{ signIn: createSignIn({ lastLogin: null }) }, "Never signed in"],
+    [{ signIn: null }, "No account yet"],
+    [{ signIn: null, loginLookupFailed: true }, "Could not be checked"],
   ])("does not confuse the reasons a sign-in is missing (%#)", async (overrides, text) => {
     listUsers.mockResolvedValue(pageOf([createUser(overrides)]));
     renderPage();
@@ -146,10 +158,43 @@ describe("CommunityUsersPage", () => {
     await waitFor(() =>
       expect(listUsers).toHaveBeenLastCalledWith(
         "filecoin",
-        { page: 1, search: "mol", role: null },
+        { page: 1, search: "mol", role: null, signIn: null, sort: "name" },
         expect.anything()
       )
     );
+  });
+
+  it("names the wallet a person signs in with", async () => {
+    listUsers.mockResolvedValue(
+      pageOf([
+        createUser({
+          signIn: createSignIn({
+            loginMethods: ["email", "wallet"],
+            wallets: ["metamask"],
+            lastLogin: { method: "wallet", wallet: "metamask", at: "2026-11-30T21:36:00.000Z" },
+          }),
+        }),
+      ])
+    );
+    renderPage();
+
+    const row = await rowOf("Molly");
+    expect(row.getByText("Email, MetaMask")).toBeInTheDocument();
+    expect(row.getByText("Last on Nov 30, 2026 with MetaMask")).toBeInTheDocument();
+  });
+
+  it("asks for the filter and order in the URL, and shows them", async () => {
+    listUsers.mockResolvedValue(pageOf([createUser()]));
+    renderPage("?signIn=wallet:metamask&sort=last-login");
+
+    await screen.findByText("Molly");
+    expect(listUsers).toHaveBeenCalledWith(
+      "filecoin",
+      { page: 1, search: "", role: null, signIn: "wallet:metamask", sort: "last-login" },
+      expect.anything()
+    );
+    expect(screen.getByLabelText("Filter by sign-in")).toHaveTextContent("MetaMask (1)");
+    expect(screen.getByLabelText("Sort users")).toHaveTextContent("Most recent sign-in");
   });
 
   it("says when community admins are missing from the list", async () => {

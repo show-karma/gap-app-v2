@@ -19,14 +19,33 @@ const communityUserSchema = z.object({
   address: z.string(),
   name: z.string().nullable(),
   email: z.string().nullable(),
-  loginMethods: z.array(z.enum(LOGIN_METHODS)).nullable(),
-  lastLogin: z.object({ method: z.enum(LOGIN_METHODS), at: z.string() }).nullable(),
+  signIn: z
+    .object({
+      loginMethods: z.array(z.enum(LOGIN_METHODS)),
+      wallets: z.array(z.string()),
+      lastLogin: z
+        .object({
+          method: z.enum(LOGIN_METHODS),
+          wallet: z.string().nullable(),
+          at: z.string(),
+        })
+        .nullable(),
+    })
+    .nullable(),
   loginLookupFailed: z.boolean(),
   roles: z.array(z.enum(COMMUNITY_USER_ROLES)),
   shadowRefusal: z.enum(["self", "staff"]).nullable(),
 });
 
 export type CommunityUser = z.infer<typeof communityUserSchema>;
+
+export const COMMUNITY_USER_SORTS = ["name", "last-login"] as const;
+
+export type CommunityUserSort = (typeof COMMUNITY_USER_SORTS)[number];
+
+const signInOptionSchema = z.object({ value: z.string(), count: z.number() });
+
+export type SignInOption = z.infer<typeof signInOptionSchema>;
 
 export const communityUsersPageSchema = z.object({
   payload: z.array(communityUserSchema),
@@ -36,6 +55,7 @@ export const communityUsersPageSchema = z.object({
     limit: z.number(),
     totalPages: z.number(),
   }),
+  signInOptions: z.array(signInOptionSchema),
   adminsComplete: z.boolean(),
 });
 
