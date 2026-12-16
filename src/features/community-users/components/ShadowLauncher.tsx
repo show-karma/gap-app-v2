@@ -5,9 +5,11 @@ import { useEffect, useRef } from "react";
 import { Spinner } from "@/components/Utilities/Spinner";
 import { Button } from "@/components/ui/button";
 import { useCommunityAdminAccess } from "@/hooks/communities/useCommunityAdminAccess";
+import { Link } from "@/src/components/navigation/Link";
 import { AccessDenied } from "@/src/components/ui/AccessDenied";
 import { communityAdminDenial } from "@/src/components/ui/access-denied-presets";
 import { HttpError } from "@/utilities/api/errors";
+import { PAGES } from "@/utilities/pages";
 import { useStartShadowSession } from "../hooks/use-start-shadow-session";
 
 const FALLBACK_MESSAGE = "Something went wrong on our side. Try again in a moment.";
@@ -49,9 +51,15 @@ export function ShadowLauncher({ communityId, address }: { communityId: string; 
         <AlertTriangle className="h-6 w-6 text-destructive" aria-hidden="true" />
         <h1 className="text-lg font-semibold text-foreground">This account could not be opened</h1>
         <p className="text-sm text-muted-foreground">{refusalMessage(error)}</p>
-        <Button variant="outline" onClick={() => mutate(address)}>
-          Try again
-        </Button>
+        {error instanceof HttpError && error.status === 403 ? (
+          <Button asChild variant="outline">
+            <Link href={PAGES.ADMIN.USERS(communityId)}>Back to users</Link>
+          </Button>
+        ) : (
+          <Button variant="outline" onClick={() => mutate(address)}>
+            Try again
+          </Button>
+        )}
       </div>
     );
   }

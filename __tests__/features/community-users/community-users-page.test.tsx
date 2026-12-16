@@ -5,6 +5,8 @@ import { CommunityUsersPage } from "@/src/features/community-users/components/Co
 import { lastSignInLabel } from "@/src/features/community-users/labels";
 import { getCommunityUsers } from "@/src/features/community-users/services/community-users.service";
 import type { CommunityUser } from "@/src/features/community-users/types";
+import { HttpError } from "@/utilities/api/errors";
+import { writeShadowSession } from "@/utilities/auth/shadow-session";
 
 const access = vi.hoisted(() => ({ value: { hasAccess: true, isLoading: false } }));
 const url = vi.hoisted(() => ({ search: "" }));
@@ -131,6 +133,7 @@ describe("CommunityUsersPage", () => {
   it.each([
     ["self", "You"],
     ["staff", "Karma staff"],
+    ["community-admin", "Community admin"],
   ] as const)("offers no Shadow for %s", async (shadowRefusal, label) => {
     listUsers.mockResolvedValue(pageOf([createUser({ shadowRefusal })]));
     renderPage();
@@ -226,6 +229,46 @@ describe("CommunityUsersPage", () => {
     ["2026-12-01T10:00:00", "Dec 1, 2026"],
   ])("shows a sign-in at %s as %s", (at, label) => {
     expect(lastSignInLabel(at, new Date("2026-12-16T09:00:00").getTime())).toBe(label);
+  });
+
+  describe("when the list is refused", () => {
+    const refuse = (status: number) =>
+      listUsers.mockRejectedValue(new HttpError(status, { endpoint: "/x", method: "GET" }));
+
+    afterEach(() => window.sessionStorage.clear());
+
+    it("says a shadow tab cannot show it, and offers no retry", async () => {
+      writeShadowSession({
+        token: "kshadow_abc",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        communityId: "filecoin",
+        target: { address: "0xa", linkedAddresses: ["0xa"], name: null, email: null },
+      });
+      refuse(401);
+      renderPage();
+
+      expect(
+        await screen.findByText("This list is not available while viewing as another user.")
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    });
+
+    it("names the missing permission in an ordinary tab", async () => {
+      refuse(403);
+      renderPage();
+
+      expect(
+        await screen.findByText("Only admins of this community can see its users.")
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    });
+
+    it("keeps the retry for a failure on our side", async () => {
+      refuse(500);
+      renderPage();
+
+      expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    });
   });
 
   it("says when community admins are missing from the list", async () => {

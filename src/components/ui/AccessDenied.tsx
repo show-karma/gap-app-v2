@@ -15,6 +15,7 @@ import {
   ACCESS_DENIED_DEFAULT_MESSAGES,
   substituteAccessDeniedTemplate,
 } from "@/utilities/accessDeniedTemplate";
+import { readShadowSession } from "@/utilities/auth/shadow-session";
 import { envVars } from "@/utilities/enviromentVars";
 import { cn } from "@/utilities/tailwind";
 
@@ -84,6 +85,13 @@ interface AccessDeniedProps {
    */
   communitySlug?: string;
   communityName?: string;
+}
+
+/** The usual copy speaks to the person denied, who is not the one reading in a shadow tab. */
+function shadowDenialMessage(): string | null {
+  const target = readShadowSession()?.target;
+  if (!target) return null;
+  return `${target.name ?? target.email ?? "This user"} does not have access to this page.`;
 }
 
 function formatList(items: ReadonlyArray<string>): string {
@@ -226,6 +234,8 @@ export function AccessDenied({
     return <DenialSkeleton />;
   }
 
+  const shadowMessage = authenticated ? shadowDenialMessage() : null;
+
   const handleClick = () => {
     if (!authenticated) {
       login();
@@ -277,8 +287,8 @@ export function AccessDenied({
           ) : null}
           <DenialBody
             authenticated={authenticated}
-            message={message}
-            customMessage={customMessage}
+            message={shadowMessage ?? message}
+            customMessage={shadowMessage ? null : customMessage}
             communityName={communityName}
           />
 

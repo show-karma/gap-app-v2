@@ -35,7 +35,7 @@ const communityUserSchema = z.object({
     .nullable(),
   loginLookupFailed: z.boolean(),
   roles: z.array(z.enum(COMMUNITY_USER_ROLES)),
-  shadowRefusal: z.enum(["self", "staff"]).nullable(),
+  shadowRefusal: z.enum(["self", "staff", "community-admin"]).nullable(),
 });
 
 export type CommunityUser = z.infer<typeof communityUserSchema>;

@@ -59,6 +59,7 @@ vi.mock("@/src/components/navigation/Link", () => ({
 
 import { useAuth } from "@/hooks/useAuth";
 import { AccessDenied } from "@/src/components/ui/AccessDenied";
+import { clearShadowSession, writeShadowSession } from "@/utilities/auth/shadow-session";
 
 const mockUseAuth = useAuth as vi.MockedFunction<typeof useAuth>;
 
@@ -311,6 +312,33 @@ describe("AccessDenied", () => {
       expect(md.textContent).toBe(
         "**Sign in to continue**\n\nThis area is reserved for folks with the right access. Pop in and we'll take it from there."
       );
+    });
+
+    it("names the person viewed, not the reader, in a shadow tab", () => {
+      mockUseAuth.mockReturnValue({
+        authenticated: true,
+        login: mockLogin,
+      } as ReturnType<typeof useAuth>);
+      mockUsePermissionContext.mockReturnValue({
+        roles: { primaryRole: "GUEST", roles: ["GUEST"], reviewerTypes: [] },
+        isLoading: false,
+      });
+      mockUseAccessDeniedMessages.mockReturnValue({
+        data: { unauthenticatedMessage: null, forbiddenMessage: "You're signed in, contact us" },
+        isLoading: false,
+      });
+      writeShadowSession({
+        token: "kshadow_abc",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        communityId: "octant",
+        target: { address: "0xa", linkedAddresses: ["0xa"], name: "Molly", email: null },
+      });
+
+      render(<AccessDenied communitySlug="octant" />);
+      clearShadowSession();
+
+      expect(screen.getByText("Molly does not have access to this page.")).toBeInTheDocument();
+      expect(screen.queryByText(/signed in/)).not.toBeInTheDocument();
     });
 
     it("uses the forbidden override and substitutes currentRoles when authenticated", () => {

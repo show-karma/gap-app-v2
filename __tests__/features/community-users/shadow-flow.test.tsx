@@ -95,6 +95,11 @@ describe("shadow flow", () => {
       expect(
         await screen.findByText("Karma staff accounts cannot be shadowed")
       ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Back to users" })).toHaveAttribute(
+        "href",
+        "/community/filecoin/manage/users"
+      );
       expect(readShadowSession()).toBeNull();
       expect(replace).not.toHaveBeenCalled();
     });

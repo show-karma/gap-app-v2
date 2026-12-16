@@ -45,6 +45,8 @@ export function writeShadowSession(session: ShadowSession): void {
   window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
 }
 
+export const SHADOW_READ_ONLY_MESSAGE = "Nothing can be changed while viewing as another user";
+
 /** Fired on `window` when the indexer says the stored session is over. */
 export const SHADOW_SESSION_ENDED_EVENT = "karma:shadow-session-ended";
 

@@ -7,6 +7,8 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { AccessDenied } from "@/src/components/ui/AccessDenied";
 import { communityAdminDenial } from "@/src/components/ui/access-denied-presets";
 import { Pagination } from "@/src/components/ui/Pagination";
+import { HttpError } from "@/utilities/api/errors";
+import { readShadowSession } from "@/utilities/auth/shadow-session";
 import { useCommunityUsers } from "../hooks/use-community-users";
 import { useCommunityUsersFilters } from "../hooks/use-community-users-filters";
 import type { CommunityUserSort } from "../types";
@@ -38,6 +40,16 @@ function Message({
   );
 }
 
+/** Why the indexer will never show this list to the current viewer, if so. */
+function permissionBlock(error: unknown): string | null {
+  if (!(error instanceof HttpError)) return null;
+  const { status } = error;
+  if (readShadowSession() && (status === 401 || status === 403)) {
+    return "This list is not available while viewing as another user.";
+  }
+  return status === 403 ? "Only admins of this community can see its users." : null;
+}
+
 function UsersResult({
   communityId,
   query,
@@ -54,6 +66,8 @@ function UsersResult({
   onClearFilters: () => void;
 }) {
   if (query.isError) {
+    const blocked = permissionBlock(query.error);
+    if (blocked) return <Message title="You don't have access to this list" detail={blocked} />;
     return (
       <Message
         title="Users could not be loaded"

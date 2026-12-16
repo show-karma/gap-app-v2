@@ -20,6 +20,7 @@ export const LOGIN_METHOD_LABELS: Record<LoginMethod, string> = {
 export const SHADOW_REFUSAL_LABELS: Record<NonNullable<CommunityUser["shadowRefusal"]>, string> = {
   self: "You",
   staff: "Karma staff",
+  "community-admin": "Community admin",
 };
 
 export const SORT_LABELS: Record<CommunityUserSort, string> = {
