@@ -114,7 +114,9 @@ export const ApplicationHeader: FC<ApplicationHeaderProps> = ({
             <div className="min-w-0">
               <dt className="text-xs text-gray-500 dark:text-gray-400">Submitted by</dt>
               <dd className="mt-1 break-all text-gray-900 dark:text-gray-200">
-                {application.applicantEmail}
+                {typeof application.applicantEmail === "string"
+                  ? application.applicantEmail
+                  : JSON.stringify(application.applicantEmail)}
               </dd>
             </div>
           )}
