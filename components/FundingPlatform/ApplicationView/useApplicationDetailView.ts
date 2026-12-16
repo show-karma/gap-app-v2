@@ -417,10 +417,7 @@ export function useApplicationDetailView({
 
   // Reviewers record a verdict in Reviewer Discussion; admins approve or reject.
   const canGiveVerdict =
-    !!application &&
-    isReviewer &&
-    !isAdmin &&
-    !["draft", "approved", "rejected"].includes(application.status.toLowerCase());
+    !!application && isReviewer && !isAdmin && application.status.toLowerCase() === "under_review";
 
   const openVerdict = useCallback(() => {
     setSelectedStatus(null);
