@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import toast from "react-hot-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { track } from "@/utilities/analytics/client";
 import { QUERY_KEYS } from "@/utilities/queryKeys";
@@ -61,6 +62,7 @@ export function useGrantComments({ projectUID, programId }: UseGrantCommentsOpti
       if (context?.previous) {
         queryClient.setQueryData<GrantComment[]>(queryKey, context.previous);
       }
+      toast.error("Failed to post comment. Please try again.");
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
@@ -84,6 +86,7 @@ export function useGrantComments({ projectUID, programId }: UseGrantCommentsOpti
       if (context?.previous) {
         queryClient.setQueryData<GrantComment[]>(queryKey, context.previous);
       }
+      toast.error("Failed to edit comment. Please try again.");
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
@@ -103,6 +106,7 @@ export function useGrantComments({ projectUID, programId }: UseGrantCommentsOpti
       if (context?.previous) {
         queryClient.setQueryData<GrantComment[]>(queryKey, context.previous);
       }
+      toast.error("Failed to delete comment. Please try again.");
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });

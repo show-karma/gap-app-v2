@@ -1,6 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import toast from "react-hot-toast";
-import { writeShadowSession } from "@/utilities/auth/shadow-session";
+import { SHADOW_WRITE_REFUSED_EVENT, writeShadowSession } from "@/utilities/auth/shadow-session";
 import { ensureCorrectChain } from "@/utilities/ensureCorrectChain";
 // The "@/hooks" alias resolves to a stub in tests.
 import { useSetupChainAndWallet } from "../../hooks/useSetupChainAndWallet";
@@ -15,13 +14,15 @@ vi.mock("../../hooks/useZeroDevSigner", () => ({
 describe("useSetupChainAndWallet in a shadow tab", () => {
   afterEach(() => window.sessionStorage.clear());
 
-  it("says nothing can be changed and never reaches a wallet", async () => {
+  it("reports the refusal and never reaches a wallet", async () => {
     writeShadowSession({
       token: "kshadow_abc",
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
       communityId: "filecoin",
       target: { address: "0xa", linkedAddresses: ["0xa"], name: null, email: null },
     });
+    const refused = vi.fn();
+    window.addEventListener(SHADOW_WRITE_REFUSED_EVENT, refused, { once: true });
     const { result } = renderHook(() => useSetupChainAndWallet());
 
     const setup = await result.current.setupChainAndWallet({
@@ -30,10 +31,7 @@ describe("useSetupChainAndWallet in a shadow tab", () => {
     });
 
     expect(setup).toBeNull();
-    expect(toast.error).toHaveBeenCalledWith(
-      "Nothing can be changed while viewing as another user",
-      expect.anything()
-    );
+    expect(refused).toHaveBeenCalledTimes(1);
     expect(ensureCorrectChain).not.toHaveBeenCalled();
     expect(getAttestationSigner).not.toHaveBeenCalled();
   });
