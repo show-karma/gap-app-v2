@@ -45,11 +45,14 @@ export const communityAdminsService = {
    * Resolve an email address to a wallet address via the backend Privy resolver.
    * Returns the lowercase wallet address to use for on-chain EAS attestations.
    */
-  async resolveEmailToWallet(email: string, name?: string): Promise<string> {
-    const body: { email: string; name?: string } = { email };
-    if (name) body.name = name;
-
-    const response = await apiClient.post<ResolveEmailResponse>(INDEXER.USERS.RESOLVE_EMAIL, body);
+  async resolveEmailToWallet(
+    email: string,
+    options: { name?: string; projectId?: string } = {}
+  ): Promise<string> {
+    const response = await apiClient.post<ResolveEmailResponse>(INDEXER.USERS.RESOLVE_EMAIL, {
+      email,
+      ...options,
+    });
 
     return response.data.walletAddress.toLowerCase();
   },

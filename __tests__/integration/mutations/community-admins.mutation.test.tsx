@@ -55,7 +55,9 @@ describe("communityAdminsService (MSW integration)", () => {
         })
       );
 
-      await communityAdminsService.resolveEmailToWallet("admin@example.com", "Alice Admin");
+      await communityAdminsService.resolveEmailToWallet("admin@example.com", {
+        name: "Alice Admin",
+      });
 
       expect(capturedBody).toEqual({
         email: "admin@example.com",

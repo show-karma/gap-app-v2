@@ -55,7 +55,7 @@ describe("TransferOwnershipDialog", () => {
     });
 
     it("calls resolveEmailToWallet before the on-chain transfer", () => {
-      expect(source).toContain("communityAdminsService.resolveEmailToWallet(newOwnerEmail)");
+      expect(source).toContain("communityAdminsService.resolveEmailToWallet(newOwnerEmail,");
     });
 
     it("passes resolved address (not email) to transferOwnership SDK call", () => {
