@@ -113,24 +113,47 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.canGiveVerdict).toBe(true);
   });
 
-  it("should_not_offer_a_verdict_when_the_viewer_is_an_admin", () => {
+  it("should_offer_a_verdict_when_an_admin_views_an_application_under_review", () => {
     mockIsAdmin = true;
+    mockIsReviewer = false;
+
+    const { result } = renderDetailView();
+
+    expect(result.current.canGiveVerdict).toBe(true);
+  });
+
+  it("should_not_offer_a_verdict_when_the_viewer_is_neither_reviewer_nor_admin", () => {
+    mockIsReviewer = false;
 
     const { result } = renderDetailView();
 
     expect(result.current.canGiveVerdict).toBe(false);
+    expect(result.current.showVerdictReadOnly).toBe(false);
   });
 
-  it.each(["draft", "approved", "rejected"])(
-    "should_not_offer_a_verdict_when_the_application_is_%s",
-    (status) => {
+  describe.each([
+    ["reviewer", false],
+    ["admin", true],
+  ])("as a %s", (_role, isAdmin) => {
+    it.each([
+      "draft",
+      "pending",
+      "resubmitted",
+      "revision_requested",
+      "approved",
+      "rejected",
+      "withdrawn",
+    ])("should_only_show_an_existing_verdict_when_the_application_is_%s", (status) => {
+      mockIsAdmin = isAdmin;
+      mockIsReviewer = !isAdmin;
       mockApplication = { id: "app-1", referenceNumber: "APP-001", status };
 
       const { result } = renderDetailView();
 
       expect(result.current.canGiveVerdict).toBe(false);
-    }
-  );
+      expect(result.current.showVerdictReadOnly).toBe(true);
+    });
+  });
 
   it("should_close_an_open_status_form_when_the_verdict_form_opens", async () => {
     const { result } = renderDetailView();
