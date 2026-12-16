@@ -26,6 +26,8 @@
  * catalog; a test in each repo enforces it.
  */
 
+import type { CommunityUserRole } from "@/src/features/community-users/types";
+
 /**
  * A stable UI surface a flow can be launched from.
  *
@@ -68,15 +70,6 @@ export const ENTRY_POINT_SURFACES = [
 
 /** Prefix marking an entry point derived from the route rather than named. */
 export const ROUTE_ENTRY_POINT_PREFIX = "route:";
-
-/** Mirrors the roles of the community users list. */
-export type CommunityUserRole =
-  | "community-admin"
-  | "application-reviewer"
-  | "milestone-reviewer"
-  | "applicant"
-  | "co-applicant"
-  | "project-member";
 
 export type AuthMethod = "email" | "google" | "wallet" | "farcaster" | "unknown";
 

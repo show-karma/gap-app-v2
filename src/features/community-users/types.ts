@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { shadowTargetSchema } from "@/utilities/auth/shadow-session";
 
 export const COMMUNITY_USER_ROLES = [
   "community-admin",
@@ -64,14 +65,7 @@ export type CommunityUsersPage = z.infer<typeof communityUsersPageSchema>;
 export const startedShadowSessionSchema = z.object({
   token: z.string(),
   expiresAt: z.string(),
-  communityUID: z.string(),
-  target: z.object({
-    address: z.string(),
-    linkedAddresses: z.array(z.string()),
-    name: z.string().nullable(),
-    email: z.string().nullable(),
-    roles: z.array(z.enum(COMMUNITY_USER_ROLES)),
-  }),
+  target: shadowTargetSchema.extend({ roles: z.array(z.enum(COMMUNITY_USER_ROLES)) }),
 });
 
 export type StartedShadowSession = z.infer<typeof startedShadowSessionSchema>;

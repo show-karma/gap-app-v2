@@ -8,29 +8,32 @@ import { useApplication } from "../hooks/use-application";
 
 interface ApplicationAsViewerProps {
   communityId: string;
-  /** Rendered by the server, with the cookie of whoever is signed in to the browser. */
-  application: Application;
+  applicationId: string;
+  /** Read by the server with the cookie of whoever is signed in to the browser. */
+  application: Application | null;
+  /** Shown when the server could not read the application. */
+  unavailable: ReactNode;
   children: (application: Application) => ReactNode;
 }
 
 /**
  * Hands over the application as the viewer is allowed to see it. In a shadow
- * tab the cookie belongs to the admin, so the server's copy is dropped and the
- * application is read again as the person being viewed.
+ * tab the cookie belongs to the admin, or is gone, so the server's answer is
+ * dropped and the application is read again as the person being viewed.
  */
 export function ApplicationAsViewer({
   communityId,
+  applicationId,
   application,
+  unavailable,
   children,
 }: ApplicationAsViewerProps) {
   const isShadow = Boolean(usePrivyBridge().viewAsAddress);
-  const { application: asTarget, isLoading } = useApplication(
-    communityId,
-    application.referenceNumber,
-    { enabled: isShadow }
-  );
+  const { application: asTarget, isLoading } = useApplication(communityId, applicationId, {
+    enabled: isShadow,
+  });
 
-  if (!isShadow) return children(application);
+  if (!isShadow) return application ? children(application) : unavailable;
   if (asTarget) return children(asTarget);
   if (isLoading) {
     return (

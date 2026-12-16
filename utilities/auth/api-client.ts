@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import toast from "react-hot-toast";
+import { noteShadowSessionEnded, readShadowSession } from "@/utilities/auth/shadow-session";
 import { envVars } from "../enviromentVars";
 import { TokenManager } from "./token-manager";
 
@@ -158,7 +159,14 @@ export function createAuthenticatedApiClient(
       const originalRequest = error.config as RetryableRequestConfig | undefined;
 
       // Only attempt refresh once per request to avoid infinite loops
-      if (error.response?.status === 401 && originalRequest && !originalRequest._retried) {
+      if (error.response?.status === 401) noteShadowSessionEnded(error.response.data);
+      if (
+        error.response?.status === 401 &&
+        originalRequest &&
+        !originalRequest._retried &&
+        // A shadow token has no fresher version to retry with.
+        readShadowSession() === null
+      ) {
         originalRequest._retried = true;
 
         // Clear cached token so next getToken() fetches a fresh one

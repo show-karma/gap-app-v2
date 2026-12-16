@@ -1,17 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { ShadowLauncher } from "@/src/features/community-users/components/ShadowLauncher";
 import { ShadowSessionBanner } from "@/src/features/community-users/components/ShadowSessionBanner";
+import { useKeepShadowTab } from "@/src/features/community-users/hooks/use-keep-shadow-tab";
 import { shadowLandingPage } from "@/src/features/community-users/hooks/use-start-shadow-session";
-import {
-  endShadowSession,
-  startShadowSession,
-} from "@/src/features/community-users/services/community-users.service";
+import { startShadowSession } from "@/src/features/community-users/services/community-users.service";
 import { track } from "@/utilities/analytics/client";
+import { api } from "@/utilities/api/client";
 import { HttpError } from "@/utilities/api/errors";
-import { readShadowSession, writeShadowSession } from "@/utilities/auth/shadow-session";
+import {
+  noteShadowSessionEnded,
+  readShadowSession,
+  writeShadowSession,
+} from "@/utilities/auth/shadow-session";
 
 const access = vi.hoisted(() => ({ value: { hasAccess: true, isLoading: false } }));
 
@@ -21,15 +24,15 @@ vi.mock("@/hooks/communities/useCommunityAdminAccess", () => ({
 vi.mock("@/src/components/ui/AccessDenied", () => ({
   AccessDenied: () => <p>Access denied</p>,
 }));
+vi.mock("@/utilities/api/client", () => ({ api: { delete: vi.fn() } }));
 vi.mock("@/utilities/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("@/components/Utilities/errorManager", () => ({ errorManager: vi.fn() }));
 vi.mock("@/src/features/community-users/services/community-users.service", () => ({
   startShadowSession: vi.fn(),
-  endShadowSession: vi.fn(),
 }));
 
 const start = vi.mocked(startShadowSession);
-const end = vi.mocked(endShadowSession);
+const end = vi.mocked(api.delete);
 const replace = vi.fn();
 const close = vi.fn();
 const inOneHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
@@ -43,6 +46,11 @@ const target = {
 
 const renderWithQuery = (ui: ReactNode) =>
   render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+
+function Guard() {
+  useKeepShadowTab(true);
+  return null;
+}
 
 describe("shadow flow", () => {
   beforeEach(() => {
@@ -64,7 +72,6 @@ describe("shadow flow", () => {
       start.mockResolvedValue({
         token: "kshadow_abc",
         expiresAt: inOneHour(),
-        communityUID: "0xc",
         target: { ...target, roles: ["applicant"] },
       });
       renderWithQuery(<ShadowLauncher communityId="filecoin" address="0xtarget" />);
@@ -156,7 +163,7 @@ describe("shadow flow", () => {
       });
       renderWithQuery(
         <>
-          <ShadowSessionBanner />
+          <Guard />
           <a href="http://localhost:3000/community/filecoin" target={linkTarget}>
             Community
           </a>
@@ -167,6 +174,18 @@ describe("shadow flow", () => {
 
       expect(notCancelled).toBe(false);
       expect(assign).toHaveBeenCalledWith("http://localhost:3000/community/filecoin");
+    });
+
+    it("notices a session that was ended somewhere else", async () => {
+      store(inOneHour());
+      renderWithQuery(<ShadowSessionBanner />);
+
+      act(() => noteShadowSessionEnded({ error: "Unauthorized" }));
+      expect(screen.getByRole("button", { name: "Stop viewing" })).toBeInTheDocument();
+
+      act(() => noteShadowSessionEnded({ error: "ShadowSessionEnded" }));
+      expect(screen.getByText("This session has ended")).toBeInTheDocument();
+      expect(readShadowSession()?.token).toBe("kshadow_abc");
     });
 
     it("says the session ended once its time is up", () => {

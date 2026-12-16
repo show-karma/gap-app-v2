@@ -30,6 +30,7 @@ import type { IFundingApplication, ProgramWithFormSchema } from "@/types/funding
 import type { Application, ApplicationStatus, FundingProgram } from "@/types/whitelabel-entities";
 import { formatDate } from "@/utilities/formatDate";
 import { PAGES } from "@/utilities/pages";
+import { ApplicationUnavailable } from "./ApplicationUnavailable";
 import { ApplicationHeader } from "./components/ApplicationHeader";
 import { ApplicationSidebar } from "./components/ApplicationSidebar";
 import {
@@ -42,10 +43,15 @@ import type { ApplicationViewerRole } from "./components/NextStepCard";
 import { PostApprovalTab } from "./components/PostApprovalTab";
 import { useUrlTabState } from "./components/use-url-tab-state";
 
-interface ApplicationPageClientProps {
+interface ApplicationPageContentProps {
   communityId: string;
   application: Application;
   program: FundingProgram | null;
+}
+
+interface ApplicationPageClientProps extends Omit<ApplicationPageContentProps, "application"> {
+  applicationId: string;
+  application: Application | null;
 }
 
 const editableStatuses: ApplicationStatus[] = [
@@ -73,15 +79,31 @@ function InternalTabSection({
   );
 }
 
-export function ApplicationPageClient({ application, ...props }: ApplicationPageClientProps) {
+export function ApplicationPageClient({
+  communityId,
+  applicationId,
+  application,
+  program,
+}: ApplicationPageClientProps) {
   return (
-    <ApplicationAsViewer communityId={props.communityId} application={application}>
-      {(visible) => <ApplicationPageContent {...props} application={visible} />}
+    <ApplicationAsViewer
+      communityId={communityId}
+      applicationId={applicationId}
+      application={application}
+      unavailable={<ApplicationUnavailable communityId={communityId} />}
+    >
+      {(visible) => (
+        <ApplicationPageContent communityId={communityId} application={visible} program={program} />
+      )}
     </ApplicationAsViewer>
   );
 }
 
-function ApplicationPageContent({ communityId, application, program }: ApplicationPageClientProps) {
+function ApplicationPageContent({
+  communityId,
+  application,
+  program,
+}: ApplicationPageContentProps) {
   const { user, authenticated } = useAuth();
   const isAdmin = useIsFundingPlatformAdmin();
   const {

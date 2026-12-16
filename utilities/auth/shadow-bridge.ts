@@ -28,9 +28,7 @@ export function toShadowBridge(session: ShadowSession): Partial<PrivyBridgeValue
     user: user as unknown as User,
     viewAsAddress: address,
     logout: async () => {
-      const { stopShadowSession } = await import(
-        "@/src/features/community-users/services/stop-shadow-session"
-      );
+      const { stopShadowSession } = await import("@/utilities/auth/stop-shadow-session");
       await stopShadowSession();
     },
     getAccessToken: async () => readShadowSession()?.token ?? null,

@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse, type Method } from "axios";
 import type { ZodType } from "zod";
-import { readShadowSession } from "@/utilities/auth/shadow-session";
+import { noteShadowSessionEnded, readShadowSession } from "@/utilities/auth/shadow-session";
 import { TokenManager } from "@/utilities/auth/token-manager";
 import { envVars } from "@/utilities/enviromentVars";
 import { sanitizeObject } from "@/utilities/sanitize";
@@ -212,9 +212,12 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         return await axios.request(buildConfig(token));
       } catch (rawErr) {
         const apiErr = toApiError(rawErr, ctx);
+        const isUnauthorized = apiErr instanceof HttpError && apiErr.status === 401;
+        if (isUnauthorized) noteShadowSessionEnded(apiErr.body);
         const canRefreshAuth =
-          apiErr instanceof HttpError &&
-          apiErr.status === 401 &&
+          isUnauthorized &&
+          // A shadow token has no fresher version to retry with.
+          readShadowSession() === null &&
           isAuthorized &&
           isDefaultBaseURL &&
           Boolean(config.onAuthExpired);

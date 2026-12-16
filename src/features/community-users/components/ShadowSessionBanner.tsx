@@ -5,9 +5,12 @@ import { Eye } from "lucide-react";
 import pluralize from "pluralize";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { readShadowSession, type ShadowSession } from "@/utilities/auth/shadow-session";
-import { useKeepShadowTab } from "../hooks/use-keep-shadow-tab";
-import { stopShadowSession } from "../services/stop-shadow-session";
+import {
+  readShadowSession,
+  SHADOW_SESSION_ENDED_EVENT,
+  type ShadowSession,
+} from "@/utilities/auth/shadow-session";
+import { stopShadowSession } from "@/utilities/auth/stop-shadow-session";
 
 const TICK_MS = 15_000;
 const ROOM_FOR_BANNER = ["pb-24", "sm:pb-14"];
@@ -17,9 +20,8 @@ function minutesLeft(session: ShadowSession, now: number): number {
 }
 
 export function ShadowSessionBanner() {
-  const [session] = useState(readShadowSession);
+  const [session, setSession] = useState(readShadowSession);
   const [now, setNow] = useState(() => Date.now());
-  useKeepShadowTab(session !== null);
   const stop = useMutation({ mutationFn: stopShadowSession });
 
   useEffect(() => {
@@ -27,6 +29,12 @@ export function ShadowSessionBanner() {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS);
     return () => clearInterval(timer);
   }, [session]);
+
+  useEffect(() => {
+    const refresh = () => setSession(readShadowSession());
+    window.addEventListener(SHADOW_SESSION_ENDED_EVENT, refresh);
+    return () => window.removeEventListener(SHADOW_SESSION_ENDED_EVENT, refresh);
+  }, []);
 
   // The bar is fixed, so the page needs room to scroll its last line above it.
   useEffect(() => {

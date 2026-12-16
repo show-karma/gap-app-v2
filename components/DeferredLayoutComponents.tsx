@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { usePrivyBridge } from "@/contexts/privy-bridge-context";
+import { useKeepShadowTab } from "@/src/features/community-users/hooks/use-keep-shadow-tab";
 import { vercelAnalyticsEnabled } from "@/utilities/deployment-env";
 import { isAskKarmaPathname } from "@/utilities/pages";
 
@@ -96,6 +97,17 @@ function AgentChatBubbleSlot() {
   return isAskKarmaRoute || viewAsAddress ? null : <AgentChatBubble />;
 }
 
+/**
+ * The guard runs here, not in the banner, because the banner is a separate
+ * chunk: until it loads, a new tab would already open as the admin.
+ */
+function ShadowSessionSlot() {
+  const isShadow = Boolean(usePrivyBridge().viewAsAddress);
+  useKeepShadowTab(isShadow);
+
+  return isShadow ? <ShadowSessionBanner /> : null;
+}
+
 export function DeferredLayoutComponents({ toasterConfig }: DeferredLayoutComponentsProps) {
   // Every dialog below subscribes to a Zustand store and is opened by
   // navbar UI that renders on every domain (whitelabel and non-whitelabel).
@@ -127,7 +139,7 @@ export function DeferredLayoutComponents({ toasterConfig }: DeferredLayoutCompon
       <HotjarAnalytics />
       <AiReferrerTracker />
       <AnalyticsProvider />
-      <ShadowSessionBanner />
+      <ShadowSessionSlot />
       <ContributorProfileDialog />
       <ApiKeyManagementModal />
       <OnboardingDialog />

@@ -19,11 +19,15 @@ const read = (application: Application | null, isLoading = false) =>
     refetch: vi.fn(),
   } as unknown as ReturnType<typeof useApplication>);
 
-const renderViewer = () =>
+const renderViewer = (
+  application: Application | null = createApplication("read with the admin's cookie")
+) =>
   render(
     <ApplicationAsViewer
       communityId="filecoin"
-      application={createApplication("read with the admin's cookie")}
+      applicationId="APP-1"
+      application={application}
+      unavailable={<p>Sign in to view it</p>}
     >
       {(application) => <p>{application.status}</p>}
     </ApplicationAsViewer>
@@ -49,5 +53,21 @@ describe("ApplicationAsViewer", () => {
 
     expect(screen.queryByText("read with the admin's cookie")).not.toBeInTheDocument();
     if (application) expect(screen.getByText("read as the target")).toBeInTheDocument();
+  });
+
+  it("reads as the target even when the server could not read it at all", () => {
+    bridge.value = { viewAsAddress: "0xtarget" };
+    read(createApplication("read as the target"));
+    renderViewer(null);
+
+    expect(screen.getByText("read as the target")).toBeInTheDocument();
+  });
+
+  it("keeps the usual message outside a shadow tab", () => {
+    bridge.value = {};
+    read(null);
+    renderViewer(null);
+
+    expect(screen.getByText("Sign in to view it")).toBeInTheDocument();
   });
 });

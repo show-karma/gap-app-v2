@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { usePrivyBridge } from "@/contexts/privy-bridge-context";
 import { useAuth } from "@/hooks/useAuth";
 import { applicationKeys } from "@/src/lib/query-keys";
 import type { Application } from "@/types/whitelabel-entities";
@@ -21,7 +20,6 @@ export function useApplication(
 ): UseApplicationReturn {
   const { enabled = true, initialData } = options;
   const { authenticated, ready } = useAuth();
-  const { viewAsAddress } = usePrivyBridge();
 
   const {
     data: application,
@@ -30,10 +28,7 @@ export function useApplication(
     refetch,
   } = useQuery({
     queryKey: applicationId
-      ? [
-          ...applicationKeys.detail(communityId, applicationId, authenticated),
-          ...(viewAsAddress ? [viewAsAddress] : []),
-        ]
+      ? applicationKeys.detail(communityId, applicationId, authenticated)
       : applicationKeys.all,
     queryFn: async () => {
       if (!applicationId) {
@@ -47,9 +42,7 @@ export function useApplication(
       return response;
     },
     enabled: !!applicationId && enabled && ready,
-    // In a shadow tab the server rendered this with the admin's cookie, so it is
-    // read again as the target, under a key of its own.
-    initialData: viewAsAddress ? undefined : initialData,
+    initialData,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
   });

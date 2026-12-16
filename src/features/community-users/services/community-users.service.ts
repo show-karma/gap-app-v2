@@ -48,8 +48,3 @@ export function startShadowSession(
     { schema: startedShadowSessionSchema }
   );
 }
-
-/** Signed by the shadow token itself, so it only works from the shadow tab. */
-export function endShadowSession(): Promise<void> {
-  return api.delete(INDEXER.V2.COMMUNITY_USERS.END_SHADOW());
-}
