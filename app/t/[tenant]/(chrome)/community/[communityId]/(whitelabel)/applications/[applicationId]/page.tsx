@@ -3,6 +3,7 @@ import { PermissionProvider } from "@/src/core/rbac/context/permission-context";
 import type { Application, FundingProgram } from "@/types/whitelabel-entities";
 import { api } from "@/utilities/api/client";
 import { ApplicationPageClient } from "./ApplicationPageClient";
+import { ApplicationUnavailable } from "./ApplicationUnavailable";
 
 // Deduplicated across generateMetadata and page render (React.cache — 1 network call total)
 const fetchAppWithProgram = cache(async (applicationId: string) => {
@@ -64,6 +65,7 @@ export default async function ApplicationDetailPage({
         communityId={communityId}
         applicationId={applicationId}
         application={data?.application ?? null}
+        unavailable={<ApplicationUnavailable communityId={communityId} />}
         program={data?.program ?? null}
       />
     </PermissionProvider>

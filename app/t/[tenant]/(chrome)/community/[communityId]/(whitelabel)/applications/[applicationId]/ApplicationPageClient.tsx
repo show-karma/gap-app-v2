@@ -3,7 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import pluralize from "pluralize";
-import { useCallback, useEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo } from "react";
 import { ApplicationDataView } from "@/components/FundingPlatform/ApplicationView/ApplicationTab/ApplicationDataView";
 import { IntegrationsTab } from "@/components/FundingPlatform/ApplicationView/IntegrationsTab";
 import { TabDescription } from "@/components/FundingPlatform/ApplicationView/TabPanel";
@@ -30,7 +30,6 @@ import type { IFundingApplication, ProgramWithFormSchema } from "@/types/funding
 import type { Application, ApplicationStatus, FundingProgram } from "@/types/whitelabel-entities";
 import { formatDate } from "@/utilities/formatDate";
 import { PAGES } from "@/utilities/pages";
-import { ApplicationUnavailable } from "./ApplicationUnavailable";
 import { ApplicationHeader } from "./components/ApplicationHeader";
 import { ApplicationSidebar } from "./components/ApplicationSidebar";
 import {
@@ -52,6 +51,7 @@ interface ApplicationPageContentProps {
 interface ApplicationPageClientProps extends Omit<ApplicationPageContentProps, "application"> {
   applicationId: string;
   application: Application | null;
+  unavailable: ReactNode;
 }
 
 const editableStatuses: ApplicationStatus[] = [
@@ -83,6 +83,7 @@ export function ApplicationPageClient({
   communityId,
   applicationId,
   application,
+  unavailable,
   program,
 }: ApplicationPageClientProps) {
   return (
@@ -90,7 +91,7 @@ export function ApplicationPageClient({
       communityId={communityId}
       applicationId={applicationId}
       application={application}
-      unavailable={<ApplicationUnavailable communityId={communityId} />}
+      unavailable={unavailable}
     >
       {(visible) => (
         <ApplicationPageContent communityId={communityId} application={visible} program={program} />

@@ -135,19 +135,25 @@ vi.mock("@/src/components/navigation/Link", () => ({
   ),
 }));
 
+interface GatedClientProps {
+  communityId: string;
+  application: unknown;
+  unavailable: React.ReactNode;
+}
+
 vi.mock(
   "@/app/t/[tenant]/(chrome)/community/[communityId]/(whitelabel)/applications/[applicationId]/ApplicationPageClient",
   () => ({
-    ApplicationPageClient: ({ communityId }: { communityId: string }) => (
-      <div data-testid="application-page-client">{communityId}</div>
-    ),
+    ApplicationPageClient: ({ communityId, application, unavailable }: GatedClientProps) =>
+      application ? <div data-testid="application-page-client">{communityId}</div> : unavailable,
   })
 );
 
 vi.mock(
   "@/app/t/[tenant]/(chrome)/community/[communityId]/(whitelabel)/applications/[applicationId]/edit/ApplicationEditClient",
   () => ({
-    ApplicationEditClient: () => <div data-testid="application-edit-client">EditClient</div>,
+    ApplicationEditClient: ({ application, unavailable }: GatedClientProps) =>
+      application ? <div data-testid="application-edit-client">EditClient</div> : unavailable,
   })
 );
 
