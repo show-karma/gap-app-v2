@@ -121,7 +121,7 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.canGiveVerdict).toBe(false);
   });
 
-  it.each(["draft", "approved", "rejected"])(
+  it.each(["draft", "pending", "resubmitted", "revision_requested", "approved", "rejected"])(
     "should_not_offer_a_verdict_when_the_application_is_%s",
     (status) => {
       mockApplication = { id: "app-1", referenceNumber: "APP-001", status };
