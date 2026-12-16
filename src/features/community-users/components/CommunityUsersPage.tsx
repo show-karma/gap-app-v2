@@ -1,5 +1,6 @@
 "use client";
 
+import pluralize from "pluralize";
 import { Button } from "@/components/ui/button";
 import { useCommunityAdminAccess } from "@/hooks/communities/useCommunityAdminAccess";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -8,6 +9,7 @@ import { communityAdminDenial } from "@/src/components/ui/access-denied-presets"
 import { Pagination } from "@/src/components/ui/Pagination";
 import { useCommunityUsers } from "../hooks/use-community-users";
 import { useCommunityUsersFilters } from "../hooks/use-community-users-filters";
+import type { CommunityUserSort } from "../types";
 import { CommunityUsersSkeleton } from "./CommunityUsersSkeleton";
 import { CommunityUsersTable } from "./CommunityUsersTable";
 import { CommunityUsersToolbar } from "./CommunityUsersToolbar";
@@ -39,11 +41,15 @@ function Message({
 function UsersResult({
   communityId,
   query,
+  sort,
+  onSort,
   isFiltered,
   onClearFilters,
 }: {
   communityId: string;
   query: ReturnType<typeof useCommunityUsers>;
+  sort: CommunityUserSort;
+  onSort: (sort: CommunityUserSort) => void;
   isFiltered: boolean;
   onClearFilters: () => void;
 }) {
@@ -62,6 +68,8 @@ function UsersResult({
       <CommunityUsersTable
         users={query.data.payload}
         communityId={communityId}
+        sort={sort}
+        onSort={onSort}
         isStale={query.isPlaceholderData}
       />
     );
@@ -100,18 +108,21 @@ export function CommunityUsersPage({ communityId }: { communityId: string }) {
   return (
     <div className="w-full space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Users</h1>
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Users</h1>
+          {data ? (
+            <output className="text-sm tabular-nums text-muted-foreground">
+              {pluralize("user", data.pagination.totalCount, true)}
+            </output>
+          ) : null}
+        </div>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Applicants, project members, reviewers and admins of this community. Shadow opens a
           read-only tab that shows what that person sees here.
         </p>
       </header>
 
-      <CommunityUsersToolbar
-        filters={filters}
-        signInOptions={data?.signInOptions ?? []}
-        total={data?.pagination.totalCount ?? 0}
-      />
+      <CommunityUsersToolbar filters={filters} signInOptions={data?.signInOptions ?? []} />
 
       {data && !data.adminsComplete ? (
         <output className="block text-sm text-amber-700 dark:text-amber-400">
@@ -122,6 +133,8 @@ export function CommunityUsersPage({ communityId }: { communityId: string }) {
       <UsersResult
         communityId={communityId}
         query={usersQuery}
+        sort={sort}
+        onSort={filters.setSort}
         isFiltered={Boolean(debouncedSearch || role || signIn) || page > 1}
         onClearFilters={() => void clear()}
       />

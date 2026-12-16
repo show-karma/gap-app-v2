@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CommunityUsersPage } from "@/src/features/community-users/components/CommunityUsersPage";
+import { lastSignInLabel } from "@/src/features/community-users/labels";
 import { getCommunityUsers } from "@/src/features/community-users/services/community-users.service";
 import type { CommunityUser } from "@/src/features/community-users/types";
 
@@ -108,7 +109,8 @@ describe("CommunityUsersPage", () => {
     const row = await rowOf("Molly");
     expect(row.getByText("molly@example.com")).toBeInTheDocument();
     expect(row.getByText("Email, Google")).toBeInTheDocument();
-    expect(row.getByText("Last on Nov 30, 2026 with Google")).toBeInTheDocument();
+    expect(row.getByText("with Google")).toBeInTheDocument();
+    expect(row.getByText(lastSignInLabel("2026-11-30T21:36:00.000Z"))).toBeInTheDocument();
     expect(row.getByText("Application reviewer")).toBeInTheDocument();
     expect(row.getByText("Applicant")).toBeInTheDocument();
   });
@@ -180,7 +182,7 @@ describe("CommunityUsersPage", () => {
 
     const row = await rowOf("Molly");
     expect(row.getByText("Email, MetaMask")).toBeInTheDocument();
-    expect(row.getByText("Last on Nov 30, 2026 with MetaMask")).toBeInTheDocument();
+    expect(row.getByText("with MetaMask")).toBeInTheDocument();
   });
 
   it("asks for the filter and order in the URL, and shows them", async () => {
@@ -195,6 +197,35 @@ describe("CommunityUsersPage", () => {
     );
     expect(screen.getByLabelText("Filter by sign-in")).toHaveTextContent("MetaMask (1)");
     expect(screen.getByLabelText("Sort users")).toHaveTextContent("Most recent sign-in");
+  });
+
+  it("orders by last sign-in from the column header", async () => {
+    listUsers.mockResolvedValue(pageOf([createUser()]));
+    renderPage();
+    await screen.findByText("Molly");
+
+    await userEvent.click(screen.getByRole("button", { name: "Last sign-in" }));
+
+    await waitFor(() =>
+      expect(listUsers).toHaveBeenLastCalledWith(
+        "filecoin",
+        expect.objectContaining({ sort: "last-login", page: 1 }),
+        expect.anything()
+      )
+    );
+    expect(screen.getByRole("columnheader", { name: "Last sign-in" })).toHaveAttribute(
+      "aria-sort",
+      "descending"
+    );
+  });
+
+  it.each([
+    ["2026-12-16T08:00:00", "Today"],
+    ["2026-12-15T23:59:00", "Yesterday"],
+    ["2026-12-11T10:00:00", "5 days ago"],
+    ["2026-12-01T10:00:00", "Dec 1, 2026"],
+  ])("shows a sign-in at %s as %s", (at, label) => {
+    expect(lastSignInLabel(at, new Date("2026-12-16T09:00:00").getTime())).toBe(label);
   });
 
   it("says when community admins are missing from the list", async () => {

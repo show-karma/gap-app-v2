@@ -1,3 +1,4 @@
+import { formatDate } from "@/utilities/formatDate";
 import type { CommunityUser, CommunityUserRole, CommunityUserSort, LoginMethod } from "./types";
 
 export const ROLE_LABELS: Record<CommunityUserRole, string> = {
@@ -54,4 +55,16 @@ export function signInOptionLabel(value: string): string {
     return walletLabel(value.slice(WALLET_OPTION_PREFIX.length));
   }
   return Object.entries(LOGIN_METHOD_LABELS).find(([method]) => method === value)?.[1] ?? value;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RELATIVE_DAYS = 7;
+
+/** Recent sign-ins read as an age, older ones as a date. */
+export function lastSignInLabel(at: string, now: number = Date.now()): string {
+  const startOfDay = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+  const days = Math.round((startOfDay(now) - startOfDay(new Date(at).getTime())) / DAY_MS);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return days < RELATIVE_DAYS ? `${days} days ago` : formatDate(at);
 }

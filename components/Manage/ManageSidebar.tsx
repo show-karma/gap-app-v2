@@ -155,13 +155,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Impact Measurement",
         icon: BarChart2,
       },
-      {
-        href: PAGES.ADMIN.USERS,
-        matchSegment: "users",
-        label: "Users",
-        icon: Users,
-        communityAdminOnly: true,
-      },
     ],
   },
   {
@@ -190,6 +183,18 @@ const NAV_GROUPS: NavGroup[] = [
         matchSegment: "access-denied-messages",
         label: "Access Denied Page",
         icon: ShieldAlert,
+        communityAdminOnly: true,
+      },
+    ],
+  },
+  {
+    title: "Admin",
+    items: [
+      {
+        href: PAGES.ADMIN.USERS,
+        matchSegment: "users",
+        label: "Users",
+        icon: Users,
         communityAdminOnly: true,
       },
     ],

@@ -1,99 +1,191 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/utilities/formatDate";
 import { PAGES } from "@/utilities/pages";
-import { LOGIN_METHOD_LABELS, ROLE_LABELS, SHADOW_REFUSAL_LABELS, walletLabel } from "../labels";
-import type { CommunityUser, LoginMethod } from "../types";
+import { cn } from "@/utilities/tailwind";
+import {
+  LOGIN_METHOD_LABELS,
+  lastSignInLabel,
+  ROLE_LABELS,
+  SHADOW_REFUSAL_LABELS,
+  walletLabel,
+} from "../labels";
+import type { CommunityUser, CommunityUserSort } from "../types";
 
 const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
-const methodLabel = (method: LoginMethod, wallet: string | null) =>
-  wallet ? walletLabel(wallet) : LOGIN_METHOD_LABELS[method];
+const CELL = "px-4 py-3.5 max-md:p-0";
 
-function signInLines(user: CommunityUser): { methods: string; last: string | null } {
-  if (user.loginLookupFailed) return { methods: "Could not be checked", last: null };
-  if (!user.signIn) return { methods: "No account yet", last: null };
-  const { loginMethods, wallets, lastLogin } = user.signIn;
+function SignInMethods({ user }: { user: CommunityUser }) {
+  if (user.loginLookupFailed) {
+    return <span className="text-muted-foreground">Could not be checked</span>;
+  }
+  if (!user.signIn) return <span className="text-muted-foreground">No account yet</span>;
+  const { loginMethods, wallets } = user.signIn;
   const methods = loginMethods.flatMap((method) =>
     method === "wallet" && wallets.length > 0
       ? wallets.map(walletLabel)
       : [LOGIN_METHOD_LABELS[method]]
   );
-  return {
-    methods: methods.join(", ") || "Other",
-    last: lastLogin
-      ? `Last on ${formatDate(lastLogin.at)}${
-          methods.length > 1 ? ` with ${methodLabel(lastLogin.method, lastLogin.wallet)}` : ""
-        }`
-      : "Never signed in",
-  };
+  return <span className="text-foreground">{methods.join(", ") || "Other"}</span>;
+}
+
+function LastSignIn({ user }: { user: CommunityUser }) {
+  if (!user.signIn) {
+    return (
+      <span className="text-muted-foreground max-md:hidden">
+        <span aria-hidden="true">–</span>
+        <span className="sr-only">Unknown</span>
+      </span>
+    );
+  }
+  const { lastLogin, loginMethods, wallets } = user.signIn;
+  if (!lastLogin) return <span className="text-muted-foreground">Never signed in</span>;
+  const method = lastLogin.wallet
+    ? walletLabel(lastLogin.wallet)
+    : LOGIN_METHOD_LABELS[lastLogin.method];
+  return (
+    <>
+      <time
+        dateTime={lastLogin.at}
+        title={formatDate(lastLogin.at)}
+        className="block tabular-nums text-foreground"
+      >
+        {lastSignInLabel(lastLogin.at)}
+      </time>
+      {loginMethods.length + Math.max(0, wallets.length - 1) > 1 ? (
+        <span className="text-muted-foreground">with {method}</span>
+      ) : null}
+    </>
+  );
+}
+
+function ShadowAction({
+  user,
+  label,
+  communityId,
+}: {
+  user: CommunityUser;
+  label: string;
+  communityId: string;
+}) {
+  if (user.shadowRefusal) {
+    return (
+      <span className="inline-flex h-8 items-center text-muted-foreground">
+        {SHADOW_REFUSAL_LABELS[user.shadowRefusal]}
+      </span>
+    );
+  }
+  return (
+    <Button asChild variant="outline" size="sm" className="gap-1.5 px-3 max-md:h-11 max-md:w-full">
+      <a
+        href={PAGES.ADMIN.SHADOW_USER(communityId, user.address)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Shadow ${label}, opens in a new tab`}
+      >
+        Shadow
+        <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+      </a>
+    </Button>
+  );
 }
 
 function UserRow({ user, communityId }: { user: CommunityUser; communityId: string }) {
   const label = user.name ?? user.email ?? shortAddress(user.address);
-  const signIn = signInLines(user);
+  const detail = user.name ? (user.email ?? shortAddress(user.address)) : null;
 
   return (
-    <tr className="border-t border-border align-top max-md:flex max-md:flex-col max-md:gap-3 max-md:p-4 max-md:first:border-t-0">
-      <td className="px-4 py-3 max-md:p-0 md:max-w-72">
+    <tr className="border-t border-border align-top transition-colors hover:bg-muted/40 max-md:flex max-md:flex-col max-md:gap-3 max-md:p-4 max-md:first:border-t-0">
+      <td className={cn(CELL, "md:max-w-72")}>
         <p className="truncate font-medium text-foreground" title={label}>
           {label}
         </p>
-        {user.name && user.email ? (
-          <p className="truncate text-muted-foreground" title={user.email}>
-            {user.email}
-          </p>
-        ) : null}
-        {!user.email ? (
-          <p className="text-muted-foreground" title={user.address}>
-            {user.name ? shortAddress(user.address) : "No email"}
+        {detail ? (
+          <p className="truncate text-muted-foreground" title={user.email ?? user.address}>
+            {detail}
           </p>
         ) : null}
       </td>
-      <td className="whitespace-nowrap px-4 py-3 max-md:p-0">
-        <p className="text-foreground">{signIn.methods}</p>
-        {signIn.last ? <p className="text-muted-foreground">{signIn.last}</p> : null}
-      </td>
-      <td className="px-4 py-3 max-md:p-0">
-        <ul className="flex flex-wrap gap-1.5">
+      <td className={CELL}>
+        <ul className="flex max-w-72 flex-wrap gap-1.5">
           {user.roles.map((role) => (
             <li key={role}>
-              <Badge variant="secondary" className="whitespace-nowrap font-medium">
+              <Badge
+                variant="secondary"
+                className={cn(
+                  "whitespace-nowrap font-medium",
+                  role === "community-admin" && "bg-primary/10 text-foreground hover:bg-primary/10"
+                )}
+              >
                 {ROLE_LABELS[role]}
               </Badge>
             </li>
           ))}
         </ul>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 max-md:p-0 md:text-right">
-        {user.shadowRefusal ? (
-          <span className="text-muted-foreground">{SHADOW_REFUSAL_LABELS[user.shadowRefusal]}</span>
-        ) : (
-          <Button asChild variant="outline" size="sm" className="gap-1.5 px-3 max-md:h-11">
-            <a
-              href={PAGES.ADMIN.SHADOW_USER(communityId, user.address)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Shadow ${label}, opens in a new tab`}
-            >
-              Shadow
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          </Button>
-        )}
+      <td className={CELL}>
+        <SignInMethods user={user} />
+      </td>
+      <td className={cn(CELL, "whitespace-nowrap")}>
+        <LastSignIn user={user} />
+      </td>
+      <td className={cn(CELL, "whitespace-nowrap md:py-2.5 md:text-right")}>
+        <ShadowAction user={user} label={label} communityId={communityId} />
       </td>
     </tr>
+  );
+}
+
+function SortableHeader({
+  column,
+  direction,
+  sort,
+  onSort,
+  children,
+}: {
+  column: CommunityUserSort;
+  direction: "ascending" | "descending";
+  sort: CommunityUserSort;
+  onSort: (sort: CommunityUserSort) => void;
+  children: ReactNode;
+}) {
+  const isSorted = sort === column;
+  const Arrow = direction === "ascending" ? ArrowUp : ArrowDown;
+  return (
+    <th scope="col" aria-sort={isSorted ? direction : "none"} className="px-2 py-1.5 font-medium">
+      <Button
+        variant="ghost"
+        size="sm"
+        className={cn("group gap-1 font-medium", isSorted && "text-foreground")}
+        onClick={() => onSort(column)}
+      >
+        {children}
+        <Arrow
+          className={cn(
+            "h-3.5 w-3.5 transition-opacity",
+            !isSorted && "opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60"
+          )}
+          aria-hidden="true"
+        />
+      </Button>
+    </th>
   );
 }
 
 export function CommunityUsersTable({
   users,
   communityId,
+  sort,
+  onSort,
   isStale,
 }: {
   users: CommunityUser[];
   communityId: string;
+  sort: CommunityUserSort;
+  onSort: (sort: CommunityUserSort) => void;
   isStale: boolean;
 }) {
   return (
@@ -102,21 +194,27 @@ export function CommunityUsersTable({
       aria-busy={isStale}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region has to be reachable by keyboard
       tabIndex={0}
-      className={`overflow-x-auto rounded-xl border border-border bg-card transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isStale ? "opacity-60" : ""}`}
+      className={cn(
+        "overflow-x-auto rounded-xl border border-border bg-card transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isStale && "opacity-60"
+      )}
     >
-      <table className="w-full text-left text-sm max-md:block md:min-w-[46rem]">
-        <thead className="text-muted-foreground max-md:sr-only">
+      <table className="w-full text-left text-sm max-md:block md:min-w-[52rem]">
+        <thead className="text-muted-foreground max-md:hidden">
           <tr>
-            <th scope="col" className="px-4 py-2.5 font-medium">
+            <SortableHeader column="name" direction="ascending" sort={sort} onSort={onSort}>
               User
-            </th>
-            <th scope="col" className="px-4 py-2.5 font-medium">
-              Sign-in
-            </th>
-            <th scope="col" className="px-4 py-2.5 font-medium">
+            </SortableHeader>
+            <th scope="col" className="px-4 py-1.5 font-medium">
               Roles
             </th>
-            <th scope="col" className="px-4 py-2.5">
+            <th scope="col" className="px-4 py-1.5 font-medium">
+              Signs in with
+            </th>
+            <SortableHeader column="last-login" direction="descending" sort={sort} onSort={onSort}>
+              Last sign-in
+            </SortableHeader>
+            <th scope="col" className="px-4 py-1.5">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
