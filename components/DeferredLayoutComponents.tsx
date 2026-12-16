@@ -4,12 +4,17 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { usePrivyBridge } from "@/contexts/privy-bridge-context";
-import { ReadOnlyNotice } from "@/src/features/community-users/components/ReadOnlyNotice";
 import { useKeepShadowTab } from "@/src/features/community-users/hooks/use-keep-shadow-tab";
 import { vercelAnalyticsEnabled } from "@/utilities/deployment-env";
 import { isAskKarmaPathname } from "@/utilities/pages";
 
-const Toaster = dynamic(() => import("react-hot-toast").then((mod) => mod.Toaster), { ssr: false });
+const Toaster = dynamic(
+  () =>
+    import("@/src/features/community-users/components/ReadOnlyToaster").then(
+      (mod) => mod.ReadOnlyToaster
+    ),
+  { ssr: false }
+);
 
 const Analytics = dynamic(() => import("@vercel/analytics/react").then((mod) => mod.Analytics), {
   ssr: false,
@@ -106,12 +111,7 @@ function ShadowSessionSlot() {
   const isShadow = Boolean(usePrivyBridge().viewAsAddress);
   useKeepShadowTab(isShadow);
 
-  return isShadow ? (
-    <>
-      <ReadOnlyNotice />
-      <ShadowSessionBanner />
-    </>
-  ) : null;
+  return isShadow ? <ShadowSessionBanner /> : null;
 }
 
 export function DeferredLayoutComponents({ toasterConfig }: DeferredLayoutComponentsProps) {

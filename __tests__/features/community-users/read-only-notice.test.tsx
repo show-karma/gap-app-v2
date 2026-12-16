@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import toast, { Toaster } from "react-hot-toast";
-import { ReadOnlyNotice } from "@/src/features/community-users/components/ReadOnlyNotice";
+import { StrictMode } from "react";
+import toast from "react-hot-toast";
+import { ReadOnlyToaster } from "@/src/features/community-users/components/ReadOnlyToaster";
 import { api } from "@/utilities/api/client";
 import { createAuthenticatedApiClient } from "@/utilities/auth/api-client";
 import { noteShadowWriteRefused } from "@/utilities/auth/shadow-session";
@@ -13,10 +14,9 @@ const NOTICE = "Nothing can be changed while viewing as another user";
 const refuse = () => noteShadowWriteRefused({ error: "ShadowSessionReadOnly" });
 
 const Tab = () => (
-  <>
-    <ReadOnlyNotice />
-    <Toaster />
-  </>
+  <StrictMode>
+    <ReadOnlyToaster position="top-right" />
+  </StrictMode>
 );
 
 describe("read-only notice", () => {
@@ -36,7 +36,7 @@ describe("read-only notice", () => {
     act(refuse);
     act(() => void toast.error("Failed to post comment. Please try again."));
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText(/Failed to post/)).not.toBeInTheDocument());
+    expect(screen.queryByText(/Failed to post/)).not.toBeInTheDocument();
   });
 
   it("keeps errors that have nothing to do with a refused write", async () => {
