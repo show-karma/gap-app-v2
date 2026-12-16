@@ -4,7 +4,7 @@ import type { GAP } from "@show-karma/karma-gap-sdk";
 import type { Signer } from "ethers";
 import { useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
-import { readShadowSession, SHADOW_READ_ONLY_MESSAGE } from "@/utilities/auth/shadow-session";
+import { readShadowSession, SHADOW_WRITE_REFUSED_EVENT } from "@/utilities/auth/shadow-session";
 import { ensureCorrectChain } from "@/utilities/ensureCorrectChain";
 import { useZeroDevSigner } from "./useZeroDevSigner";
 
@@ -112,7 +112,7 @@ export function useSetupChainAndWallet(): UseSetupChainAndWalletResult {
       switchChainAsync,
     }: SetupChainAndWalletParams): Promise<SetupChainAndWalletResult | null> => {
       if (readShadowSession()) {
-        toast.error(SHADOW_READ_ONLY_MESSAGE, { id: "shadow-read-only" });
+        window.dispatchEvent(new Event(SHADOW_WRITE_REFUSED_EVENT));
         return null;
       }
 

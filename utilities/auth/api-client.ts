@@ -1,6 +1,10 @@
 import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import toast from "react-hot-toast";
-import { noteShadowSessionEnded, readShadowSession } from "@/utilities/auth/shadow-session";
+import {
+  noteShadowSessionEnded,
+  noteShadowWriteRefused,
+  readShadowSession,
+} from "@/utilities/auth/shadow-session";
 import { envVars } from "../enviromentVars";
 import { TokenManager } from "./token-manager";
 
@@ -160,6 +164,7 @@ export function createAuthenticatedApiClient(
 
       // Only attempt refresh once per request to avoid infinite loops
       if (error.response?.status === 401) noteShadowSessionEnded(error.response.data);
+      if (error.response?.status === 403) noteShadowWriteRefused(error.response.data);
       if (
         error.response?.status === 401 &&
         originalRequest &&

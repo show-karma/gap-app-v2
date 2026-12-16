@@ -47,6 +47,19 @@ export function writeShadowSession(session: ShadowSession): void {
 
 export const SHADOW_READ_ONLY_MESSAGE = "Nothing can be changed while viewing as another user";
 
+/** Fired on `window` when the indexer refuses a write from this tab. */
+export const SHADOW_WRITE_REFUSED_EVENT = "karma:shadow-write-refused";
+
+/** Safe to call with any failed response. */
+export function noteShadowWriteRefused(body: unknown): void {
+  const isRefusal =
+    typeof body === "object" &&
+    body !== null &&
+    "error" in body &&
+    body.error === "ShadowSessionReadOnly";
+  if (isRefusal) window.dispatchEvent(new Event(SHADOW_WRITE_REFUSED_EVENT));
+}
+
 /** Fired on `window` when the indexer says the stored session is over. */
 export const SHADOW_SESSION_ENDED_EVENT = "karma:shadow-session-ended";
 

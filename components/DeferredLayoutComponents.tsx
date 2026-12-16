@@ -8,7 +8,13 @@ import { useKeepShadowTab } from "@/src/features/community-users/hooks/use-keep-
 import { vercelAnalyticsEnabled } from "@/utilities/deployment-env";
 import { isAskKarmaPathname } from "@/utilities/pages";
 
-const Toaster = dynamic(() => import("react-hot-toast").then((mod) => mod.Toaster), { ssr: false });
+const Toaster = dynamic(
+  () =>
+    import("@/src/features/community-users/components/ReadOnlyToaster").then(
+      (mod) => mod.ReadOnlyToaster
+    ),
+  { ssr: false }
+);
 
 const Analytics = dynamic(() => import("@vercel/analytics/react").then((mod) => mod.Analytics), {
   ssr: false,
