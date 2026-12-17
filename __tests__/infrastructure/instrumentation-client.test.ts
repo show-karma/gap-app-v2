@@ -226,6 +226,36 @@ describe("instrumentation-client", () => {
       expect(result.tags.chunk_recovery).toBe("exhausted");
     });
 
+    it("drops a first-time truncated chunk (GAP-FRONTEND-29R) while recovery runs, and tags it once exhausted", async () => {
+      await import("@/instrumentation-client");
+      const initConfig = mockInit.mock.calls[0][0];
+
+      const makeEvent = () => ({
+        tags: {} as Record<string, string>,
+        exception: {
+          values: [
+            {
+              type: "SyntaxError",
+              value: "Unexpected end of input",
+              stacktrace: {
+                frames: [{ filename: "app:///_next/static/chunks/33abiutyz3eeo.js" }],
+              },
+            },
+          ],
+        },
+      });
+      const hint = { originalException: new SyntaxError("Unexpected end of input") };
+
+      expect(initConfig.beforeSend(makeEvent(), hint)).toBeNull();
+
+      window.sessionStorage.setItem(RELOAD_FLAG_KEY, String(Date.now()));
+      const exhausted = makeEvent();
+      const result = initConfig.beforeSend(exhausted, hint);
+      expect(result).toBe(exhausted);
+      expect(result.tags.chunk_recovery).toBe("exhausted");
+      expect(result.tags.chunk_failure).toBe("truncated");
+    });
+
     it("does not touch non-chunk errors", async () => {
       await import("@/instrumentation-client");
       const initConfig = mockInit.mock.calls[0][0];

@@ -6,7 +6,9 @@ import * as Sentry from "@sentry/nextjs";
 import { isAttestRetryExhaustedError } from "./utilities/attestWithRetry";
 import {
   installChunkRecoveryListeners,
+  isTruncatedChunkEvent,
   shouldDropChunkErrorEvent,
+  shouldDropTruncatedChunkEvent,
 } from "./utilities/chunkRecovery";
 import { isProductionDeployment } from "./utilities/deployment-env";
 import { isChunkLoadError } from "./utilities/isChunkLoadError";
@@ -60,6 +62,16 @@ Sentry.init({
     // `sentryIgnoreErrors` — see the note in utilities/sentry/ignoreErrors.ts.
     if (shouldDropChunkErrorEvent(original)) {
       return null;
+    }
+    // A chunk that arrived truncated fails to parse ("Unexpected end of
+    // input" at the chunk's own URL). Same recovery and gating as above.
+    // See GAP-FRONTEND-29R / utilities/chunkRecovery.ts.
+    if (shouldDropTruncatedChunkEvent(event)) {
+      return null;
+    }
+    if (isTruncatedChunkEvent(event)) {
+      event.tags = { ...event.tags, chunk_recovery: "exhausted", chunk_failure: "truncated" };
+      return event;
     }
     // Drop extension-only stacks and Urban VPN's known M_ID rejection at its
     // executor throw site. A matching message alone never suppresses an app
