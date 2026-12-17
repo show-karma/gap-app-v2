@@ -61,6 +61,7 @@ export const ROUTE_TEMPLATES: readonly string[] = [
   "/community/:communityId/applications/:applicationId/edit",
   "/community/:communityId/applications/:applicationId/success",
   "/community/:communityId/ask-karma",
+  "/community/:communityId/apps/:slug",
   "/community/:communityId/browse-applications",
   "/community/:communityId/browse-applications/:referenceNumber",
   "/community/:communityId/claim-funds",

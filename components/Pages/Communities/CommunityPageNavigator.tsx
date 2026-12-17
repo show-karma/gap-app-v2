@@ -14,6 +14,7 @@ import { useCommunityDetails } from "@/hooks/communities/useCommunityDetails";
 import { usePublishedReports } from "@/hooks/portfolio-reports/usePortfolioReports";
 import { useCommunityPrograms } from "@/hooks/usePrograms";
 import { Link } from "@/src/components/navigation/Link";
+import { InstalledAppTabs } from "@/src/features/karma-apps/components/installed-app-tabs";
 import {
   EXPLORER_NAV_OVERRIDES,
   FINANCIALS_ENABLED_COMMUNITIES,
@@ -288,6 +289,17 @@ export const CommunityPageNavigator = ({ communityId }: { communityId: string })
           </Link>
         );
       })}
+      <InstalledAppTabs
+        communityId={communityId}
+        pathname={pathname}
+        linkClassName={(active) => cn(baseLinkStyle, active ? activeLinkStyle : inactiveLinkStyle)}
+        iconClassName={(active) =>
+          cn(
+            "w-6 h-6 transition-colors duration-200",
+            active ? "text-gray-900 dark:text-white" : "text-gray-500 dark:text-zinc-400"
+          )
+        }
+      />
     </div>
   );
 };

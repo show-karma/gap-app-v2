@@ -12,6 +12,9 @@ vi.mock("@/hooks/communities/useCommunityDetails");
 vi.mock("@/hooks/portfolio-reports/usePortfolioReports");
 vi.mock("@/hooks/usePrograms");
 vi.mock("@/utilities/whitelabel-context");
+vi.mock("@/src/features/karma-apps/components/installed-app-tabs", () => ({
+  InstalledAppTabs: () => null,
+}));
 
 // Mock next/navigation
 const mockUseParams = vi.fn();

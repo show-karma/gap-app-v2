@@ -834,6 +834,10 @@ export const INDEXER = {
     CONNECTION: (teamId: string) =>
       `/v2/slack-user-oauth/connections/${encodeURIComponent(teamId)}`,
   },
+  KARMA_APPS: {
+    INSTALLS: (communityIdOrSlug: string) => `/v2/communities/${communityIdOrSlug}/app-installs`,
+    OPEN_SESSION: (installId: string) => `/v2/app-installs/${installId}/sessions`,
+  },
   KNOWLEDGE_BASE: {
     LIST_SOURCES: (communityIdOrSlug: string) =>
       `/v2/communities/${communityIdOrSlug}/knowledge-base/sources`,

@@ -284,6 +284,8 @@ export interface AnalyticsEventMap {
   report_shared: { report_id: string; share_type: "token" | "link" };
   report_exported: { report_id: string; format: string };
   ask_karma_message_sent: { persona: string | null; message_index: number };
+  /** A community app finished loading in its frame and said it is ready. */
+  karma_app_opened: { app_id: string };
 
   // -------------------------------------------------------------- onboarding
   onboarding_started: { entry_point: EntryPoint };
@@ -386,6 +388,7 @@ export const ANALYTICS_EVENT_NAMES = [
   "report_shared",
   "report_exported",
   "ask_karma_message_sent",
+  "karma_app_opened",
   "onboarding_started",
   "onboarding_step_viewed",
   "onboarding_dismissed",

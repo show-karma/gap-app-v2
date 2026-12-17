@@ -49,6 +49,7 @@ export const PAGES = {
         ? `/community/${community}/reports/${encodeURIComponent(runDate)}/${encodeURIComponent(configSlug)}`
         : `/community/${community}/reports/${encodeURIComponent(runDate)}`,
     ASK_KARMA: (community: string) => `/community/${community}/ask-karma`,
+    APP: (community: string, slug: string) => `/community/${community}/apps/${slug}`,
   },
   MY_PROJECTS: `/my-projects`,
   MY_REVIEWS: `/my-reviews`,
@@ -253,6 +254,7 @@ export const COMMUNITY_SUB_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "updates",
   // Direct route directories under /community/[communityId]/
   "admin",
+  "apps",
   "ask-karma",
   "manage",
 ]);

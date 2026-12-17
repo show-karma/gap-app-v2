@@ -51,3 +51,15 @@ export const wlQueryKeys = {
     detail: (programId: string) => ["wl-program", programId] as const,
   },
 };
+
+/**
+ * Karma Apps. Installs depend on who is asking (each sees only the apps they
+ * may open), so the signed-in address is part of the key.
+ */
+export const karmaAppKeys = {
+  all: ["karma-apps"] as const,
+  installs: (communityId: string, viewer: string) =>
+    ["karma-apps", "installs", communityId, viewer] as const,
+  session: (installId: string, viewer: string) =>
+    ["karma-apps", "session", installId, viewer] as const,
+};

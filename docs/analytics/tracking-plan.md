@@ -244,6 +244,7 @@ from the server instead — see `donation_recorded` in the server catalog.
 | `report_shared` | A share token or link is created. | `report_id`, `share_type` | — |
 | `report_exported` | A portfolio report export succeeds. | `report_id`, `format` | — |
 | `ask_karma_message_sent` | A message is sent to Ask Karma. | `persona`, `message_index` | — |
+| `karma_app_opened` | A community app loads in its frame and reports it is ready. | `app_id` | — |
 
 `funding_map_agent_prompt_copied.copied` is false when the clipboard API
 rejected. The copy affordance is the whole point of the agent card, so a silent
