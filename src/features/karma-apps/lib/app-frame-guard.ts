@@ -10,9 +10,19 @@
  *   refuses every way of inserting a frame, object or embed into the document,
  *   along with `<link>` (preconnect and prefetch hints) and `<meta>`.
  *
- * Everything it relies on is captured before the app runs, and every
- * replacement is locked (not writable, not configurable), so the app cannot
- * undo it. Verified in Chromium and WebKit: see the plan doc's probe.
+ * It also refuses every HTML-string sink (innerHTML, document.write and the
+ * rest) and checks the setters that take a node (`document.body`, a table's
+ * caption, head and foot), so it does not rely on the engine enforcing the
+ * policy's Trusted Types directive. XSLTProcessor, which builds element trees
+ * from XML, is removed.
+ *
+ * Everything it uses at call time is captured before the app runs and called
+ * without iterators or other prototype methods the app could replace, and
+ * every replacement is locked (not writable, not configurable). Its last act
+ * is to lock `window.__karmaFrameGuard`; every app bundle checks that marker
+ * before running any app code (gap-indexer `FRAME_CHECK_SOURCE`), so a guard
+ * that failed part-way stops the app. Verified in Chromium and WebKit: see
+ * the plan doc's probe.
  *
  * Its SHA-256 is pinned below so the frame's policy can allow exactly this
  * text; a unit test recomputes it.
@@ -21,7 +31,9 @@ export const APP_FRAME_GUARD = `(() => {
   "use strict";
   const apply = Reflect.apply;
   const define = Object.defineProperty;
-  const nodeType = Object.getOwnPropertyDescriptor(Node.prototype, "nodeType").get;
+  const describe = Object.getOwnPropertyDescriptor;
+  const Refusal = DOMException;
+  const nodeType = describe(Node.prototype, "nodeType").get;
   const matches = Element.prototype.matches;
   const elementQuery = Element.prototype.querySelector;
   const fragmentQuery = DocumentFragment.prototype.querySelector;
@@ -37,16 +49,34 @@ export const APP_FRAME_GUARD = `(() => {
     return false;
   };
   const refuse = () => {
-    throw new DOMException("Apps cannot add frames, objects, links or meta elements", "NotSupportedError");
+    throw new Refusal("Apps cannot add frames, objects, links or meta elements, or HTML from strings", "NotSupportedError");
   };
   const guardInsertion = (proto, name) => {
     const original = proto[name];
     if (typeof original !== "function") return;
     lock(proto, name, function (...args) {
-      for (const arg of args) if (carriesBlocked(arg)) refuse();
+      for (let i = 0; i < args.length; i += 1) if (carriesBlocked(args[i])) refuse();
       return apply(original, this, args);
     });
   };
+  const refuseMethod = (target, name) => {
+    if (target) lock(target, name, refuse);
+  };
+  const guardSetter = (proto, name, check) => {
+    const original = proto ? describe(proto, name) : undefined;
+    if (original === undefined || original.set === undefined) return;
+    const set = original.set;
+    define(proto, name, {
+      get: original.get,
+      set(value) {
+        if (check(value)) refuse();
+        apply(set, this, [value]);
+      },
+      enumerable: original.enumerable,
+      configurable: false,
+    });
+  };
+  const always = () => true;
   for (const name of ["appendChild", "insertBefore", "replaceChild"]) guardInsertion(Node.prototype, name);
   for (const proto of [Element.prototype, Document.prototype, DocumentFragment.prototype]) {
     for (const name of ["append", "prepend", "replaceChildren", "moveBefore"]) guardInsertion(proto, name);
@@ -57,10 +87,19 @@ export const APP_FRAME_GUARD = `(() => {
   guardInsertion(Element.prototype, "insertAdjacentElement");
   guardInsertion(Range.prototype, "insertNode");
   guardInsertion(Range.prototype, "surroundContents");
-  for (const name of ["setHTML", "setHTMLUnsafe"]) {
-    for (const proto of [Element.prototype, ShadowRoot.prototype]) if (name in proto) lock(proto, name, refuse);
+  guardSetter(Document.prototype, "body", carriesBlocked);
+  for (const name of ["caption", "tHead", "tFoot"]) guardSetter(HTMLTableElement.prototype, name, carriesBlocked);
+  for (const proto of [Element.prototype, HTMLElement.prototype, ShadowRoot.prototype]) {
+    for (const name of ["innerHTML", "outerHTML"]) guardSetter(proto, name, always);
   }
-  lock(Document.prototype, "execCommand", refuse);
+  guardSetter(HTMLIFrameElement.prototype, "srcdoc", always);
+  for (const proto of [Element.prototype, ShadowRoot.prototype]) {
+    for (const name of ["insertAdjacentHTML", "setHTML", "setHTMLUnsafe"]) refuseMethod(proto, name);
+  }
+  for (const name of ["write", "writeln", "open", "execCommand"]) refuseMethod(Document.prototype, name);
+  for (const name of ["parseHTML", "parseHTMLUnsafe"]) refuseMethod(Document, name);
+  refuseMethod(Range.prototype, "createContextualFragment");
+  refuseMethod(DOMParser.prototype, "parseFromString");
   for (const name of [
     "RTCPeerConnection",
     "webkitRTCPeerConnection",
@@ -68,12 +107,14 @@ export const APP_FRAME_GUARD = `(() => {
     "RTCIceGatherer",
     "RTCDataChannel",
     "RTCRtpTransceiver",
+    "XSLTProcessor",
   ]) {
     if (name in window) lock(window, name, undefined);
   }
+  lock(window, "__karmaFrameGuard", true);
 })();`;
 
-export const APP_FRAME_GUARD_SHA256 = "03Y9JFzDUpWXglDijCo0SIXZDaDv3xMMe3wdzxk8RAU=";
+export const APP_FRAME_GUARD_SHA256 = "4pHRGaA2ktq7vi/9h9SAHvKqs+CCGC0PNGw9ka0shgI=";
 
 /** The wrapper document's only style: the app's frame fills it exactly. */
 export const APP_WRAPPER_STYLE =

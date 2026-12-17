@@ -8,12 +8,19 @@ import { APP_FRAME_GUARD } from "@/src/features/karma-apps/lib/app-frame-guard";
 declare global {
   interface Window {
     RTCPeerConnection?: unknown;
+    XSLTProcessor?: unknown;
+    __karmaFrameGuard?: unknown;
   }
 }
 
 beforeAll(() => {
   Object.defineProperty(window, "RTCPeerConnection", {
     value: class FakePeerConnection {},
+    writable: true,
+    configurable: true,
+  });
+  Object.defineProperty(window, "XSLTProcessor", {
+    value: class FakeXsltProcessor {},
     writable: true,
     configurable: true,
   });
@@ -58,6 +65,119 @@ describe("frame guard", () => {
     const template = document.createElement("template");
 
     expect(() => template.content.append(frame())).toThrow(/Apps cannot add frames/);
+  });
+
+  describe("when the app has replaced array iteration", () => {
+    /**
+     * The original bypass: an iterator that yields nothing for the arguments
+     * array the guard receives, so a `for...of` check saw no arguments. It is
+     * aimed at arrays holding the inserted node only, because jsdom's own DOM
+     * code iterates too (a browser's native code does not; the plan doc's
+     * browser probe breaks iteration for every array).
+     */
+    function withIterationHiding(target: Node, insert: () => void): unknown {
+      const original = Array.prototype[Symbol.iterator];
+      Array.prototype[Symbol.iterator] = function (this: unknown[]) {
+        if (this[0] === target) return [][Symbol.iterator].call([]);
+        return original.call(this);
+      } as typeof original;
+      try {
+        insert();
+        return null;
+      } catch (error) {
+        return error;
+      } finally {
+        Array.prototype[Symbol.iterator] = original;
+      }
+    }
+
+    it("still refuses a frame", () => {
+      const element = frame();
+
+      const error = withIterationHiding(element, () => document.body.append(element));
+
+      expect(String(error)).toMatch(/Apps cannot add frames/);
+    });
+
+    it("still refuses a <link>", () => {
+      const element = document.createElement("link");
+
+      const error = withIterationHiding(element, () => document.head.append(element));
+
+      expect(String(error)).toMatch(/Apps cannot add/);
+    });
+  });
+
+  it.each([
+    [
+      "innerHTML",
+      () => {
+        document.createElement("div").innerHTML = "<iframe></iframe>";
+      },
+    ],
+    [
+      "outerHTML",
+      () => {
+        const holder = document.createElement("div");
+        holder.append(document.createElement("span"));
+        (holder.firstChild as Element).outerHTML = "<iframe></iframe>";
+      },
+    ],
+    [
+      "a shadow root's innerHTML",
+      () => {
+        document.createElement("div").attachShadow({ mode: "open" }).innerHTML =
+          "<iframe></iframe>";
+      },
+    ],
+    [
+      "insertAdjacentHTML",
+      () => document.body.insertAdjacentHTML("beforeend", "<iframe></iframe>"),
+    ],
+    ["document.write", () => document.write("<iframe></iframe>")],
+    ["document.open", () => document.open()],
+    ["createContextualFragment", () => document.createRange().createContextualFragment("<iframe>")],
+    ["DOMParser", () => new DOMParser().parseFromString("<iframe></iframe>", "text/html")],
+    [
+      "an iframe's srcdoc",
+      () => {
+        document.createElement("iframe").srcdoc = "<p>x</p>";
+      },
+    ],
+  ])("refuses HTML from strings: %s", (_label, sink) => {
+    expect(sink).toThrow(/HTML from strings/);
+  });
+
+  it("still lets an app read innerHTML", () => {
+    const holder = document.createElement("div");
+    holder.append(document.createElement("b"));
+
+    expect(holder.innerHTML).toBe("<b></b>");
+  });
+
+  it("refuses a frameset as the document body", () => {
+    expect(() => {
+      document.body = document.createElement("frameset") as HTMLElement;
+    }).toThrow(/Apps cannot add/);
+  });
+
+  it("still lets an app set a table caption", () => {
+    const table = document.createElement("table");
+    const caption = document.createElement("caption");
+
+    table.caption = caption;
+
+    expect(table.caption).toBe(caption);
+  });
+
+  it("removes XSLTProcessor, which builds element trees from XML", () => {
+    expect(window.XSLTProcessor).toBeUndefined();
+  });
+
+  it("locks its marker last, for the bundle's start check", () => {
+    const marker = Object.getOwnPropertyDescriptor(window, "__karmaFrameGuard");
+
+    expect(marker).toMatchObject({ value: true, writable: false, configurable: false });
   });
 
   it("lets an app build ordinary DOM", () => {
