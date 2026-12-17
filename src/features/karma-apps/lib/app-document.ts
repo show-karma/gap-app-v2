@@ -1,13 +1,29 @@
 import type { AppSession } from "@/services/karma-apps.service";
+import {
+  APP_FRAME_GUARD,
+  APP_FRAME_GUARD_SHA256,
+  APP_WRAPPER_STYLE,
+  APP_WRAPPER_STYLE_SHA256,
+} from "./app-frame-guard";
 
 /**
- * The HTML an app runs in: a `srcdoc` document in a frame sandboxed with
- * `allow-scripts` only, so it has an opaque origin, no cookies or storage of
- * Karma's, and no way to reach the page except by postMessage.
+ * The HTML an app runs in. Two nested `srcdoc` documents, each in a frame
+ * sandboxed with `allow-scripts` only (opaque origins, no cookies or storage
+ * of Karma's, no way to reach the page except by postMessage):
  *
- * Its policy allows exactly the app's own script and stylesheet (by hash), no
- * network at all, no forms, and no HTML built from strings: an app cannot be
- * made to run code a grantee wrote, and cannot send data anywhere.
+ * - the wrapper, Karma's, which runs no script and only holds the app's frame;
+ * - the app's document, which runs Karma's guard and then the app.
+ *
+ * The wrapper exists because a frame may always navigate itself, and that
+ * navigation is checked against its *embedder's* policy, not its own. With the
+ * Karma page as embedder, `location = "/_next/image?url=…"` would carry data
+ * out through any host the page may frame. With the wrapper as embedder, every
+ * navigation of the app's frame is refused (`default-src 'none'`), and the
+ * sandbox stops the app from navigating the wrapper or the page.
+ *
+ * Both documents share one policy (the app's document inherits the wrapper's
+ * too): exactly the guard, the app's script and the stylesheets by hash, no
+ * network, no forms, no HTML built from strings.
  */
 export class AppDocumentError extends Error {
   constructor(message: string) {
@@ -25,11 +41,11 @@ export function appContentSecurityPolicy(bundle: AppSession["bundle"]): string {
   if (bundle.styleSha256 !== null && !SHA256_BASE64.test(bundle.styleSha256)) {
     throw new AppDocumentError("The app's stylesheet hash is malformed");
   }
-  const style = bundle.styleSha256 ? `'sha256-${bundle.styleSha256}'` : "'none'";
+  const appStyle = bundle.styleSha256 ? ` 'sha256-${bundle.styleSha256}'` : "";
   return [
     "default-src 'none'",
-    `script-src 'sha256-${bundle.scriptSha256}'`,
-    `style-src ${style}`,
+    `script-src 'sha256-${APP_FRAME_GUARD_SHA256}' 'sha256-${bundle.scriptSha256}'`,
+    `style-src 'sha256-${APP_WRAPPER_STYLE_SHA256}'${appStyle}`,
     "img-src data: blob:",
     "font-src data:",
     "connect-src 'none'",
@@ -37,7 +53,28 @@ export function appContentSecurityPolicy(bundle: AppSession["bundle"]): string {
     "base-uri 'none'",
     "require-trusted-types-for 'script'",
     "trusted-types 'none'",
+    // Not yet enforced by any engine; the guard covers WebRTC until it is.
+    "webrtc 'block'",
   ].join("; ");
+}
+
+/** Escapes a document for a double-quoted attribute value. */
+function asAttribute(html: string): string {
+  return html.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+}
+
+function head(csp: string, extra: string): string {
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="en"><head>',
+    `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
+    '<meta http-equiv="x-dns-prefetch-control" content="off">',
+    '<meta name="referrer" content="no-referrer">',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    extra,
+    "</head>",
+  ].join("");
 }
 
 export function buildAppDocument(bundle: AppSession["bundle"]): string {
@@ -51,16 +88,16 @@ export function buildAppDocument(bundle: AppSession["bundle"]): string {
   }
   const csp = appContentSecurityPolicy(bundle);
   const style = bundle.style === null ? "" : `<style>${bundle.style}</style>`;
-  return [
-    "<!DOCTYPE html>",
-    '<html lang="en"><head>',
-    `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
-    '<meta name="referrer" content="no-referrer">',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    style,
-    '</head><body><div id="root"></div>',
+  const app = [
+    head(csp, style),
+    '<body><div id="root"></div>',
+    `<script>${APP_FRAME_GUARD}</script>`,
     `<script>${bundle.script}</script>`,
+    "</body></html>",
+  ].join("");
+  return [
+    head(csp, `<style>${APP_WRAPPER_STYLE}</style>`),
+    `<body><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="App" srcdoc="${asAttribute(app)}"></iframe>`,
     "</body></html>",
   ].join("");
 }

@@ -34,10 +34,12 @@ interface AppFrameProps {
 /**
  * Runs one app version in a sandboxed frame and answers its API calls.
  *
- * The frame is `sandbox="allow-scripts"` with no other permission: an opaque
- * origin that cannot read Karma's cookies or storage, open windows, navigate
- * the page or submit forms. Messages are only accepted from this frame's own
- * window, and every request goes through the bridge with the app token.
+ * The frame holds Karma's wrapper document, and the app runs in the wrapper's
+ * one child frame (see `buildAppDocument`). Both are `sandbox="allow-scripts"`
+ * with no other permission: opaque origins that cannot read Karma's cookies or
+ * storage, open windows, navigate the page or submit forms. Messages are only
+ * accepted from the app's own window, and every request goes through the
+ * bridge with the app token.
  */
 export function AppFrame({ session, srcDoc, renew, onReady }: AppFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -47,16 +49,27 @@ export function AppFrame({ session, srcDoc, renew, onReady }: AppFrameProps) {
   const waitingRef = useRef<Array<(allowed: boolean) => void>>([]);
   const [height, setHeight] = useState(FRAME_MIN_HEIGHT);
   const [confirming, setConfirming] = useState(false);
+  const loadsRef = useRef(0);
+  const [stopped, setStopped] = useState(false);
+
+  /** The app's window: the wrapper's only child frame. */
+  const appWindow = useCallback(
+    (): Window | null => frameRef.current?.contentWindow?.[0] ?? null,
+    []
+  );
 
   tokenRef.current = session.token;
 
-  const reply = useCallback((id: number, response: BridgeResponse) => {
-    // An opaque origin cannot be named, so the target is the frame's window itself.
-    frameRef.current?.contentWindow?.postMessage(
-      { type: "karma:response", id, status: response.status, body: response.body },
-      "*"
-    );
-  }, []);
+  const reply = useCallback(
+    (id: number, response: BridgeResponse) => {
+      // An opaque origin cannot be named, so the target is the app's window itself.
+      appWindow()?.postMessage(
+        { type: "karma:response", id, status: response.status, body: response.body },
+        "*"
+      );
+    },
+    [appWindow]
+  );
 
   const confirmWrite = useCallback((): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -114,8 +127,8 @@ export function AppFrame({ session, srcDoc, renew, onReady }: AppFrameProps) {
         });
     };
     const onMessage = (event: MessageEvent) => {
-      const frameWindow = frameRef.current?.contentWindow;
-      if (!frameWindow || event.source !== frameWindow) return;
+      const source = appWindow();
+      if (!source || event.source !== source) return;
       const message = readFrameMessage(event.data);
       if (message.kind === "resize") setHeight(message.height);
       else if (message.kind === "ready") onReady?.();
@@ -126,14 +139,29 @@ export function AppFrame({ session, srcDoc, renew, onReady }: AppFrameProps) {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [handleRequest, onReady, reply]);
+  }, [appWindow, handleRequest, onReady, reply]);
 
-  const sendContext = useCallback(() => {
-    frameRef.current?.contentWindow?.postMessage(
-      { type: "karma:init", context: session.context },
-      "*"
+  const onLoad = useCallback(() => {
+    loadsRef.current += 1;
+    // The wrapper runs no script and the sandbox bars the app from navigating
+    // it, so a second load means something navigated it anyway: stop the app
+    // rather than keep answering a document Karma did not build.
+    if (loadsRef.current > 1) {
+      setStopped(true);
+      return;
+    }
+    // The wrapper's load waits for its child frame, so the app is loaded too.
+    appWindow()?.postMessage({ type: "karma:init", context: session.context }, "*");
+  }, [appWindow, session.context]);
+
+  if (stopped) {
+    return (
+      <div role="alert" className="px-4 py-12 text-center text-sm text-muted-foreground">
+        {session.app.name} tried to leave its frame, so Karma stopped it. Reload the page to open it
+        again.
+      </div>
     );
-  }, [session.context]);
+  }
 
   return (
     <>
@@ -143,7 +171,7 @@ export function AppFrame({ session, srcDoc, renew, onReady }: AppFrameProps) {
         srcDoc={srcDoc}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
-        onLoad={sendContext}
+        onLoad={onLoad}
         className="block w-full border-0 bg-background"
         style={{ height }}
       />

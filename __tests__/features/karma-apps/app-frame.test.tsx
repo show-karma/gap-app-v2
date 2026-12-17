@@ -35,15 +35,21 @@ function setup(renew = vi.fn().mockResolvedValue(null)) {
     <AppFrame session={createSession()} srcDoc="<p>app</p>" renew={renew} onReady={onReady} />
   );
   const frame = screen.getByTitle("Board") as HTMLIFrameElement;
-  const frameWindow = frame.contentWindow as Window;
-  const postToPage = vi.spyOn(frameWindow, "postMessage");
-  const send = (data: unknown, source: Window | null = frameWindow) =>
+  const wrapperWindow = frame.contentWindow as Window;
+  // The app runs in the wrapper's only child frame. jsdom does not render
+  // srcdoc, so a second real window stands in for it.
+  const stand = document.createElement("iframe");
+  document.body.appendChild(stand);
+  const appWindow = stand.contentWindow as Window;
+  Object.defineProperty(wrapperWindow, 0, { value: appWindow, configurable: true });
+  const postToPage = vi.spyOn(appWindow, "postMessage");
+  const send = (data: unknown, source: Window | null = appWindow) =>
     act(() => {
       window.dispatchEvent(new MessageEvent("message", { data, source }));
     });
   const responses = () =>
     postToPage.mock.calls.map(([message]) => message).filter((m) => m?.type === "karma:response");
-  return { frame, frameWindow, postToPage, send, responses, onReady, renew };
+  return { frame, wrapperWindow, appWindow, postToPage, send, responses, onReady, renew };
 }
 
 const request = (id: number, method = "GET") => ({
@@ -82,11 +88,28 @@ describe("AppFrame", () => {
     );
   });
 
-  it("ignores messages from any window but the app's frame", async () => {
-    const { send } = setup();
+  it.each([
+    ["the page itself", () => window],
+    ["Karma's wrapper frame", (wrapper: Window) => wrapper],
+  ])("ignores messages from %s", async (_label, sourceOf) => {
+    const { send, wrapperWindow } = setup();
 
-    send(request(1), window);
+    send(request(1), sourceOf(wrapperWindow));
 
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("stops the app when its wrapper loads a second time", async () => {
+    fetchMock.mockResolvedValue(json(200, {}));
+    const { frame, send } = setup();
+    fireEvent.load(frame);
+
+    fireEvent.load(frame);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Board tried to leave its frame");
+    expect(screen.queryByTitle("Board")).not.toBeInTheDocument();
+    send(request(1));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fetchMock).not.toHaveBeenCalled();
   });
