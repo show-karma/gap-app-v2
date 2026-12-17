@@ -180,6 +180,23 @@ describe("frame guard", () => {
     expect(marker).toMatchObject({ value: true, writable: false, configurable: false });
   });
 
+  it.each([
+    ["a proxy around a frame", () => new Proxy(frame(), {})],
+    ["a plain object", () => ({})],
+  ])("refuses %s, whose node type cannot be read", (_label, make) => {
+    const value = make() as unknown as Node;
+
+    expect(() => document.body.append(value)).toThrow(/Apps cannot add/);
+  });
+
+  it("lets an app append text", () => {
+    const holder = document.createElement("p");
+
+    holder.append("plain text", 42 as unknown as string);
+
+    expect(holder.textContent).toBe("plain text42");
+  });
+
   it("lets an app build ordinary DOM", () => {
     const list = document.createElement("ul");
     list.append(document.createElement("li"), "text");

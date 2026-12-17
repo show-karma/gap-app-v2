@@ -43,7 +43,10 @@ export const APP_FRAME_GUARD = `(() => {
   const carriesBlocked = (node) => {
     if (node === null || typeof node !== "object") return false;
     let type;
-    try { type = apply(nodeType, node, []); } catch { return false; }
+    // Fail closed: an object whose node type cannot be read is refused (apps
+    // only pass nodes and strings), and an error such as a stack overflow
+    // reaches the caller instead of being read as "allowed".
+    try { type = apply(nodeType, node, []); } catch { return true; }
     if (type === 1) return apply(matches, node, [BLOCKED]) || apply(elementQuery, node, [BLOCKED]) !== null;
     if (type === 11) return apply(fragmentQuery, node, [BLOCKED]) !== null;
     return false;
@@ -114,7 +117,7 @@ export const APP_FRAME_GUARD = `(() => {
   lock(window, "__karmaFrameGuard", true);
 })();`;
 
-export const APP_FRAME_GUARD_SHA256 = "4pHRGaA2ktq7vi/9h9SAHvKqs+CCGC0PNGw9ka0shgI=";
+export const APP_FRAME_GUARD_SHA256 = "4upk67o8HSjvAR3dv4GHRsk6s+ZRdauMmocOU3Y4tWo=";
 
 /** The wrapper document's only style: the app's frame fills it exactly. */
 export const APP_WRAPPER_STYLE =
