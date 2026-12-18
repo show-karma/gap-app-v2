@@ -2,6 +2,7 @@
 // dynamic routing system and also use /[communities], to avoid issues on SSR, we added this constant to check.
 export const pagesOnRoot = [
   "my-projects",
+  "migrate-to-email",
   "stats",
   "404",
   "admin",

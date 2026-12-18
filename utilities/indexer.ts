@@ -237,6 +237,12 @@ export const INDEXER = {
       DRAFT_FOLLOW_UP_MEMBERS: (communityId: string, qs: string) =>
         `/v2/milestone-action-items/${communityId}/follow-up/members?${qs}`,
     },
+    EMAIL_MIGRATION: {
+      GET: "/v2/user/email-migration",
+      SEND_CODE: "/v2/user/email-migration/code",
+      VERIFY: "/v2/user/email-migration/verify",
+      START: "/v2/user/email-migration/start",
+    },
     COMMUNITY_USERS: {
       LIST: (communityId: string) => `/v2/communities/${communityId}/users`,
       START_SHADOW: (communityId: string, address: string) =>
