@@ -1,7 +1,7 @@
 "use client";
 
 import { BanknotesIcon } from "@heroicons/react/24/outline";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,10 +15,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { DEFAULT_USDC_CHAIN_ID, TOKEN_ADDRESSES, TOKENS } from "@/config/tokens";
 import { useRecordPayment } from "@/src/features/payout-disbursement/hooks/use-payout-disbursement";
-import type {
-  CommunityPayoutInvoiceInfo,
-  MilestoneAllocation,
+import {
+  type CommunityPayoutInvoiceInfo,
+  type MilestoneAllocation,
+  type PayoutDisbursement,
+  PayoutDisbursementStatus,
 } from "@/src/features/payout-disbursement/types/payout-disbursement";
+import {
+  ALLOCATION_HOLD_LABEL,
+  type AllocationHoldingStatus,
+  describeAllocationConflicts,
+  getHeldAllocations,
+  PayoutAllocationConflictError,
+} from "@/src/features/payout-disbursement/utils/allocation-holds";
 import { toSmallestUnit } from "@/src/features/payout-disbursement/utils/format-token-amount";
 import { cn } from "@/utilities/tailwind";
 
@@ -31,6 +40,11 @@ interface RecordPaymentDialogProps {
   chainID: number;
   milestoneAllocations?: MilestoneAllocation[] | null;
   milestoneInvoices?: CommunityPayoutInvoiceInfo[];
+  /**
+   * The grant's disbursements. Allocations they already hold (paid, awaiting
+   * signatures or pending) can't be recorded again, so they are disabled.
+   */
+  disbursementHistory?: PayoutDisbursement[];
   todayLocal: string;
   onSuccess?: () => void;
   /** Pre-select a milestone by its UID when opening from the status dropdown */
@@ -59,6 +73,8 @@ interface MilestoneOption {
   allocationId: string | null;
   allocatedAmount: string | null;
   isPaid: boolean;
+  /** Set when an existing disbursement already holds this allocation. */
+  heldBy: AllocationHoldingStatus | null;
   category: OptionCategory;
 }
 
@@ -88,6 +104,7 @@ function RecordPaymentDialogInner({
   chainID,
   milestoneAllocations,
   milestoneInvoices,
+  disbursementHistory,
   todayLocal,
   onSuccess,
   initialMilestoneUID,
@@ -112,6 +129,23 @@ function RecordPaymentDialogInner({
       onClose();
     },
     onError: (error) => {
+      if (error instanceof PayoutAllocationConflictError) {
+        // The selection was stale. Drop the rows that collided (the refetch
+        // disables them) and name them by the labels on screen.
+        const conflicting = new Set(error.conflicts.map((c) => c.allocationId));
+        const optionByAllocation = new Map<string, MilestoneOption>();
+        for (const option of milestoneOptionsRef.current) {
+          if (option.allocationId) optionByAllocation.set(option.allocationId, option);
+        }
+        setSelectedKeys((prev) =>
+          prev.filter((key) => {
+            const option = milestoneOptionsRef.current.find((o) => o.key === key);
+            return !(option?.allocationId && conflicting.has(option.allocationId));
+          })
+        );
+        toast.error(describeAllocationConflicts(error, (id) => optionByAllocation.get(id)?.label));
+        return;
+      }
       toast.error(error.message || "Failed to record payment");
     },
   });
@@ -123,6 +157,11 @@ function RecordPaymentDialogInner({
     setNotes("");
     setSelectedKeys([]);
   }, []);
+
+  const heldAllocations = useMemo(
+    () => getHeldAllocations(disbursementHistory),
+    [disbursementHistory]
+  );
 
   const milestoneOptions = useMemo((): MilestoneOption[] => {
     const options: MilestoneOption[] = [];
@@ -151,6 +190,7 @@ function RecordPaymentDialogInner({
           allocationId: allocation?.id ?? null,
           allocatedAmount: allocation?.amount ?? invoice.allocatedAmount ?? null,
           isPaid: invoice.paymentStatus === "disbursed",
+          heldBy: allocation ? (heldAllocations.get(allocation.id) ?? null) : null,
           category: classifyOption(label, milestoneUID),
         });
       }
@@ -166,13 +206,18 @@ function RecordPaymentDialogInner({
           allocationId: allocation.id,
           allocatedAmount: allocation.amount ?? null,
           isPaid: false,
+          heldBy: heldAllocations.get(allocation.id) ?? null,
           category: classifyOption(allocation.label, allocation.milestoneUID ?? null),
         });
       }
     }
 
     return options;
-  }, [milestoneInvoices, milestoneAllocations]);
+  }, [milestoneInvoices, milestoneAllocations, heldAllocations]);
+
+  // The mutation's onError runs outside render; read the latest options here.
+  const milestoneOptionsRef = useRef(milestoneOptions);
+  milestoneOptionsRef.current = milestoneOptions;
 
   const groupedOptions = useMemo(() => {
     const groups = new Map<OptionCategory, MilestoneOption[]>();
@@ -199,7 +244,7 @@ function RecordPaymentDialogInner({
       (initialMilestoneLabel
         ? milestoneOptions.find((opt) => opt.label === initialMilestoneLabel)
         : undefined);
-    if (match && !match.isPaid) {
+    if (match && !match.isPaid && !match.heldBy) {
       setSelectedKeys([match.key]);
     }
     if (initialAmount && !Number.isNaN(Number(initialAmount))) {
@@ -361,7 +406,8 @@ function RecordPaymentDialogInner({
                   {/* Group items */}
                   {group.items.map((option, itemIdx) => {
                     const isSelected = selectedKeys.includes(option.key);
-                    const isDisabled = recordPayment.isPending || option.isPaid;
+                    const isUnavailable = option.isPaid || option.heldBy !== null;
+                    const isDisabled = recordPayment.isPending || isUnavailable;
                     const isLastInGroup = itemIdx === group.items.length - 1;
 
                     return (
@@ -397,10 +443,17 @@ function RecordPaymentDialogInner({
                                 ${Number(option.allocatedAmount).toLocaleString()}
                               </span>
                             )}
-                          {option.isPaid && (
-                            <span className="text-xs font-medium text-green-600 dark:text-green-400">
-                              Paid
+                          {option.heldBy && option.heldBy !== PayoutDisbursementStatus.DISBURSED ? (
+                            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                              {ALLOCATION_HOLD_LABEL[option.heldBy]}
                             </span>
+                          ) : (
+                            (option.isPaid ||
+                              option.heldBy === PayoutDisbursementStatus.DISBURSED) && (
+                              <span className="text-xs font-medium text-green-600 dark:text-green-400">
+                                Paid
+                              </span>
+                            )
                           )}
                         </div>
                       </label>

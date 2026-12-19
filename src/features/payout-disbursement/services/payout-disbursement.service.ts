@@ -19,6 +19,7 @@ import type {
   TotalDisbursedResponse,
   UpdateStatusRequest,
 } from "../types/payout-disbursement";
+import { toAllocationConflictError } from "../utils/allocation-holds";
 import { rethrowFetchError } from "./rethrow-fetch-error";
 
 // NOTE(#1775): responses in this file are migrated with NO zod schema (the
@@ -54,6 +55,10 @@ export const createDisbursements = async (
 
     return data.disbursements;
   } catch (error: unknown) {
+    // An allocation conflict (409) is the guard working on stale data, not a
+    // failure: hand the typed error to the UI so it can refresh and explain.
+    const conflict = toAllocationConflictError(error);
+    if (conflict) throw conflict;
     errorManager("Error creating disbursements", error);
     throw new Error(`Failed to create disbursements: ${getErrorMessage(error)}`);
   }
@@ -72,6 +77,9 @@ export const recordPayment = async (request: RecordPaymentRequest): Promise<Payo
 
     return data;
   } catch (error: unknown) {
+    // See createDisbursements: a 409 allocation conflict is expected state.
+    const conflict = toAllocationConflictError(error);
+    if (conflict) throw conflict;
     errorManager("Error recording historical payment", error);
     throw new Error(`Failed to record payment: ${getErrorMessage(error)}`);
   }
