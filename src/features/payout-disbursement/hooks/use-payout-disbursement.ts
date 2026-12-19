@@ -20,6 +20,7 @@ import type {
   SavePayoutConfigResponse,
   UpdateStatusRequest,
 } from "../types/payout-disbursement";
+import { PayoutAllocationConflictError } from "../utils/allocation-holds";
 
 /**
  * Query key factory for payout disbursement queries
@@ -149,7 +150,18 @@ export function useCreateDisbursements(options?: {
       }
       options?.onSuccess?.(data);
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      // Stale selection: refetch so held allocations show as unavailable.
+      if (error instanceof PayoutAllocationConflictError) {
+        queryClient.invalidateQueries({
+          queryKey: [...payoutDisbursementKeys.all, "communityPayouts", variables.communityUID],
+        });
+        for (const grant of variables.grants) {
+          queryClient.invalidateQueries({
+            queryKey: payoutDisbursementKeys.grantHistory(grant.grantUID),
+          });
+        }
+      }
       options?.onError?.(error);
     },
   });
@@ -164,21 +176,30 @@ export function useRecordPayment(options?: {
 }) {
   const queryClient = useQueryClient();
 
+  const invalidateGrantPayouts = (variables: RecordPaymentRequest) => {
+    queryClient.invalidateQueries({
+      queryKey: payoutDisbursementKeys.grantHistory(variables.grantUID),
+    });
+    queryClient.invalidateQueries({
+      queryKey: payoutDisbursementKeys.grantTotal(variables.grantUID),
+    });
+    queryClient.invalidateQueries({
+      queryKey: [...payoutDisbursementKeys.all, "communityPayouts", variables.communityUID],
+    });
+  };
+
   return useMutation<PayoutDisbursement, Error, RecordPaymentRequest>({
     mutationFn: (request) => payoutService.recordPayment(request),
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: payoutDisbursementKeys.grantHistory(variables.grantUID),
-      });
-      queryClient.invalidateQueries({
-        queryKey: payoutDisbursementKeys.grantTotal(variables.grantUID),
-      });
-      queryClient.invalidateQueries({
-        queryKey: [...payoutDisbursementKeys.all, "communityPayouts", variables.communityUID],
-      });
+      invalidateGrantPayouts(variables);
       options?.onSuccess?.(data);
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      // A conflict means the payouts on screen are stale: refetch them so the
+      // allocations that are already held show up as unavailable.
+      if (error instanceof PayoutAllocationConflictError) {
+        invalidateGrantPayouts(variables);
+      }
       options?.onError?.(error);
     },
   });

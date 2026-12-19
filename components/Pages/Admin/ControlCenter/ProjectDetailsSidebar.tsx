@@ -815,6 +815,7 @@ export function ProjectDetailsSidebar({
           chainID={grant.grantChainId}
           milestoneAllocations={milestoneAllocations}
           milestoneInvoices={milestoneInvoices}
+          disbursementHistory={history}
           todayLocal={todayLocal}
           onSuccess={onConfigSuccess}
           initialMilestoneUID={initialPaymentMilestone?.milestoneUID}
