@@ -26,6 +26,16 @@ export interface ApplicationDataViewProps {
   excludeMilestones?: boolean;
 }
 
+// applicationData is Record<string, any> — a malformed saved answer can leave
+// a nested field (title, metric name) as a non-string, and rendering an object
+// as a React child throws the page-level error boundary ("object with keys {}").
+const fieldText = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (value == null) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};
+
 export const ApplicationDataView: FC<ApplicationDataViewProps> = ({
   application,
   program,
@@ -67,16 +77,17 @@ export const ApplicationDataView: FC<ApplicationDataViewProps> = ({
               <div key={index} className="rounded-xl border border-border bg-muted/40 p-4">
                 <div className="space-y-2">
                   <h5 className="font-medium text-gray-900 dark:text-gray-100">
-                    {metric.metric || `Metric ${index + 1}`}
+                    {fieldText(metric.metric) || `Metric ${index + 1}`}
                   </h5>
                   {metric.target && (
                     <p className="text-sm text-gray-700 dark:text-gray-300">
-                      <span className="font-medium">Target:</span> {metric.target}
+                      <span className="font-medium">Target:</span> {fieldText(metric.target)}
                     </p>
                   )}
                   {metric.dataSource && (
                     <p className="text-sm text-gray-700 dark:text-gray-300">
-                      <span className="font-medium">Data Source:</span> {metric.dataSource}
+                      <span className="font-medium">Data Source:</span>{" "}
+                      {fieldText(metric.dataSource)}
                     </p>
                   )}
                   {metric.howItsMeasured && (
@@ -84,7 +95,7 @@ export const ApplicationDataView: FC<ApplicationDataViewProps> = ({
                       <span className="font-medium text-gray-700 dark:text-gray-300">
                         How It's Measured:
                       </span>{" "}
-                      {metric.howItsMeasured}
+                      {fieldText(metric.howItsMeasured)}
                     </div>
                   )}
                 </div>
@@ -110,12 +121,12 @@ export const ApplicationDataView: FC<ApplicationDataViewProps> = ({
                     <div className="flex justify-between items-start gap-4">
                       <div className="flex items-baseline gap-2 flex-wrap">
                         <h5 className="font-medium text-gray-900 dark:text-gray-100">
-                          {milestone.title}
+                          {fieldText(milestone.title)}
                         </h5>
                         <MilestoneStatusBadge entry={status} />
-                        {formatMilestoneAmount(milestone.fundingRequested) && (
+                        {formatMilestoneAmount(fieldText(milestone.fundingRequested)) && (
                           <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                            {formatMilestoneAmount(milestone.fundingRequested)}
+                            {formatMilestoneAmount(fieldText(milestone.fundingRequested))}
                           </span>
                         )}
                       </div>
@@ -127,7 +138,7 @@ export const ApplicationDataView: FC<ApplicationDataViewProps> = ({
                     </div>
                     {milestone.description && (
                       <div className="text-sm text-gray-600 dark:text-gray-400 prose prose-sm dark:prose-invert max-w-none">
-                        <MarkdownPreview source={milestone.description} />
+                        <MarkdownPreview source={fieldText(milestone.description)} />
                       </div>
                     )}
                     {milestone.completionCriteria && (
@@ -136,7 +147,7 @@ export const ApplicationDataView: FC<ApplicationDataViewProps> = ({
                           Completion Criteria:
                         </span>
                         <div className="text-gray-600 dark:text-gray-400 prose prose-sm dark:prose-invert max-w-none mt-1">
-                          <MarkdownPreview source={milestone.completionCriteria} />
+                          <MarkdownPreview source={fieldText(milestone.completionCriteria)} />
                         </div>
                       </div>
                     )}
