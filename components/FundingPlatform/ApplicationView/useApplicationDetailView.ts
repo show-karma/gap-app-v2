@@ -433,15 +433,16 @@ export function useApplicationDetailView({
     toast.success("Verdict posted to Reviewer Discussion");
   }, [setActiveTabId]);
 
-  // Status actions require at least one status-changing permission and a
-  // non-finalized application.
+  const applicationStatus = application?.status.toLowerCase();
+  const canChangeAnyStatus =
+    can(Permission.APPLICATION_CHANGE_STATUS) ||
+    can(Permission.APPLICATION_APPROVE) ||
+    can(Permission.APPLICATION_REJECT) ||
+    can(Permission.APPLICATION_REVIEW);
   const showStatusActions =
-    !!application &&
-    !["approved", "rejected"].includes(application.status.toLowerCase()) &&
-    (can(Permission.APPLICATION_CHANGE_STATUS) ||
-      can(Permission.APPLICATION_APPROVE) ||
-      can(Permission.APPLICATION_REJECT) ||
-      can(Permission.APPLICATION_REVIEW));
+    applicationStatus === "rejected"
+      ? can(Permission.APPLICATION_REJECT)
+      : !!application && applicationStatus !== "approved" && canChangeAnyStatus;
 
   // Post-approval edit (admin only): approved AND (program has a post-approval
   // form schema OR data already exists).

@@ -16,7 +16,7 @@ const ALLOWED_STATUS_TRANSITIONS: Record<
   under_review: ["revision_requested", "approved", "rejected"],
   revision_requested: ["under_review"],
   approved: [],
-  rejected: [],
+  rejected: ["pending"],
 };
 
 // Set-backed mirror of the adjacency for constant-time checks in render loops.

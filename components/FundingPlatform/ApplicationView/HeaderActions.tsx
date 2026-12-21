@@ -75,7 +75,15 @@ const STATUS_TRANSITION_ACTIONS: Record<ApplicationStatus, StatusTransition[]> =
     },
   ],
   approved: [],
-  rejected: [],
+  rejected: [
+    {
+      targetStatus: "pending",
+      label: "Set as Pending",
+      variant: "outline",
+      className: "border border-border",
+      permission: Permission.APPLICATION_REJECT,
+    },
+  ],
 };
 
 export interface HeaderActionsProps {

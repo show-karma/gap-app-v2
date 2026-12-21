@@ -10,6 +10,7 @@ const mockRefetchApplication = vi.fn();
 
 let mockApplication: { id: string; referenceNumber: string; status: string } | undefined;
 let mockIsUpdatingStatus = false;
+let mockDeniedPermissions: string[] = [];
 
 vi.mock("react-hot-toast", () => ({
   __esModule: true,
@@ -72,7 +73,7 @@ vi.mock("@/src/core/rbac", async () => {
 vi.mock("@/src/core/rbac/context/permission-context", () => ({
   usePermissionContext: () => ({
     isLoading: false,
-    can: () => true,
+    can: (permission: string) => !mockDeniedPermissions.includes(permission),
     roles: { primaryRole: "PROGRAM_REVIEWER", roles: ["PROGRAM_REVIEWER"] },
   }),
 }));
@@ -86,6 +87,7 @@ vi.mock("@/store/applicationVersions", () => ({
 }));
 
 import { useApplicationDetailView } from "@/components/FundingPlatform/ApplicationView/useApplicationDetailView";
+import { Permission } from "@/src/core/rbac";
 
 const renderDetailView = () =>
   renderHookWithProviders(() =>
@@ -102,6 +104,7 @@ beforeEach(() => {
   mockIsAdmin = false;
   mockIsReviewer = true;
   mockIsUpdatingStatus = false;
+  mockDeniedPermissions = [];
   mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "under_review" };
   mockRefetchApplication.mockResolvedValue({ data: mockApplication });
 });
@@ -187,5 +190,32 @@ describe("useApplicationDetailView reviewer verdict", () => {
     expect(result.current.isVerdictOpen).toBe(false);
     expect(result.current.activeTabId).toBe("reviewer-discussion");
     expect(mockToastSuccess).toHaveBeenCalledWith("Verdict posted to Reviewer Discussion");
+  });
+});
+
+describe("useApplicationDetailView status actions", () => {
+  it("should_show_status_actions_when_the_application_is_rejected_and_the_viewer_can_reject", () => {
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "rejected" };
+
+    const { result } = renderDetailView();
+
+    expect(result.current.showStatusActions).toBe(true);
+  });
+
+  it("should_hide_status_actions_when_the_application_is_rejected_and_the_viewer_cannot_reject", () => {
+    mockDeniedPermissions = [Permission.APPLICATION_REJECT];
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "rejected" };
+
+    const { result } = renderDetailView();
+
+    expect(result.current.showStatusActions).toBe(false);
+  });
+
+  it("should_hide_status_actions_when_the_application_is_approved", () => {
+    mockApplication = { id: "app-1", referenceNumber: "APP-001", status: "approved" };
+
+    const { result } = renderDetailView();
+
+    expect(result.current.showStatusActions).toBe(false);
   });
 });
