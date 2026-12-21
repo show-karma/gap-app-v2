@@ -57,6 +57,34 @@ describe("application decision actions for a program reviewer", () => {
     expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
   });
 
+  it("does not offer Set as Pending on a rejected application in the detail view", () => {
+    render(<StatusActionButtons currentStatus="rejected" onStatusChange={noop} />);
+
+    expect(screen.queryByRole("button", { name: "Set as Pending" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer Set as Pending on a rejected application in the header", () => {
+    render(<HeaderActions currentStatus="rejected" onStatusChange={noop} />);
+
+    expect(screen.queryByRole("button", { name: "Set as Pending" })).not.toBeInTheDocument();
+  });
+
+  it("offers Set as Pending to a program admin on a rejected application in the detail view", () => {
+    grantedPermissions = getPermissionsForRoles([Role.PROGRAM_ADMIN]);
+
+    render(<StatusActionButtons currentStatus="rejected" onStatusChange={noop} />);
+
+    expect(screen.getByRole("button", { name: "Set as Pending" })).toBeInTheDocument();
+  });
+
+  it("offers Set as Pending to a program admin on a rejected application in the header", () => {
+    grantedPermissions = getPermissionsForRoles([Role.PROGRAM_ADMIN]);
+
+    render(<HeaderActions currentStatus="rejected" onStatusChange={noop} />);
+
+    expect(screen.getByRole("button", { name: "Set as Pending" })).toBeInTheDocument();
+  });
+
   it("hides every decision action from a user without status-change permission", () => {
     grantedPermissions = getPermissionsForRoles([Role.APPLICANT]);
 

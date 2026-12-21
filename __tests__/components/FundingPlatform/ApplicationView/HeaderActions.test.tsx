@@ -166,10 +166,16 @@ describe("HeaderActions", () => {
       expect(container.querySelector("button")).not.toBeInTheDocument();
     });
 
-    it("should not render any buttons for rejected status", () => {
-      const { container } = render(<HeaderActions {...defaultProps} currentStatus="rejected" />);
+    it("should call onStatusChange with pending when Set as Pending is clicked on a rejected application", async () => {
+      const user = userEvent.setup();
+      const onStatusChange = vi.fn();
+      render(
+        <HeaderActions {...defaultProps} currentStatus="rejected" onStatusChange={onStatusChange} />
+      );
 
-      expect(container.querySelector("button")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Set as Pending" }));
+
+      expect(onStatusChange).toHaveBeenCalledWith("pending");
     });
   });
 

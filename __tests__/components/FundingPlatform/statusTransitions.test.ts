@@ -15,6 +15,17 @@ describe("isAllowedStatusTransition", () => {
     }
   );
 
+  it("allows a rejected application to go back to pending", () => {
+    expect(isAllowedStatusTransition("rejected", "pending")).toBe(true);
+  });
+
+  it.each(["under_review", "approved", "revision_requested", "resubmitted"])(
+    "does not allow a rejected application to move straight to %s",
+    (target) => {
+      expect(isAllowedStatusTransition("rejected", target)).toBe(false);
+    }
+  );
+
   it("keeps the existing pending -> under_review transition", () => {
     expect(isAllowedStatusTransition("pending", "under_review")).toBe(true);
   });

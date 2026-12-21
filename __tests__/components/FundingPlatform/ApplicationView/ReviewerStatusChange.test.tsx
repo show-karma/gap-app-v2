@@ -482,7 +482,11 @@ describe("Reviewer Status Change Functionality", () => {
       expect(screen.queryByTestId("status-actions-container")).not.toBeInTheDocument();
     });
 
-    it("should NOT show status actions for rejected applications", () => {
+    it("should NOT show status actions for rejected applications when the reviewer cannot reject", () => {
+      vi.mocked(usePermissionContext).mockReturnValue({
+        ...vi.mocked(usePermissionContext)(),
+        can: vi.fn((permission: string) => permission !== "application:reject"),
+      });
       vi.mocked(useApplication).mockReturnValue({
         application: {
           id: "test-app-1",
