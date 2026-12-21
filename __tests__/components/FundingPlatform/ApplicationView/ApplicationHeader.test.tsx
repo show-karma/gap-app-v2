@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import ApplicationHeader from "@/components/FundingPlatform/ApplicationView/ApplicationHeader";
+import { useUserProfiles } from "@/store/userProfiles";
 import type { IFundingApplication } from "@/types/funding-platform";
 
 // Fresh QueryClient per render — no afterEach cleanup required
@@ -20,6 +21,12 @@ const createWrapper = () => {
 const renderWithProviders = (ui: React.ReactElement) => {
   return render(ui, { wrapper: createWrapper() });
 };
+
+const OWNER = "0x8353e73573194d9275d82f775d248d30235e403a";
+const getPublicUserProfiles = vi.hoisted(() => vi.fn());
+vi.mock("@/services/community-admins.service", () => ({
+  communityAdminsService: { getPublicUserProfiles },
+}));
 
 // Mock the formatDate utility
 vi.mock("@/utilities/formatDate", () => ({
@@ -69,6 +76,11 @@ const createMockApplication = (
 });
 
 describe("ApplicationHeader", () => {
+  beforeEach(() => {
+    getPublicUserProfiles.mockReset();
+    useUserProfiles.setState({ profiles: {} });
+  });
+
   describe("Rendering", () => {
     it("should render project title", () => {
       const application = createMockApplication();
@@ -84,11 +96,38 @@ describe("ApplicationHeader", () => {
       expect(screen.getByText("APP-TEST-12345")).toBeInTheDocument();
     });
 
-    it("should render applicant email", () => {
+    it("shows the form email when the application has no submitting account", () => {
       const application = createMockApplication();
       renderWithProviders(<ApplicationHeader application={application} />);
 
       expect(screen.getByText("test@example.com")).toBeInTheDocument();
+    });
+
+    it("shows the email of the account that submitted, not the form email", async () => {
+      getPublicUserProfiles.mockResolvedValue(
+        new Map([[OWNER, { publicAddress: OWNER, name: "Erin", email: "erin@example.com" }]])
+      );
+      const application = createMockApplication({
+        ownerAddress: OWNER,
+        applicantEmail: "eva@example.com",
+      });
+      renderWithProviders(<ApplicationHeader application={application} />);
+
+      expect(await screen.findByText("erin@example.com")).toBeInTheDocument();
+      expect(screen.queryByText("eva@example.com")).not.toBeInTheDocument();
+    });
+
+    it("falls back to the form email when the submitting account has no email", async () => {
+      getPublicUserProfiles.mockResolvedValue(
+        new Map([[OWNER, { publicAddress: OWNER, name: "Eva" }]])
+      );
+      const application = createMockApplication({
+        ownerAddress: OWNER,
+        applicantEmail: "eva@example.com",
+      });
+      renderWithProviders(<ApplicationHeader application={application} />);
+
+      expect(await screen.findByText("eva@example.com")).toBeInTheDocument();
     });
 
     it("should render submitted date", () => {
