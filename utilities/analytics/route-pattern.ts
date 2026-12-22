@@ -74,7 +74,6 @@ export const ROUTE_TEMPLATES: readonly string[] = [
   "/community/:communityId/manage",
   "/community/:communityId/manage/access-denied-messages",
   "/community/:communityId/manage/action-items",
-  "/community/:communityId/manage/control-center",
   "/community/:communityId/manage/edit-categories",
   "/community/:communityId/manage/edit-projects",
   "/community/:communityId/manage/financial-center",
