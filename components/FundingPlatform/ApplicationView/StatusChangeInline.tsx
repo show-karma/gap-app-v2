@@ -47,6 +47,12 @@ const statusDescriptions: Record<string, string> = {
   pending: "Set this application back to pending",
 };
 
+const STATUSES_WITH_REASON: ReadonlySet<string> = new Set([
+  "approved",
+  "rejected",
+  "revision_requested",
+]);
+
 // Helper to extract currency from API response (handles multiple possible response structures)
 const extractCurrency = (fundingDetails: {
   currency?: string;
@@ -85,6 +91,7 @@ export const StatusChangeInline: FC<StatusChangeInlineProps> = ({
 
   // When status is "approved", amount and currency are required
   const isApprovalStatus = status === "approved";
+  const showReason = STATUSES_WITH_REASON.has(status);
 
   // Extract requested amount from application data for pre-filling
   const extractedAmount = useMemo(() => {
@@ -287,7 +294,7 @@ export const StatusChangeInline: FC<StatusChangeInlineProps> = ({
     }
 
     await onConfirm(
-      reason || undefined,
+      showReason ? reason || undefined : undefined,
       isApprovalStatus ? approvedAmount.trim() : undefined,
       isApprovalStatus ? approvedCurrency.trim().toUpperCase() : undefined
     );
@@ -524,45 +531,46 @@ export const StatusChangeInline: FC<StatusChangeInlineProps> = ({
           </div>
         )}
 
-        {/* Reason Field - Full width */}
-        <div>
-          <label
-            htmlFor="reason"
-            className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
-          >
-            Reason{" "}
-            {isReasonActuallyRequired ? <span className="text-red-500">*</span> : "(Optional)"}
-          </label>
-          <div className={cn(isSubmitting && "pointer-events-none opacity-50")}>
-            <MarkdownEditor
-              id="reason"
-              value={reason}
-              onChange={setReason}
-              placeholder={
-                status === "revision_requested"
-                  ? "Explain what needs to be revised..."
-                  : status === "rejected"
-                    ? "Explain why the application is rejected..."
-                    : status === "approved"
-                      ? "Add any notes about this decision..."
-                      : "Add any notes about this decision..."
-              }
-              height={200}
-              minHeight={150}
-              disabled={isSubmitting}
-              aria-describedby="reason-description"
-            />
+        {showReason && (
+          <div>
+            <label
+              htmlFor="reason"
+              className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Reason{" "}
+              {isReasonActuallyRequired ? <span className="text-red-500">*</span> : "(Optional)"}
+            </label>
+            <div className={cn(isSubmitting && "pointer-events-none opacity-50")}>
+              <MarkdownEditor
+                id="reason"
+                value={reason}
+                onChange={setReason}
+                placeholder={
+                  status === "revision_requested"
+                    ? "Explain what needs to be revised..."
+                    : status === "rejected"
+                      ? "Explain why the application is rejected..."
+                      : status === "approved"
+                        ? "Add any notes about this decision..."
+                        : "Add any notes about this decision..."
+                }
+                height={200}
+                minHeight={150}
+                disabled={isSubmitting}
+                aria-describedby="reason-description"
+              />
+            </div>
+            <p id="reason-description" className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {status === "revision_requested"
+                ? "The applicant will see this message and can update their application."
+                : status === "rejected"
+                  ? "If provided, this message will be sent to the applicant via email."
+                  : status === "approved"
+                    ? "This content will be sent to the applicant via email."
+                    : "This reason will be recorded in the status history."}
+            </p>
           </div>
-          <p id="reason-description" className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {status === "revision_requested"
-              ? "The applicant will see this message and can update their application."
-              : status === "rejected"
-                ? "If provided, this message will be sent to the applicant via email."
-                : status === "approved"
-                  ? "This content will be sent to the applicant via email."
-                  : "This reason will be recorded in the status history."}
-          </p>
-        </div>
+        )}
       </div>
 
       {/* Action Buttons */}
