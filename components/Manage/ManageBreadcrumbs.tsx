@@ -29,7 +29,7 @@ import { useWhitelabel } from "@/utilities/whitelabel-context";
  * never leak onto an unrelated route that happens to reuse the same segment.
  */
 const SEGMENT_LABELS: Record<string, string> = {
-  manage: "Dashboard",
+  manage: "Control Center",
   "funding-platform": "Funding Platform",
   applications: "Applications",
   "question-builder": "Form Builder",
@@ -41,7 +41,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   "manage-indicators": "Impact Measurement",
   tracks: "Tracks",
   payouts: "Payouts",
-  "control-center": "Control Center",
+  "financial-center": "Financial Center",
   "program-scores": "Program Scores",
   "kyc-settings": "KYC/KYB Settings",
   "notification-settings": "Notification Settings",
@@ -208,7 +208,7 @@ export function ManageBreadcrumbs({ communitySlug }: { communitySlug: string }) 
     };
 
     const result: Crumb[] = [
-      { label: "Dashboard", href: managePrefix, isLast: false, state: "static" },
+      { label: "Control Center", href: managePrefix, isLast: false, state: "static" },
     ];
 
     let builtPath = managePrefix;

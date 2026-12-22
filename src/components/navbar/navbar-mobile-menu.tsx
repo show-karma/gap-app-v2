@@ -76,7 +76,7 @@ export function NavbarMobileMenu() {
 
   const quickActions = [
     {
-      label: "Dashboard",
+      label: "Control Center",
       href: PAGES.DASHBOARD,
       visible: isLoggedIn,
     },

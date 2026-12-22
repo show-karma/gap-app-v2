@@ -206,9 +206,9 @@ describe("Top-level component-wrapper pages", () => {
 });
 
 describe("Community manage component-wrapper pages", () => {
-  it("/manage/control-center renders ControlCenterPage", async () => {
+  it("/manage/financial-center renders ControlCenterPage", async () => {
     await renderPage(
-      () => import("@/app/t/[tenant]/(chrome)/community/[communityId]/manage/control-center/page")
+      () => import("@/app/t/[tenant]/(chrome)/community/[communityId]/manage/financial-center/page")
     );
     expect(screen.getByTestId("control-center-page")).toBeInTheDocument();
   });

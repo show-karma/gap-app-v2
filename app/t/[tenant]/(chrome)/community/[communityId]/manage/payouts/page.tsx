@@ -21,5 +21,5 @@ export default async function CommunityPayoutsPage(props: {
     }
   }
   const query = qs.toString();
-  permanentRedirect(`${PAGES.ADMIN.CONTROL_CENTER(communityId)}${query ? `?${query}` : ""}`);
+  permanentRedirect(`${PAGES.ADMIN.FINANCIAL_CENTER(communityId)}${query ? `?${query}` : ""}`);
 }

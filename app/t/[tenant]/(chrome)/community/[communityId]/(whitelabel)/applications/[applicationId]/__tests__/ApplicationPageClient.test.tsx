@@ -96,7 +96,7 @@ describe("ApplicationPageClient edit access", () => {
     mockAccess.mockReturnValue({ isApplicant: true });
     renderPage();
     expect(screen.getByRole("link", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Back to Dashboard/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to Control Center/ })).toBeInTheDocument();
   });
 
   it("hides edit from viewers without applicant access", () => {

@@ -159,8 +159,8 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
     iconColor: "text-teal-600 dark:text-teal-400",
   },
   {
-    href: PAGES.ADMIN.CONTROL_CENTER,
-    label: "Control Center",
+    href: PAGES.ADMIN.FINANCIAL_CENTER,
+    label: "Financial Center",
     description: "Manage KYB, agreements, milestones, invoices, and payments",
     icon: <BanknotesIcon className="w-5 h-5" />,
     requiredPermissions: [Permission.COMMUNITY_EDIT],

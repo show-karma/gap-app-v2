@@ -3,7 +3,7 @@
  *
  * This is a Next.js 15 server component that:
  * 1. Awaits the params promise (async params pattern)
- * 2. Calls redirect() to the CONTROL_CENTER route
+ * 2. Calls redirect() to the FINANCIAL_CENTER route
  */
 
 // Mock next/navigation with redirect function
@@ -43,7 +43,7 @@ describe("CommunityPayoutsPage (payouts redirect)", () => {
 
     // Assert
     expect(mockedRedirect).toHaveBeenCalledTimes(1);
-    expect(mockedRedirect).toHaveBeenCalledWith(PAGES.ADMIN.CONTROL_CENTER(communityId));
+    expect(mockedRedirect).toHaveBeenCalledWith(PAGES.ADMIN.FINANCIAL_CENTER(communityId));
   });
 
   it("resolves params before redirecting (async params pattern)", async () => {
@@ -62,13 +62,13 @@ describe("CommunityPayoutsPage (payouts redirect)", () => {
 
     // Assert
     expect(paramsResolved).toBe(true);
-    expect(mockedRedirect).toHaveBeenCalledWith(PAGES.ADMIN.CONTROL_CENTER(communityId));
+    expect(mockedRedirect).toHaveBeenCalledWith(PAGES.ADMIN.FINANCIAL_CENTER(communityId));
   });
 
   it("generates the expected URL format", async () => {
     // Arrange
     const communityId = "some-community";
-    const expectedUrl = `/community/${communityId}/manage/control-center`;
+    const expectedUrl = `/community/${communityId}/manage/financial-center`;
     const params = Promise.resolve({ communityId });
 
     // Act

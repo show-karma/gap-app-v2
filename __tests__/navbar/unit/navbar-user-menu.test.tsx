@@ -312,9 +312,9 @@ describe("NavbarUserMenu", () => {
       expect(screen.getByText("Edit profile")).toBeInTheDocument();
     });
 
-    it('should display "Dashboard" link', async () => {
+    it('should display "Control Center" link', async () => {
       await setupAuthAndOpenMenu("authenticated-basic");
-      expect(screen.getByText("Dashboard")).toBeInTheDocument();
+      expect(screen.getByText("Control Center")).toBeInTheDocument();
     });
 
     it('should display "Log out" button', async () => {

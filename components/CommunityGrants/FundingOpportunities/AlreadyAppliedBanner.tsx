@@ -34,7 +34,7 @@ export const AlreadyAppliedBanner = ({ communitySlug }: AlreadyAppliedBannerProp
       <div className="flex flex-col items-center justify-center text-center gap-4">
         <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Already applied?</h3>
         <p className="text-gray-600 dark:text-gray-400 max-w-md">
-          Sign in to access your Application Dashboard, track submission status, and manage your
+          Sign in to access your Control Center, track submission status, and manage your
           applications.
         </p>
         {authenticated ? (
@@ -42,7 +42,7 @@ export const AlreadyAppliedBanner = ({ communitySlug }: AlreadyAppliedBannerProp
             href={dashboardUrl}
             className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-brand-blue hover:bg-brand-blue/90 text-white font-medium transition-colors"
           >
-            Go to Dashboard
+            Go to Control Center
           </ExternalLink>
         ) : (
           <button
@@ -50,7 +50,7 @@ export const AlreadyAppliedBanner = ({ communitySlug }: AlreadyAppliedBannerProp
             onClick={handleClick}
             className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-brand-blue hover:bg-brand-blue/90 text-white font-medium transition-colors"
           >
-            Sign in to Dashboard
+            Sign in to Control Center
           </button>
         )}
       </div>

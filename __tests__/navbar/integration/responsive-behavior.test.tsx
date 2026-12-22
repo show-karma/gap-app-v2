@@ -112,7 +112,7 @@ describe("Responsive Behavior Integration Tests", () => {
 
       // Verify user content - when authenticated, drawer has quick actions and Explore
       const drawer = screen.getByRole("dialog");
-      expect(within(drawer).getByText("Dashboard")).toBeInTheDocument();
+      expect(within(drawer).getByText("Control Center")).toBeInTheDocument();
       expect(within(drawer).getByText("Log out")).toBeInTheDocument();
       // Profile is accessed via avatar button outside drawer, not inside
     });
@@ -296,7 +296,7 @@ describe("Responsive Behavior Integration Tests", () => {
 
       // User content should be accessible - Dashboard is in the drawer
       const drawer = screen.getByRole("dialog");
-      expect(within(drawer).getByText("Dashboard")).toBeInTheDocument();
+      expect(within(drawer).getByText("Control Center")).toBeInTheDocument();
     });
   });
 

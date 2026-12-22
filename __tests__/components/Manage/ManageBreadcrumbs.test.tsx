@@ -88,7 +88,7 @@ describe("ManageBreadcrumbs", () => {
   describe("static segment labels", () => {
     it("maps known static segments to human-readable labels", () => {
       render(`${MANAGE_ROOT}/milestones-report`);
-      expect(screen.getByText("Dashboard")).toBeInTheDocument();
+      expect(screen.getByText("Control Center")).toBeInTheDocument();
       expect(screen.getByText("Milestones")).toBeInTheDocument();
     });
 

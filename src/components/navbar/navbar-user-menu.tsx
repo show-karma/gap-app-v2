@@ -188,7 +188,7 @@ export function NavbarUserMenu() {
             <MenubarItem asChild className="w-full cursor-pointer">
               <Link href={PAGES.DASHBOARD} className="flex items-center gap-2 w-full">
                 <FolderKanban className={menuStyles.itemIcon} />
-                <span className={menuStyles.itemText}>Dashboard</span>
+                <span className={menuStyles.itemText}>Control Center</span>
               </Link>
             </MenubarItem>
             <MenubarItem asChild className="w-full cursor-pointer">

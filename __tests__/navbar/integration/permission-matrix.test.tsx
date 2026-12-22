@@ -34,7 +34,7 @@ const verifyDrawerMenuItems = (drawer: HTMLElement, expected: ExpectedElements) 
 
   // Note: userMenu refers to authenticated state - mobile drawer shows Dashboard, not "My profile"
   // "My profile" / "Edit profile" is in desktop user menu, mobile has avatar button outside drawer
-  if (expected.myProjects) checkItem("Dashboard", true);
+  if (expected.myProjects) checkItem("Control Center", true);
   checkItem("Review", expected.review);
   checkItem("Admin", expected.admin);
   checkItem("Manage Programs", expected.managePrograms);
@@ -58,7 +58,7 @@ const verifyUserMenuItems = (expected: ExpectedElements) => {
   };
 
   if (expected.myProjects) {
-    const dashboardElements = screen.queryAllByText("Dashboard");
+    const dashboardElements = screen.queryAllByText("Control Center");
     expect(dashboardElements.length).toBeGreaterThan(0);
   }
   checkMenuItem("Review", expected.review);
@@ -224,8 +224,8 @@ describe("Permission Matrix Integration Tests", () => {
 
       const drawer = screen.getByRole("dialog");
 
-      // Should see basic items - "Dashboard" is in drawer when authenticated
-      expect(within(drawer).getByText("Dashboard")).toBeInTheDocument();
+      // Should see basic items - "Control Center" is in drawer when authenticated
+      expect(within(drawer).getByText("Control Center")).toBeInTheDocument();
 
       // Should NOT see special permission links
       expect(within(drawer).queryByText("Review")).not.toBeInTheDocument();

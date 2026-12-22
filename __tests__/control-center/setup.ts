@@ -175,9 +175,9 @@ vi.mock("next/navigation", () => ({
     back: vi.fn(),
     forward: vi.fn(),
     refresh: vi.fn(),
-    pathname: "/community/test-community/manage/control-center",
+    pathname: "/community/test-community/manage/financial-center",
   })),
-  usePathname: vi.fn(() => "/community/test-community/manage/control-center"),
+  usePathname: vi.fn(() => "/community/test-community/manage/financial-center"),
   useSearchParams: vi.fn(() => new URLSearchParams()),
   useParams: vi.fn(() => ({
     communityId: "test-community",

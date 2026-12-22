@@ -57,7 +57,7 @@ test.describe("Smoke Tests — Manage Pages", () => {
 
     await withApiMocks(manageMocks());
     await loginAs("communityAdmin", { communityId: "optimism" });
-    await page.goto("/community/optimism/manage/control-center", GOTO_OPTIONS);
+    await page.goto("/community/optimism/manage/financial-center", GOTO_OPTIONS);
     await waitForPageReady(page);
 
     // SSR may redirect if real permissions don't match mocked ones.
