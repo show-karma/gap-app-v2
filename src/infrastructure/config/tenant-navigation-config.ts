@@ -167,6 +167,12 @@ export const tenantNavigation: Record<TenantId, TenantNavigation> = {
     socialLinks: {},
   },
   filecoin: {
+    announcement: {
+      message:
+        "Our team is out of office for the holidays. Proposals, milestones, and invoices submitted now will be reviewed when we return on Monday, January 4, 2027. Happy holidays, Filecoin community!",
+      until: "2027-01-04T00:00:00Z",
+      domains: ["app.filpgf.io"],
+    },
     header: {
       title: "Filecoin Community",
       shouldHaveTitle: true,

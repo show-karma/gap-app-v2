@@ -112,7 +112,20 @@ export interface TenantHeaderWordmark {
   ariaLabel?: string;
 }
 
+export interface TenantAnnouncement {
+  message: string;
+  /** ISO timestamp after which the banner stops rendering. */
+  until: string;
+  /**
+   * Production domains the banner belongs to. Omitted: every domain serving
+   * the tenant. Non-production hosts always show it so it can be reviewed.
+   */
+  domains?: string[];
+}
+
 export interface TenantNavigation {
+  /** One-line notice rendered below the navbar. */
+  announcement?: TenantAnnouncement;
   header?: {
     logo?: Partial<ImageProps>;
     title?: string;
