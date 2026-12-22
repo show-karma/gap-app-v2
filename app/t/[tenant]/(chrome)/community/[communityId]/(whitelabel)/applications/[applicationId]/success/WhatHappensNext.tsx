@@ -32,22 +32,25 @@ export async function WhatHappensNext({
   hasApplication,
   templateVariables = {},
 }: WhatHappensNextProps) {
-  // Fetch program config to get successPageContent
-  // TODO(#1775): add zod schema
-  let programConfig: {
-    formSchema?: { settings?: { successPageContent?: string } };
-  } | null;
-  try {
-    programConfig = await api.get<{
+  type ProgramSuccessConfig = {
+    applicationConfig?: {
       formSchema?: { settings?: { successPageContent?: string } };
-    }>(`/v2/funding-program-configs/${programId}`, { isAuthorized: false });
+    } | null;
+  };
+  let programConfig: ProgramSuccessConfig | null;
+  try {
+    programConfig = await api.get<ProgramSuccessConfig>(
+      `/v2/funding-program-configs/${programId}`,
+      { isAuthorized: false }
+    );
   } catch {
     // SUPPRESSED: best-effort program-config fetch; the "what happens next"
     // section falls back to its default copy below when this fails.
     programConfig = null;
   }
 
-  const successPageContent = programConfig?.formSchema?.settings?.successPageContent;
+  const successPageContent =
+    programConfig?.applicationConfig?.formSchema?.settings?.successPageContent;
 
   const interpolatedContent = successPageContent
     ? interpolateTemplate(successPageContent, templateVariables)
