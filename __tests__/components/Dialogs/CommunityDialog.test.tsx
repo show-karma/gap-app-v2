@@ -375,7 +375,7 @@ describe("CommunityDialog", () => {
 
       await waitFor(() => {
         expect(mockToastError).toHaveBeenCalledWith(
-          "Community created but could not determine its URL. Check your dashboard."
+          "Community created but could not determine its URL. Check your Control Center."
         );
       });
     });

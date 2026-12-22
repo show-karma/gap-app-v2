@@ -52,7 +52,7 @@ test.describe("Smoke Tests — Manage Pages", () => {
     assertNoJsErrors(jsErrors);
   });
 
-  test("T-MGMT-02: control center page loads", async ({ page, withApiMocks, loginAs }) => {
+  test("T-MGMT-02: financial center page loads", async ({ page, withApiMocks, loginAs }) => {
     const jsErrors = collectJsErrors(page);
 
     await withApiMocks(manageMocks());
@@ -63,7 +63,7 @@ test.describe("Smoke Tests — Manage Pages", () => {
     // SSR may redirect if real permissions don't match mocked ones.
     // Page may also render skeleton loading state when test user lacks
     // community admin access — that's still a valid smoke outcome.
-    const wasRedirected = !page.url().includes("/control-center");
+    const wasRedirected = !page.url().includes("/financial-center");
     const [hasHeading, hasText, hasNav] = await Promise.all([
       page
         .getByRole("heading")
@@ -72,7 +72,7 @@ test.describe("Smoke Tests — Manage Pages", () => {
         .then(() => true)
         .catch(() => false),
       page
-        .getByText(/control center|settings|manage|optimism/i)
+        .getByText(/financial center|settings|manage|optimism/i)
         .first()
         .waitFor({ timeout: 10000 })
         .then(() => true)

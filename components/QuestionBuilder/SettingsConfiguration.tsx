@@ -269,7 +269,7 @@ export function SettingsConfiguration({
 
 **Notifications:** You'll receive an update by email within 3 weeks.
 
-**Track Progress:** You can monitor your application status anytime through your dashboard."
+**Track Progress:** You can monitor your application status anytime through your Control Center."
                       height={200}
                       minHeight={150}
                       disabled={readOnly}

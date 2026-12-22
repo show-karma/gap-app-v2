@@ -80,7 +80,7 @@ export async function WhatHappensNext({
             <span className="mr-2">•</span>
             <span>
               <strong>Track Progress:</strong> You can monitor your application status anytime
-              through your dashboard.
+              through your Control Center.
             </span>
           </li>
         </ul>

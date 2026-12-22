@@ -169,7 +169,7 @@ export function GettingStartedView({
 
   const isSecondary = variant === "secondary";
   const heading = isSecondary ? "Explore more on Karma" : "Get started with Karma";
-  const subtitle = "Pick a starting point — your dashboard fills in as you go.";
+  const subtitle = "Pick a starting point — your Control Center fills in as you go.";
 
   if (isSecondary) {
     return (
