@@ -125,7 +125,7 @@ export function NavbarDesktopNavigation() {
         <Logo />
         {isLoggedIn && (
           <Button variant="outline" size="sm" asChild>
-            <Link href={PAGES.DASHBOARD}>Dashboard</Link>
+            <Link href={PAGES.DASHBOARD}>Control Center</Link>
           </Button>
         )}
         <NavSegmentDropdowns />

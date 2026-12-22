@@ -57,7 +57,7 @@ describe("DashboardError", () => {
     );
 
     expect(
-      screen.getByText("We encountered an error loading your dashboard. Please try again.")
+      screen.getByText("We encountered an error loading your Control Center. Please try again.")
     ).toBeInTheDocument();
   });
 

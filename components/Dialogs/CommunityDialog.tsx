@@ -158,7 +158,9 @@ export const CommunityDialog: FC<ProjectDialogProps> = ({
 
       const communitySlug = result?.slug;
       if (!communitySlug) {
-        toast.error("Community created but could not determine its URL. Check your dashboard.");
+        toast.error(
+          "Community created but could not determine its URL. Check your Control Center."
+        );
         return;
       }
       const isPending = result?.status === "pending";

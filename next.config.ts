@@ -228,6 +228,19 @@ const nextConfig: NextConfig = {
         destination: "/dashboard",
         permanent: false,
       },
+      // The admin Control Center became the Financial Center. Both the
+      // community path and the clean whitelabel path are matched, since this
+      // runs before the proxy rewrites a whitelabel request.
+      {
+        source: "/community/:communityId/manage/control-center",
+        destination: "/community/:communityId/manage/financial-center",
+        permanent: true,
+      },
+      {
+        source: "/manage/control-center",
+        destination: "/manage/financial-center",
+        permanent: true,
+      },
       // The foundations landing page became the homepage.
       {
         source: "/foundations",

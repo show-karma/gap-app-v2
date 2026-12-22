@@ -293,7 +293,7 @@ export function WhitelabelNavbar() {
             {/* My Applications - first when authenticated (matching reference) */}
             {authenticated && (
               <Link href={"/dashboard"} className={navStyles.desktopLink}>
-                Dashboard
+                Control Center
               </Link>
             )}
             {tenant.navigation?.showBrowseApplications !== false && (
@@ -387,7 +387,7 @@ export function WhitelabelNavbar() {
                   className={navStyles.mobileLink}
                   onClick={() => setIsMenuOpen(false)}
                 >
-                  Dashboard
+                  Control Center
                 </Link>
               )}
               {tenant.navigation?.showBrowseApplications !== false && (

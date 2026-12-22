@@ -9,5 +9,7 @@ export default function DashboardModuleError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteErrorFallback error={error} reset={reset} sectionName="this dashboard section" />;
+  return (
+    <RouteErrorFallback error={error} reset={reset} sectionName="this Control Center section" />
+  );
 }

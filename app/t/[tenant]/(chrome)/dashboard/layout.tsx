@@ -4,9 +4,9 @@ import { PermissionProvider } from "@/src/core/rbac/context/permission-context";
 import { customMetadata } from "@/utilities/meta";
 
 export const metadata: Metadata = customMetadata({
-  title: "Dashboard",
+  title: "Control Center",
   description:
-    "Your Karma dashboard. Manage projects, review grants, track milestones, and monitor your ecosystem activity.",
+    "Your Karma Control Center. Manage projects, review grants, track milestones, and monitor your ecosystem activity.",
   path: "/dashboard",
   robots: { index: false, follow: true },
 });

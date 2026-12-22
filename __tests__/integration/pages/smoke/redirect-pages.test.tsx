@@ -91,7 +91,7 @@ describe("Redirect-only pages", () => {
     expect(redirectMock).toHaveBeenCalledTimes(1);
   });
 
-  it("/manage/payouts permanent-redirects to control-center", async () => {
+  it("/manage/payouts permanent-redirects to financial-center", async () => {
     const { default: Page } = await import(
       "@/app/t/[tenant]/(chrome)/community/[communityId]/manage/payouts/page"
     );

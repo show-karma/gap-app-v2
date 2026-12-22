@@ -122,7 +122,7 @@ export const PAGES = {
     COMMUNITY_STATS: `/admin/communities/stats`,
     PROJECTS: `/admin/projects`,
     PAYOUTS: (community: string) => `/community/${community}/manage/payouts`,
-    CONTROL_CENTER: (community: string) => `/community/${community}/manage/control-center`,
+    FINANCIAL_CENTER: (community: string) => `/community/${community}/manage/financial-center`,
     KYC_SETTINGS: (community: string) => `/community/${community}/manage/kyc-settings`,
     NOTIFICATION_SETTINGS: (community: string) =>
       `/community/${community}/manage/notification-settings`,

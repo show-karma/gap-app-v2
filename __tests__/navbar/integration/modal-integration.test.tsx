@@ -506,7 +506,7 @@ describe("Modal Integration Tests", () => {
 
       // Other navigation should still work
       const drawer = screen.getByRole("dialog");
-      const myProjectsLink = within(drawer).getByText("Dashboard");
+      const myProjectsLink = within(drawer).getByText("Control Center");
       expect(myProjectsLink).toBeInTheDocument();
     });
   });

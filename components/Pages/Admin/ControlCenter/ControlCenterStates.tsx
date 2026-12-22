@@ -5,7 +5,7 @@ export function ControlCenterHeader() {
   return (
     <div className="flex flex-col gap-1 px-4">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-zinc-100 tracking-tight">
-        Control Center
+        Financial Center
       </h1>
       <p className="text-sm text-gray-500 dark:text-zinc-400 mt-0.5">
         Overview of project KYB, agreements, milestones, invoices, and payments
@@ -42,7 +42,9 @@ export function ControlCenterPayoutsError({ onRetry }: { onRetry: () => void }) 
 export function ControlCenterNotAuthorized({ communityName }: { communityName?: string }) {
   return (
     <div className="flex w-full items-center justify-center h-96">
-      <p className="text-lg">{MESSAGES.ADMIN.NOT_AUTHORIZED(communityName || "Control Center")}</p>
+      <p className="text-lg">
+        {MESSAGES.ADMIN.NOT_AUTHORIZED(communityName || "Financial Center")}
+      </p>
     </div>
   );
 }

@@ -108,9 +108,9 @@ const NAV_GROUPS: NavGroup[] = [
         icon: FileText,
       },
       {
-        href: PAGES.ADMIN.CONTROL_CENTER,
-        matchSegment: "control-center",
-        label: "Control Center",
+        href: PAGES.ADMIN.FINANCIAL_CENTER,
+        matchSegment: "financial-center",
+        label: "Financial Center",
         icon: Banknote,
       },
       {
