@@ -12,7 +12,11 @@ import {
   type TenantAnnouncement,
   type TenantConfig,
 } from "@/src/infrastructure/types/tenant";
-import { toHslToken, type WhitelabelDomain } from "@/utilities/whitelabel-config";
+import {
+  toHslToken,
+  WHITELABEL_DOMAINS,
+  type WhitelabelDomain,
+} from "@/utilities/whitelabel-config";
 import type { WhitelabelContext } from "@/utilities/whitelabel-server";
 
 /**
@@ -144,9 +148,18 @@ export function CommunityAnnouncementBanner({ communitySlug }: { communitySlug: 
     ? tenantNavigation[communitySlug]?.announcement
     : undefined;
 
-  return announcement?.onCommunityPages ? (
-    <AnnouncementBanner message={announcement.message} until={announcement.until} />
-  ) : null;
+  if (!announcement?.onCommunityPages) return null;
+
+  const tenantPrimary = WHITELABEL_DOMAINS.find((domain) => domain.communitySlug === communitySlug)
+    ?.theme?.primaryColor;
+
+  return (
+    <AnnouncementBanner
+      message={announcement.message}
+      until={announcement.until}
+      primary={asHslToken(tenantPrimary ? toHslToken(tenantPrimary) : null)}
+    />
+  );
 }
 
 export async function TenantFooter({ whitelabel }: { whitelabel: Whitelabel }) {
