@@ -10,7 +10,8 @@ import { slackOauthKeys } from "@/utilities/queryKeys/slackOauth";
  * doesn't re-fire the toast.
  *
  * The Slack OAuth callback (gap-indexer `/v2/slack-oauth/callback`)
- * 302s back to `${KARMA_WEB_URL}/settings?slack_install=success|denied|invalid|failed&team=...`.
+ * 302s back to the community notification settings, or to `/control-center` when
+ * there is no community, with `?slack_install=success|denied|invalid|failed&team=...`.
  * The FE has no other channel to learn the install outcome — we don't
  * own the redirect-back URL on Slack's side, so the query string is the
  * contract.

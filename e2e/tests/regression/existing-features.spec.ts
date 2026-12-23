@@ -15,7 +15,7 @@ test.describe("Existing Features Regression", () => {
       }),
       "**/v2/funding-applications/user/my-applications**": mockJson([]),
     });
-    await page.goto("/dashboard");
+    await page.goto("/control-center");
     await waitForPageReady(page);
     await expect(page.locator("body")).toBeVisible();
   });

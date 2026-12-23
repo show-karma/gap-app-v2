@@ -55,7 +55,7 @@ export const TILE_STATIC =
 export const TILE_BASE = `${TILE_STATIC} transition-colors hover:bg-sf-hover`;
 
 /**
- * Shared `view-transition-name` for a module's tile and its `/dashboard/[module]`
+ * Shared `view-transition-name` for a module's tile and its `/control-center/[module]`
  * drill-in route.
  */
 export const moduleTransitionName = (key: string) => `dash-module-${key}`;

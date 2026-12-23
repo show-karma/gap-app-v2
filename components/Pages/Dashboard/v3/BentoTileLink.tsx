@@ -1,20 +1,21 @@
 "use client";
 
 import { Link } from "@/src/components/navigation/Link";
+import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
 import { TileFace, TileFaceSkeleton } from "./BentoTileFace";
 import type { DashModule } from "./module";
 import { TILE_BASE, tileSpanClasses } from "./soft-classes";
 
 /**
- * A bento tile as a navigation link to `/dashboard/[module]` — the route-based
+ * A bento tile as a navigation link to `/control-center/[module]` — the route-based
  * counterpart to BentoTile. Same face; a plain `<Link>` so browser Back/Forward,
  * prefetch, open-in-new-tab and no-JS all work natively with no view-transition
  * box morph.
  */
 export function BentoTileLink({ module, wide }: { module: DashModule; wide?: boolean }) {
   const { key, label, status } = module;
-  const href = `/dashboard/${key}`;
+  const href = `${PAGES.DASHBOARD}/${key}`;
 
   if (status === "loading") {
     return (

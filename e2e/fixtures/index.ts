@@ -19,7 +19,7 @@ type RouteHandler = (route: import("@playwright/test").Route) => Promise<void> |
  * test("admin can see dashboard", async ({ page, loginAs, withApiMocks }) => {
  *   await withApiMocks();
  *   await loginAs("communityAdmin");
- *   await page.goto("/dashboard");
+ *   await page.goto("/control-center");
  *   // ...assertions
  * });
  * ```

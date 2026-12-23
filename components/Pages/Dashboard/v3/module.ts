@@ -2,7 +2,7 @@ import type React from "react";
 import type { ModuleStatus, ModuleSummary } from "./primitives";
 
 /**
- * Every module key the dashboard can render, gated or not. A `/dashboard/[key]`
+ * Every module key the dashboard can render, gated or not. A `/control-center/[key]`
  * outside this set is a genuine 404; a key inside it that the user isn't gated
  * for is a redirect back to the overview (see the drill-in route).
  */

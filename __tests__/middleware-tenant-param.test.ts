@@ -97,7 +97,10 @@ describe("tenant rewrite on the canonical host", () => {
       "/community/optimism/funding-opportunities",
       `${TENANT_ROUTE_PREFIX}/${KARMA_TENANT_PARAM}/community/optimism/funding-opportunities`,
     ],
-    ["/dashboard/projects", `${TENANT_ROUTE_PREFIX}/${KARMA_TENANT_PARAM}/dashboard/projects`],
+    [
+      "/control-center/projects",
+      `${TENANT_ROUTE_PREFIX}/${KARMA_TENANT_PARAM}/control-center/projects`,
+    ],
   ])("serves %s from %s", async (path, expectedPath) => {
     const response = await proxy(createRequest(CANONICAL_HOST, path));
 
@@ -291,8 +294,8 @@ describe("redirects still run before the rewrite", () => {
   });
 
   it.each([
-    ["/my-projects", "/dashboard"],
-    ["/my-reviews", "/dashboard"],
+    ["/my-projects", "/control-center"],
+    ["/my-reviews", "/control-center"],
   ])("301s %s to %s without the tenant prefix", async (from, to) => {
     const response = await proxy(createRequest(CANONICAL_HOST, from));
 

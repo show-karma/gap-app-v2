@@ -46,8 +46,8 @@ describe("landmark regions (#1309)", () => {
   const routesWithOwnMain = [
     "app/t/[tenant]/(chrome)/projects/page.tsx",
     // The dashboard's <main> lives in the layout so it wraps both the overview
-    // (/dashboard) and each drill-in segment (/dashboard/[module]).
-    "app/t/[tenant]/(chrome)/dashboard/layout.tsx",
+    // (/control-center) and each drill-in segment (/control-center/[module]).
+    "app/t/[tenant]/(chrome)/control-center/layout.tsx",
     "app/t/[tenant]/(chrome)/donations/layout.tsx",
     "app/t/[tenant]/(chrome)/community/[communityId]/(with-header)/layout.tsx",
     // The chrome-free "cover" group (financials, portfolio reports) renders no

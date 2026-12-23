@@ -53,7 +53,7 @@ export const PAGES = {
   MY_PROJECTS: `/my-projects`,
   MY_REVIEWS: `/my-reviews`,
   MIGRATE_TO_EMAIL: `/migrate-to-email`,
-  DASHBOARD: `/dashboard`,
+  DASHBOARD: `/control-center`,
   DONATIONS: `/donations`,
   DONOR_RESEARCH: {
     INDEX: `/nonprofit-research`,

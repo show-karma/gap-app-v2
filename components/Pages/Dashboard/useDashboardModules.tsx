@@ -308,7 +308,7 @@ export function useDashboardModules(): DashboardModulesState {
   useEffect(() => {
     if (!ready || authenticated) return;
     if (isWhitelabel) return;
-    // Preserve the exact target (incl. a drill-in path like /dashboard/advisor)
+    // Preserve the exact target (incl. a drill-in path like /control-center/advisor)
     // so login returns the user where they were headed, not the home page.
     setPostLoginRedirect(
       `${window.location.pathname}${window.location.search}${window.location.hash}`

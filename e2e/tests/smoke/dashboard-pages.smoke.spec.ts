@@ -13,7 +13,7 @@ test.describe("Smoke Tests — Dashboard Pages", () => {
 
       await withApiMocks();
       await loginAs("applicant");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // Dashboard should show a heading, content, or any meaningful UI
@@ -41,7 +41,7 @@ test.describe("Smoke Tests — Dashboard Pages", () => {
       withApiMocks,
     }) => {
       await withApiMocks();
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // The page should render something — auth prompt, redirect, or loading state.
@@ -68,7 +68,7 @@ test.describe("Smoke Tests — Dashboard Pages", () => {
           .catch(() => false),
       ]);
 
-      const wasRedirected = !page.url().includes("/dashboard");
+      const wasRedirected = !page.url().includes("/control-center");
 
       // Accept that the page loaded in some form
       expect(showsAuthPrompt || wasRedirected).toBeTruthy();
@@ -81,7 +81,7 @@ test.describe("Smoke Tests — Dashboard Pages", () => {
     }) => {
       await withApiMocks();
       await loginAs("applicant");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // With real login, the test account may have projects or not.
@@ -113,7 +113,7 @@ test.describe("Smoke Tests — Dashboard Pages", () => {
       // With real Privy login, we get whatever role the test account has.
       // The test verifies the dashboard loads without crashing.
       await loginAs("communityAdmin");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // Verify dashboard rendered — may show admin content or regular content

@@ -223,7 +223,7 @@ test.describe("Journey — Mobile Responsive", () => {
         "**/v2/funding-program-configs/my-reviewer-programs**": mockJson([]),
       });
       await loginAs("applicant");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       const hasDashboardContent = await Promise.race([

@@ -50,12 +50,12 @@ describe("Redirect-only pages", () => {
     expect(redirectMock).toHaveBeenCalledWith("/admin");
   });
 
-  it("/(whitelabel)/applications redirects to /dashboard", async () => {
+  it("/(whitelabel)/applications redirects to /control-center", async () => {
     const { default: Page } = await import(
       "@/app/t/[tenant]/(chrome)/community/[communityId]/(whitelabel)/applications/page"
     );
     await expect(Page()).rejects.toThrow(/NEXT_REDIRECT/);
-    expect(redirectMock).toHaveBeenCalledWith("/dashboard");
+    expect(redirectMock).toHaveBeenCalledWith("/control-center");
   });
 
   it("/(whitelabel)/programs redirects to community funding-opportunities", async () => {

@@ -57,7 +57,7 @@ vi.mock("@/utilities/auth/compare-all-wallets", async (importOriginal) => {
 // Mock PAGES constants
 vi.mock("@/utilities/pages", () => ({
   PAGES: {
-    DASHBOARD: "/dashboard",
+    DASHBOARD: "/control-center",
   },
 }));
 

@@ -189,15 +189,15 @@ describe("AccessDenied", () => {
 
     it("uses custom returnUrl when provided", async () => {
       const user = userEvent.setup();
-      render(<AccessDenied returnUrl="/dashboard" />);
+      render(<AccessDenied returnUrl="/control-center" />);
       await user.click(screen.getByRole("button", { name: /go to home/i }));
-      expect(mockPush).toHaveBeenCalledWith("/dashboard");
+      expect(mockPush).toHaveBeenCalledWith("/control-center");
     });
 
     it("does NOT use window.location.href for navigation", async () => {
       const user = userEvent.setup();
       const locationSpy = vi.spyOn(window, "location", "get");
-      render(<AccessDenied returnUrl="/dashboard" />);
+      render(<AccessDenied returnUrl="/control-center" />);
       await user.click(screen.getByRole("button", { name: /go to home/i }));
       expect(locationSpy).not.toHaveBeenCalled();
       locationSpy.mockRestore();

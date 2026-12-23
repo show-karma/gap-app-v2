@@ -110,7 +110,7 @@ export const ROUTE_TEMPLATES: readonly string[] = [
   "/community/:communityId/reports/:runDate",
   "/community/:communityId/reports/:runDate/:configSlug",
   "/community/:communityId/updates",
-  "/dashboard/:module",
+  "/control-center/:module",
   "/nonprofit-research/:reportId",
   "/nonprofit-research/diligence-template",
   "/nonprofit-research/new",

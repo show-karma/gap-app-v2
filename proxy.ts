@@ -183,10 +183,10 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // /applications → /dashboard
+    // /applications → /control-center
     if (normalizedPath === "/applications" || normalizedPath === "/my-applications") {
       const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
+      url.pathname = PAGES.DASHBOARD;
       return NextResponse.redirect(url);
     }
 
@@ -298,7 +298,7 @@ export async function proxy(request: NextRequest) {
   // nextUrl.clone() keeps the query; `new URL(path, request.url)` would drop it.
   if (path === "/my-projects" || path === "/my-reviews") {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = PAGES.DASHBOARD;
     return NextResponse.redirect(url, 301);
   }
 

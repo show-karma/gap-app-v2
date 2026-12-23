@@ -7,6 +7,7 @@ import { Link } from "@/src/components/navigation/Link";
 import type { Application, ApplicationStatus } from "@/types/whitelabel-entities";
 import { formatApplicationStatus } from "@/utilities/application-status";
 import { formatDate } from "@/utilities/formatDate";
+import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
 
 function getStatusColor(status: ApplicationStatus): string {
@@ -53,7 +54,7 @@ export function ApplicationCard({
       href={
         effectiveCommunityId
           ? `/community/${effectiveCommunityId}/applications/${application.referenceNumber}`
-          : `/dashboard`
+          : PAGES.DASHBOARD
       }
       className="block h-full"
     >

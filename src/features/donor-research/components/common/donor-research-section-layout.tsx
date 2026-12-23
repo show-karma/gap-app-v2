@@ -165,7 +165,7 @@ export type DonorResearchSectionMode = "advisor" | "gated-fullscreen" | "public"
  * behaviour below is defined once.
  *
  * Wraps the section in the global `PermissionProvider` (same posture as
- * `/dashboard`) so any nested permission hooks resolve cleanly. The
+ * `/control-center`) so any nested permission hooks resolve cleanly. The
  * donor-research feature does not use community-scoped RBAC — every
  * route is owner-scoped on the advisor row, so the read services in the
  * indexer enforce tenant isolation rather than the frontend's

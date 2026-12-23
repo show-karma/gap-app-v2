@@ -33,6 +33,7 @@ import type {
 } from "@/src/infrastructure/types/tenant";
 import { useTenantSafe } from "@/store/tenant";
 import { karmaLinks } from "@/utilities/karma/karma";
+import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
 import { useWhitelabel } from "@/utilities/whitelabel-context";
 import { NavbarAssistantButton } from "./navbar-assistant-button";
@@ -292,7 +293,7 @@ export function WhitelabelNavbar() {
             </div>
             {/* My Applications - first when authenticated (matching reference) */}
             {authenticated && (
-              <Link href={"/dashboard"} className={navStyles.desktopLink}>
+              <Link href={PAGES.DASHBOARD} className={navStyles.desktopLink}>
                 Control Center
               </Link>
             )}
@@ -383,7 +384,7 @@ export function WhitelabelNavbar() {
             <div className="space-y-1">
               {authenticated && (
                 <Link
-                  href={"/dashboard"}
+                  href={PAGES.DASHBOARD}
                   className={navStyles.mobileLink}
                   onClick={() => setIsMenuOpen(false)}
                 >

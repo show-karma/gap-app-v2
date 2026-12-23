@@ -224,9 +224,20 @@ const nextConfig: NextConfig = {
       },
       // Dashboard sections expand inline now; only the advisor keeps its page.
       {
-        source: "/dashboard/:module(projects|reviews|programs|communities|applications)",
-        destination: "/dashboard",
+        source:
+          "/:root(dashboard|control-center)/:module(projects|reviews|programs|communities|applications)",
+        destination: "/control-center",
         permanent: false,
+      },
+      {
+        source: "/dashboard",
+        destination: "/control-center",
+        permanent: true,
+      },
+      {
+        source: "/dashboard/:path*",
+        destination: "/control-center/:path*",
+        permanent: true,
       },
       // The admin Control Center became the Financial Center. Both the
       // community path and the clean whitelabel path are matched, since this

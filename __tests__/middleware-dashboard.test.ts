@@ -66,16 +66,16 @@ const createRequestWithHost = (path: string, host: string) => {
 };
 
 describe("middleware dashboard redirects", () => {
-  it("redirects /my-projects to /dashboard", async () => {
+  it("redirects /my-projects to /control-center", async () => {
     const response = await proxy(createRequest("/my-projects"));
 
-    expect(response?.headers.get("location")).toBe(`http://${STANDARD_HOST}/dashboard`);
+    expect(response?.headers.get("location")).toBe(`http://${STANDARD_HOST}/control-center`);
   });
 
-  it("redirects /my-reviews to /dashboard", async () => {
+  it("redirects /my-reviews to /control-center", async () => {
     const response = await proxy(createRequest("/my-reviews"));
 
-    expect(response?.headers.get("location")).toBe(`http://${STANDARD_HOST}/dashboard`);
+    expect(response?.headers.get("location")).toBe(`http://${STANDARD_HOST}/control-center`);
   });
 
   it("does not redirect /my-projects/:slug", async () => {

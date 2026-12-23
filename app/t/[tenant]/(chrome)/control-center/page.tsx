@@ -9,8 +9,8 @@ import { SkeletonList } from "@/components/Pages/Dashboard/v3/primitives";
 import { signalDashboardRoutePainted } from "@/components/Pages/Dashboard/v3/useDashboardTransition";
 
 /**
- * `/dashboard` — the bento overview. Renders one link tile per active role
- * module (each navigating to `/dashboard/[module]`), or the getting-started
+ * `/control-center` — the bento overview. Renders one link tile per active role
+ * module (each navigating to `/control-center/[module]`), or the getting-started
  * cards when the user matches no role. The super-admin panel sits below the
  * grid and only shows here, never on a drill-in.
  */

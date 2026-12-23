@@ -43,7 +43,7 @@ const noGrantee = {
   isResolving: false,
   isGrantee: false,
   isError: false,
-  redirect: { kind: "dashboard", url: "/dashboard" },
+  redirect: { kind: "dashboard", url: "/control-center" },
 };
 
 const renderView = () =>
@@ -96,7 +96,7 @@ describe("ManageDeniedView", () => {
     h.grantee = { ...noGrantee, isGrantee: true };
     renderView();
 
-    expect(h.replace).toHaveBeenCalledWith("/dashboard");
+    expect(h.replace).toHaveBeenCalledWith("/control-center");
     expect(h.granteeArgs).toMatchObject({ enabled: true, programId: "1508" });
   });
 

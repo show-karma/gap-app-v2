@@ -75,7 +75,7 @@ describe("shadow flow", () => {
       });
       renderWithQuery(<ShadowLauncher communityId="filecoin" address="0xtarget" />);
 
-      await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/control-center"));
       expect(start).toHaveBeenCalledTimes(1);
       expect(start).toHaveBeenCalledWith("filecoin", "0xtarget");
       expect(readShadowSession()).toMatchObject({ token: "kshadow_abc", communityId: "filecoin" });
@@ -154,7 +154,7 @@ describe("shadow flow", () => {
       store(inOneHour());
       const assign = vi.fn();
       vi.stubGlobal("location", {
-        href: "http://localhost:3000/dashboard",
+        href: "http://localhost:3000/control-center",
         origin: "http://localhost:3000",
         assign,
       });

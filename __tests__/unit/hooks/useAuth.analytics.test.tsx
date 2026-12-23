@@ -78,7 +78,7 @@ vi.mock("@/store/modals/projectCreate", () => ({
   },
 }));
 
-vi.mock("@/utilities/pages", () => ({ PAGES: { DASHBOARD: "/dashboard" } }));
+vi.mock("@/utilities/pages", () => ({ PAGES: { DASHBOARD: "/control-center" } }));
 
 const mockLogin = vi.fn();
 const mockLogout = vi.fn().mockResolvedValue(undefined);
