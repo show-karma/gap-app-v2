@@ -119,8 +119,8 @@ describe("PAGES constants", () => {
       expect(PAGES.HOME).toBe("/");
     });
 
-    it("DASHBOARD is /dashboard", () => {
-      expect(PAGES.DASHBOARD).toBe("/dashboard");
+    it("DASHBOARD is /control-center", () => {
+      expect(PAGES.DASHBOARD).toBe("/control-center");
     });
 
     it("COMMUNITIES is /communities", () => {

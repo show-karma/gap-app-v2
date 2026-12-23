@@ -1,5 +1,5 @@
 /**
- * Tests for app/dashboard/error.tsx
+ * Tests for app/control-center/error.tsx
  *
  * Covers:
  * - Error message displayed
@@ -10,7 +10,7 @@
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import DashboardError from "@/app/t/[tenant]/(chrome)/dashboard/error";
+import DashboardError from "@/app/t/[tenant]/(chrome)/control-center/error";
 import { renderWithProviders } from "../../utils/render";
 
 // Mock lucide-react icons

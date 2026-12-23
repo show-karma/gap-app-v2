@@ -94,7 +94,7 @@ test.describe("Smoke Tests — Health", () => {
     });
 
     // Visit the dashboard which requires authentication
-    await page.goto("/dashboard", GOTO_OPTIONS);
+    await page.goto("/control-center", GOTO_OPTIONS);
     await waitForPageReady(page);
 
     // The page should render something — auth prompt, redirect, or loading state.
@@ -124,7 +124,7 @@ test.describe("Smoke Tests — Health", () => {
     ]);
 
     // Accept that the page loaded, whether with auth prompt, redirect, or content
-    const wasRedirected = !page.url().includes("/dashboard");
+    const wasRedirected = !page.url().includes("/control-center");
     expect(hasAnyContent || wasRedirected).toBeTruthy();
   });
 

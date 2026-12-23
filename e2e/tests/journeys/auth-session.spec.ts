@@ -9,7 +9,7 @@ test.describe("Journey — Auth Session", () => {
       withApiMocks,
     }) => {
       await withApiMocks();
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       const showsAuthPrompt = await page
@@ -19,7 +19,7 @@ test.describe("Journey — Auth Session", () => {
         .then(() => true)
         .catch(() => false);
 
-      const wasRedirected = !page.url().includes("/dashboard");
+      const wasRedirected = !page.url().includes("/control-center");
 
       expect(showsAuthPrompt || wasRedirected).toBeTruthy();
     });
@@ -97,7 +97,7 @@ test.describe("Journey — Auth Session", () => {
         "**/v2/funding-program-configs/my-reviewer-programs**": mockJson([]),
       });
       await loginAs("applicant");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // Should show dashboard content, not a sign-in prompt
@@ -118,7 +118,7 @@ test.describe("Journey — Auth Session", () => {
 
       // Should NOT show a sign-in prompt
       const url = page.url();
-      expect(url).toContain("/dashboard");
+      expect(url).toContain("/control-center");
     });
 
     test("J-AUTH-05: authenticated user can access my-projects page", async ({
@@ -170,7 +170,7 @@ test.describe("Journey — Auth Session", () => {
         "**/v2/funding-program-configs/my-reviewer-programs**": mockJson([]),
       });
       await loginAs("superAdmin");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // Dashboard should load for super admin

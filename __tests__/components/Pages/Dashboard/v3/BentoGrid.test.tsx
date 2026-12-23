@@ -42,7 +42,7 @@ describe("BentoGrid", () => {
 
     expect(screen.getByRole("link", { name: /Funder research/i })).toHaveAttribute(
       "href",
-      "/dashboard/advisor"
+      "/control-center/advisor"
     );
   });
 

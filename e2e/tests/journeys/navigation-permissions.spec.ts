@@ -157,7 +157,7 @@ test.describe("Journey — Navigation & Permissions", () => {
         "**/v2/funding-program-configs/my-reviewer-programs**": mockJson([program]),
       });
       await loginAs("reviewer");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // Reviewer should see the dashboard with reviewer programs

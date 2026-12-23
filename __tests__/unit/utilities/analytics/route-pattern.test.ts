@@ -44,7 +44,7 @@ describe("toRoutePattern", () => {
         "/community/:communityId/reports/:runDate/:configSlug",
       ],
       ["/blog/a-post-about-grants", "/blog/:slug"],
-      ["/dashboard/payouts", "/dashboard/:module"],
+      ["/control-center/payouts", "/control-center/:module"],
       ["/s/abc123", "/s/:slug"],
       [
         "/community/gitcoin/applications/APP-1/edit",

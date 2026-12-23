@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { DashboardProvider } from "@/components/Pages/Dashboard/DashboardProvider";
 import { PermissionProvider } from "@/src/core/rbac/context/permission-context";
 import { customMetadata } from "@/utilities/meta";
+import { PAGES } from "@/utilities/pages";
 
 export const metadata: Metadata = customMetadata({
   title: "Control Center",
   description:
     "Your Karma Control Center. Manage projects, review grants, track milestones, and monitor your ecosystem activity.",
-  path: "/dashboard",
+  path: PAGES.DASHBOARD,
   robots: { index: false, follow: true },
 });
 

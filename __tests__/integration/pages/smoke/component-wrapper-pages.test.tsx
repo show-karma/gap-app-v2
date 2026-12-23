@@ -172,8 +172,8 @@ describe("Admin pages", () => {
 });
 
 describe("Top-level component-wrapper pages", () => {
-  it("/dashboard renders the dashboard overview", async () => {
-    await renderPage(() => import("@/app/t/[tenant]/(chrome)/dashboard/page"));
+  it("/control-center renders the dashboard overview", async () => {
+    await renderPage(() => import("@/app/t/[tenant]/(chrome)/control-center/page"));
     expect(screen.getByTestId("dashboard-component")).toBeInTheDocument();
   });
 

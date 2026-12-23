@@ -66,10 +66,10 @@ test.describe("Smoke Tests @smoke — RBAC Access Control", () => {
       withApiMocks,
     }) => {
       await withApiMocks(RBAC_ROUTE_MOCKS);
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
-      await expectAccessBlocked(page, "/dashboard");
+      await expectAccessBlocked(page, "/control-center");
     });
 
     test("T-RBAC-02: guest accessing /my-projects gets auth prompt", async ({
@@ -82,7 +82,7 @@ test.describe("Smoke Tests @smoke — RBAC Access Control", () => {
 
       // /my-projects is middleware-redirected to /dashboard#projects for all users.
       // Assert access is blocked on the redirected destination instead.
-      await expectAccessBlocked(page, "/dashboard");
+      await expectAccessBlocked(page, "/control-center");
     });
 
     test("T-RBAC-03: guest accessing /community/optimism/manage gets denied", async ({

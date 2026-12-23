@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect } from "react";
+import { PAGES } from "@/utilities/pages";
 
 const ROUTE_PAINTED_EVENT = "dashboard:route-painted";
 
@@ -100,7 +101,7 @@ export function useBackForwardViewTransition(): void {
     if (!doc) return;
 
     const onPopState = () => {
-      if (!window.location.pathname.startsWith("/dashboard")) return;
+      if (!window.location.pathname.startsWith(PAGES.DASHBOARD)) return;
       if (prefersReducedMotion()) return;
       doc.startViewTransition?.(() => waitForRoutePainted());
     };

@@ -37,7 +37,7 @@ test.describe("Journey — Community Admin", () => {
 
       await withApiMocks(adminApiMocks());
       await loginAs("communityAdmin");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // Admin should see their community name
@@ -74,7 +74,7 @@ test.describe("Journey — Community Admin", () => {
         "**/v2/funding-program-configs/my-reviewer-programs**": mockJson([]),
       });
       await loginAs("applicant");
-      await page.goto("/dashboard", GOTO_OPTIONS);
+      await page.goto("/control-center", GOTO_OPTIONS);
       await waitForPageReady(page);
 
       // Should show the dashboard but without admin community sections

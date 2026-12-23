@@ -99,7 +99,7 @@ describe("useGranteeApplicationAccess", () => {
 
     expect(result.current.isGrantee).toBe(true);
     expect(result.current.redirect.kind).toBe("dashboard");
-    expect(result.current.redirect.url).toBe("/dashboard");
+    expect(result.current.redirect.url).toBe("/control-center");
   });
 
   it("is not a grantee when the user has no applications", async () => {

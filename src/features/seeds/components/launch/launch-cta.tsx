@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SectionContainer } from "@/src/components/shared/section-container";
 import { marketingLayoutTheme } from "@/src/helper/theme";
+import { PAGES } from "@/utilities/pages";
 import { SOCIALS } from "@/utilities/socials";
 import { cn } from "@/utilities/tailwind";
 
@@ -57,7 +58,7 @@ export function LaunchCTA() {
               size="lg"
               className="bg-gradient-to-r from-seeds-300 to-seeds-400 hover:from-seeds-200 hover:to-seeds-300 text-seeds-600 rounded-xl font-semibold px-10 py-7 text-lg seeds-glow group"
             >
-              <Link href="/dashboard">
+              <Link href={PAGES.DASHBOARD}>
                 <Rocket className="w-6 h-6 mr-2 transition-transform group-hover:scale-110" />
                 Launch Seeds
               </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Link } from "@/src/components/navigation/Link";
+import { PAGES } from "@/utilities/pages";
 import { cn } from "@/utilities/tailwind";
 import { TileFace, TileFaceSkeleton } from "./BentoTileFace";
 import type { DashModule } from "./module";
@@ -14,7 +15,7 @@ import { TILE_BASE, tileSpanClasses } from "./soft-classes";
  */
 export function BentoTileLink({ module, wide }: { module: DashModule; wide?: boolean }) {
   const { key, label, status } = module;
-  const href = `/dashboard/${key}`;
+  const href = `${PAGES.DASHBOARD}/${key}`;
 
   if (status === "loading") {
     return (
