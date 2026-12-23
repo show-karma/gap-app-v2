@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { useSlackInstallResultToast } from "@/hooks/useSlackInstallResultToast";
 import { DashboardLoading } from "./DashboardLoading";
 import { type DashboardModulesState, useDashboardModules } from "./useDashboardModules";
 import "./v3/dashboard-soft.css";
@@ -37,6 +38,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const state = useDashboardModules();
   // Browser Back/Forward morph too (in-app clicks are handled per-link).
   useBackForwardViewTransition();
+  useSlackInstallResultToast(undefined);
 
   if (!state.authenticated || state.isLoading) {
     return <DashboardLoading />;
