@@ -11,7 +11,7 @@ import { useBackForwardViewTransition } from "./v3/useDashboardTransition";
 const DashboardContext = createContext<DashboardModulesState | null>(null);
 
 /**
- * Read the shared dashboard state (modules + gating) inside the `/dashboard`
+ * Read the shared dashboard state (modules + gating) inside the `/control-center`
  * route tree. Only valid under `DashboardProvider` (i.e. once auth + data have
  * resolved), so it never returns loading/undecided state.
  */
@@ -24,9 +24,9 @@ export function useDashboardContext(): DashboardModulesState {
 }
 
 /**
- * Layout-level provider for the `/dashboard` route tree. Runs the data/role
+ * Layout-level provider for the `/control-center` route tree. Runs the data/role
  * orchestration ONCE and holds the `SoftShell` chrome, so navigating between
- * the overview (`/dashboard`) and a drill-in (`/dashboard/[module]`) neither
+ * the overview (`/control-center`) and a drill-in (`/control-center/[module]`) neither
  * refetches nor re-mounts the shell — App Router keeps the layout mounted
  * across child-segment navigations.
  *

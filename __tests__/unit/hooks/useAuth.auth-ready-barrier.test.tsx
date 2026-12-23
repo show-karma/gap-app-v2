@@ -45,7 +45,7 @@ vi.mock("@/utilities/auth/compare-all-wallets", async (importOriginal) => {
 });
 
 vi.mock("@/utilities/pages", () => ({
-  PAGES: { DASHBOARD: "/dashboard" },
+  PAGES: { DASHBOARD: "/control-center" },
 }));
 
 vi.mock("@wagmi/core", () => ({

@@ -100,7 +100,7 @@ vi.mock("@/utilities/query-client", () => ({
 }));
 
 vi.mock("@/utilities/pages", () => ({
-  PAGES: { DASHBOARD: "/dashboard", HOME: "/" },
+  PAGES: { DASHBOARD: "/control-center", HOME: "/" },
 }));
 
 vi.mock("@/utilities/auth/compare-all-wallets", async (importOriginal) => {

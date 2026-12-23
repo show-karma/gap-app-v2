@@ -61,7 +61,7 @@ test.describe("Smoke Tests @smoke — RBAC Access Control", () => {
     // Guest tests must run without auth — override storageState from setup project
     test.use({ storageState: { cookies: [], origins: [] } });
 
-    test("T-RBAC-01: guest accessing /dashboard gets auth prompt", async ({
+    test("T-RBAC-01: guest accessing /control-center gets auth prompt", async ({
       page,
       withApiMocks,
     }) => {
@@ -80,7 +80,7 @@ test.describe("Smoke Tests @smoke — RBAC Access Control", () => {
       await page.goto("/my-projects", GOTO_OPTIONS);
       await waitForPageReady(page);
 
-      // /my-projects is middleware-redirected to /dashboard#projects for all users.
+      // /my-projects is middleware-redirected to /control-center#projects for all users.
       // Assert access is blocked on the redirected destination instead.
       await expectAccessBlocked(page, "/control-center");
     });

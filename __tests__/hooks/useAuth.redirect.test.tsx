@@ -89,10 +89,10 @@ describe("useAuth post-login redirect", () => {
     sessionStorage.clear();
   });
 
-  it("redirects to /dashboard after login when on home page", async () => {
+  it("redirects to /control-center after login when on home page", async () => {
     // The hook redirects to the URL stored in sessionStorage (set by adaptedLogin before login).
     // Simulate a post-login redirect being set before authentication completes.
-    sessionStorage.setItem("postLoginRedirect", "/dashboard");
+    sessionStorage.setItem("postLoginRedirect", "/control-center");
 
     const { rerender } = renderHook(() => useAuth());
 
@@ -103,7 +103,7 @@ describe("useAuth post-login redirect", () => {
     });
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/dashboard");
+      expect(mockPush).toHaveBeenCalledWith("/control-center");
     });
   });
 });

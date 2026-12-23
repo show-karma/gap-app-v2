@@ -16,7 +16,7 @@ import { Link } from "@/src/components/navigation/Link";
 import { PAGES } from "@/utilities/pages";
 
 /**
- * `/dashboard/[module]` — a single role module's full drill-in view. The module
+ * `/control-center/[module]` — a single role module's full drill-in view. The module
  * is resolved from the shared context by its route key.
  *
  * A key resolves in three ways, in order:
@@ -26,7 +26,7 @@ import { PAGES } from "@/utilities/pages";
  *  - **known but not gated for this user**: send them back to the overview;
  *  - **unknown key**: a genuine 404.
  *
- * "Back to overview" is a plain `<Link href="/dashboard">`, so browser Back
+ * "Back to overview" is a plain `<Link href="/control-center">`, so browser Back
  * closes the drill-in natively; the container carries the module's
  * `view-transition-name` so opening/closing morphs across the route change.
  */

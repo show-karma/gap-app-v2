@@ -13,8 +13,8 @@ export const metadata: Metadata = customMetadata({
 });
 
 /**
- * The `/dashboard` route tree renders the bento overview (`/dashboard`) and each
- * role drill-in (`/dashboard/[module]`) as sibling segments under one layout.
+ * The `/control-center` route tree renders the bento overview (`/control-center`) and each
+ * role drill-in (`/control-center/[module]`) as sibling segments under one layout.
  *
  * `DashboardProvider` lives here (not in a page) so the data orchestration and
  * the `SoftShell` chrome stay mounted across overview↔drill-in navigation — the

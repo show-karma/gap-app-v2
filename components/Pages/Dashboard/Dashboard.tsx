@@ -15,8 +15,8 @@ import { SoftShell } from "./v3/SoftShell";
  * component tree, so the tile morphs into its full view via a shared framer
  * `layoutId` (see BentoOverview).
  *
- * NOTE: the `/dashboard` route now renders the route-based variant instead
- * (app/dashboard/{layout,page,[module]/page}.tsx via DashboardProvider), which
+ * NOTE: the `/control-center` route now renders the route-based variant instead
+ * (app/control-center/{layout,page,[module]/page}.tsx via DashboardProvider), which
  * gives native browser Back/Forward per drill-in. This component is retained as
  * the in-place reference (and for the shared `useDashboardModules` coverage in
  * Dashboard.test) until the route migration is finalized and the morph

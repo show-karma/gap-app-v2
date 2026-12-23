@@ -46,7 +46,7 @@ vi.mock("next/navigation", () => ({
     prefetch: vi.fn(),
     back: vi.fn(),
   }),
-  usePathname: () => "/dashboard",
+  usePathname: () => "/control-center",
   useSearchParams: () => new URLSearchParams(),
 }));
 

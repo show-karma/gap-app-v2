@@ -11,7 +11,7 @@ import { TILE_BASE, tileSpanClasses } from "./soft-classes";
  * via `onOpen`.
  *
  * The route-based overview uses BentoTileLink instead — same face, but a
- * navigation `<Link>` to `/dashboard/[module]`.
+ * navigation `<Link>` to `/control-center/[module]`.
  */
 export function BentoTile({
   module,

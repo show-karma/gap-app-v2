@@ -183,7 +183,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // /applications → /dashboard
+    // /applications → /control-center
     if (normalizedPath === "/applications" || normalizedPath === "/my-applications") {
       const url = request.nextUrl.clone();
       url.pathname = PAGES.DASHBOARD;

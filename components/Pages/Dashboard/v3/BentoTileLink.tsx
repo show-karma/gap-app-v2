@@ -8,7 +8,7 @@ import type { DashModule } from "./module";
 import { TILE_BASE, tileSpanClasses } from "./soft-classes";
 
 /**
- * A bento tile as a navigation link to `/dashboard/[module]` — the route-based
+ * A bento tile as a navigation link to `/control-center/[module]` — the route-based
  * counterpart to BentoTile. Same face; a plain `<Link>` so browser Back/Forward,
  * prefetch, open-in-new-tab and no-JS all work natively with no view-transition
  * box morph.

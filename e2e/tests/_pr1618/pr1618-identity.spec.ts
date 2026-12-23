@@ -91,8 +91,8 @@ test.describe("PR1618 — authenticated identity (real Privy login)", () => {
     await page.goto("/control-center", GOTO_OPTIONS);
     await waitForPageReady(page);
 
-    // A1: identity resolved — stayed on /dashboard, Privy token present.
-    expect(page.url(), "should not be bounced off /dashboard when authenticated").toContain(
+    // A1: identity resolved — stayed on /control-center, Privy token present.
+    expect(page.url(), "should not be bounced off /control-center when authenticated").toContain(
       "/control-center"
     );
     const tokenBefore = await page.evaluate(() => localStorage.getItem("privy:token"));
@@ -113,7 +113,7 @@ test.describe("PR1618 — authenticated identity (real Privy login)", () => {
     // Give the Privy/Wagmi reconcile effect a moment to (mis)fire.
     await page.waitForTimeout(2500);
 
-    expect(page.url(), "should remain authenticated on /dashboard after reload").toContain(
+    expect(page.url(), "should remain authenticated on /control-center after reload").toContain(
       "/control-center"
     );
     const tokenAfter = await page.evaluate(() => localStorage.getItem("privy:token"));
