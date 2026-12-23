@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import {
+  TenantAnnouncementBanner,
   TenantFooter,
   TenantJsonLd,
   TenantNavbar,
@@ -83,6 +84,46 @@ describe("Tenant chrome", () => {
 
     const { container: tenant } = render(await TenantJsonLd(host(WHITELABEL)));
     expect(tenant.querySelector("[data-testid=organization-json-ld]")).toBeNull();
+  });
+});
+
+describe("TenantAnnouncementBanner", () => {
+  const announcement = {
+    message: "Out of office until January 4.",
+    until: "2027-01-04T00:00:00Z",
+    domains: ["app.filpgf.io"],
+  };
+  const filecoinOn = (domain: string) =>
+    host({
+      isWhitelabel: true,
+      communitySlug: "filecoin",
+      config: { domain, communitySlug: "filecoin", name: "Filecoin" },
+      tenantConfig: { id: "filecoin", name: "Filecoin", navigation: { items: [], announcement } },
+    });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows only on the listed domain and only until the end date", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
+
+    const { container: scoped } = render(
+      await TenantAnnouncementBanner(filecoinOn("app.filpgf.io"))
+    );
+    expect(scoped).toHaveTextContent("Out of office until January 4.");
+
+    const { container: otherDomain } = render(
+      await TenantAnnouncementBanner(filecoinOn("grants.filecoin.io"))
+    );
+    expect(otherDomain).toBeEmptyDOMElement();
+
+    vi.setSystemTime(new Date("2027-01-04T00:00:01Z"));
+    const { container: expired } = render(
+      await TenantAnnouncementBanner(filecoinOn("app.filpgf.io"))
+    );
+    expect(expired).toBeEmptyDOMElement();
   });
 });
 

@@ -1,4 +1,8 @@
-import { TenantFooter, TenantNavbar } from "@/src/components/layout/tenant-chrome";
+import {
+  TenantAnnouncementBanner,
+  TenantFooter,
+  TenantNavbar,
+} from "@/src/components/layout/tenant-chrome";
 import { getWhitelabelContext } from "@/utilities/whitelabel-server";
 
 /**
@@ -34,6 +38,7 @@ export default function ChromeLayout({ children }: { children: React.ReactNode }
     <>
       <div className="flex flex-col w-full h-full">
         <TenantNavbar whitelabel={whitelabel} />
+        <TenantAnnouncementBanner whitelabel={whitelabel} />
         {children}
       </div>
       <TenantFooter whitelabel={whitelabel} />

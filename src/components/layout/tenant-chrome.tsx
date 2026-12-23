@@ -2,9 +2,11 @@ import { OrganizationJsonLd } from "@/components/Seo/OrganizationJsonLd";
 import { COPYRIGHT_YEAR } from "@/src/components/footer/copyright-year";
 import { Footer } from "@/src/components/footer/footer";
 import { WhitelabelFooter } from "@/src/components/footer/whitelabel-footer";
+import { AnnouncementBanner } from "@/src/components/layout/announcement-banner";
 import { Navbar } from "@/src/components/navbar/navbar";
 import { WhitelabelNavbar } from "@/src/components/navbar/whitelabel-navbar";
-import type { TenantConfig } from "@/src/infrastructure/types/tenant";
+import { getDomainInfo } from "@/src/infrastructure/config/domain-constants";
+import type { TenantAnnouncement, TenantConfig } from "@/src/infrastructure/types/tenant";
 import { toHslToken, type WhitelabelDomain } from "@/utilities/whitelabel-config";
 import type { WhitelabelContext } from "@/utilities/whitelabel-server";
 
@@ -108,6 +110,28 @@ export async function TenantNavbar({ whitelabel }: { whitelabel: Whitelabel }) {
       <div data-app-chrome className="h-[var(--navbar-height)]" />
     </>
   );
+}
+
+function announcementForDomain(
+  announcement: TenantAnnouncement | undefined,
+  servingDomain: string | undefined
+): TenantAnnouncement | null {
+  if (!announcement) return null;
+  if (!announcement.domains?.length || !servingDomain) return announcement;
+  if (announcement.domains.includes(servingDomain)) return announcement;
+
+  return getDomainInfo(servingDomain)?.isProduction ? null : announcement;
+}
+
+export async function TenantAnnouncementBanner({ whitelabel }: { whitelabel: Whitelabel }) {
+  const { isWhitelabel, config, tenantConfig } = await whitelabel;
+  const announcement = isWhitelabel
+    ? announcementForDomain(tenantConfig?.navigation?.announcement, config?.domain)
+    : null;
+
+  return announcement ? (
+    <AnnouncementBanner message={announcement.message} until={announcement.until} />
+  ) : null;
 }
 
 export async function TenantFooter({ whitelabel }: { whitelabel: Whitelabel }) {

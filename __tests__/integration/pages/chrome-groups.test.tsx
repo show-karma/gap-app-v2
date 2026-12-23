@@ -16,6 +16,7 @@ import "@testing-library/jest-dom";
  */
 vi.mock("@/src/components/layout/tenant-chrome", () => ({
   TenantNavbar: () => <header data-testid="tenant-navbar" />,
+  TenantAnnouncementBanner: () => null,
   TenantFooter: () => <footer data-testid="tenant-footer" />,
 }));
 
