@@ -121,6 +121,8 @@ export interface TenantAnnouncement {
    * the tenant. Non-production hosts always show it so it can be reviewed.
    */
   domains?: string[];
+  /** Also show it on the tenant's community pages on the shared Karma domain. */
+  onCommunityPages?: boolean;
 }
 
 export interface TenantNavigation {

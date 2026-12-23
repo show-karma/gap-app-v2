@@ -6,7 +6,12 @@ import { AnnouncementBanner } from "@/src/components/layout/announcement-banner"
 import { Navbar } from "@/src/components/navbar/navbar";
 import { WhitelabelNavbar } from "@/src/components/navbar/whitelabel-navbar";
 import { getDomainInfo } from "@/src/infrastructure/config/domain-constants";
-import type { TenantAnnouncement, TenantConfig } from "@/src/infrastructure/types/tenant";
+import { tenantNavigation } from "@/src/infrastructure/config/tenant-navigation-config";
+import {
+  isKnownTenant,
+  type TenantAnnouncement,
+  type TenantConfig,
+} from "@/src/infrastructure/types/tenant";
 import { toHslToken, type WhitelabelDomain } from "@/utilities/whitelabel-config";
 import type { WhitelabelContext } from "@/utilities/whitelabel-server";
 
@@ -130,6 +135,16 @@ export async function TenantAnnouncementBanner({ whitelabel }: { whitelabel: Whi
     : null;
 
   return announcement ? (
+    <AnnouncementBanner message={announcement.message} until={announcement.until} />
+  ) : null;
+}
+
+export function CommunityAnnouncementBanner({ communitySlug }: { communitySlug: string }) {
+  const announcement = isKnownTenant(communitySlug)
+    ? tenantNavigation[communitySlug]?.announcement
+    : undefined;
+
+  return announcement?.onCommunityPages ? (
     <AnnouncementBanner message={announcement.message} until={announcement.until} />
   ) : null;
 }

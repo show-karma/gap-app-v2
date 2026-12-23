@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import {
+  CommunityAnnouncementBanner,
   TenantAnnouncementBanner,
   TenantFooter,
   TenantJsonLd,
@@ -124,6 +125,21 @@ describe("TenantAnnouncementBanner", () => {
       await TenantAnnouncementBanner(filecoinOn("app.filpgf.io"))
     );
     expect(expired).toBeEmptyDOMElement();
+  });
+});
+
+describe("CommunityAnnouncementBanner", () => {
+  it("shows the tenant notice on that community's pages only", () => {
+    const { container: filecoin } = render(
+      <CommunityAnnouncementBanner communitySlug="filecoin" />
+    );
+    expect(filecoin).toHaveTextContent(/out of office for the holidays/);
+
+    const { container: other } = render(<CommunityAnnouncementBanner communitySlug="optimism" />);
+    expect(other).toBeEmptyDOMElement();
+
+    const { container: unknown } = render(<CommunityAnnouncementBanner communitySlug="0xabc" />);
+    expect(unknown).toBeEmptyDOMElement();
   });
 });
 
