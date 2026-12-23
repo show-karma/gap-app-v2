@@ -134,6 +134,9 @@ describe("CommunityAnnouncementBanner", () => {
       <CommunityAnnouncementBanner communitySlug="filecoin" />
     );
     expect(filecoin).toHaveTextContent(/out of office for the holidays/);
+    expect(filecoin.querySelector("aside")?.style.getPropertyValue("--primary")).toMatch(
+      /^\d{1,3} \d{1,3}% \d{1,3}%$/
+    );
 
     const { container: other } = render(<CommunityAnnouncementBanner communitySlug="optimism" />);
     expect(other).toBeEmptyDOMElement();
