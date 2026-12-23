@@ -3,6 +3,7 @@ import { cache } from "react";
 import { WhitelabelJsonLd } from "@/components/Seo/WhitelabelJsonLd";
 import { CommunityAnalyticsGroup } from "@/components/Utilities/CommunityAnalyticsGroup";
 import { PROJECT_NAME } from "@/constants/brand";
+import { CommunityAnnouncementBanner } from "@/src/components/layout/tenant-chrome";
 import { chosenCommunities } from "@/utilities/chosenCommunities";
 import { envVars } from "@/utilities/enviromentVars";
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_URL, twitterMeta } from "@/utilities/meta";
@@ -177,6 +178,9 @@ export default async function Layout(props: { children: React.ReactNode; params:
       />
       {isWhitelabel && tenantConfig && canonicalUrl && (
         <WhitelabelJsonLd tenant={tenantConfig} url={canonicalUrl} />
+      )}
+      {!isWhitelabel && (
+        <CommunityAnnouncementBanner communitySlug={community?.details?.slug ?? communityId} />
       )}
       {children}
     </RenderClockProvider>
