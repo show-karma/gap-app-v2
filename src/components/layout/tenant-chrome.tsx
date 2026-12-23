@@ -2,6 +2,7 @@ import { OrganizationJsonLd } from "@/components/Seo/OrganizationJsonLd";
 import { COPYRIGHT_YEAR } from "@/src/components/footer/copyright-year";
 import { Footer } from "@/src/components/footer/footer";
 import { WhitelabelFooter } from "@/src/components/footer/whitelabel-footer";
+import { AnnouncementBanner } from "@/src/components/layout/announcement-banner";
 import { Navbar } from "@/src/components/navbar/navbar";
 import { WhitelabelNavbar } from "@/src/components/navbar/whitelabel-navbar";
 import { getDomainInfo } from "@/src/infrastructure/config/domain-constants";
@@ -111,12 +112,11 @@ export async function TenantNavbar({ whitelabel }: { whitelabel: Whitelabel }) {
   );
 }
 
-function activeAnnouncement(
+function announcementForDomain(
   announcement: TenantAnnouncement | undefined,
-  servingDomain: string | undefined,
-  now: number
+  servingDomain: string | undefined
 ): TenantAnnouncement | null {
-  if (!announcement || now >= Date.parse(announcement.until)) return null;
+  if (!announcement) return null;
   if (!announcement.domains?.length || !servingDomain) return announcement;
   if (announcement.domains.includes(servingDomain)) return announcement;
 
@@ -126,17 +126,11 @@ function activeAnnouncement(
 export async function TenantAnnouncementBanner({ whitelabel }: { whitelabel: Whitelabel }) {
   const { isWhitelabel, config, tenantConfig } = await whitelabel;
   const announcement = isWhitelabel
-    ? activeAnnouncement(tenantConfig?.navigation?.announcement, config?.domain, Date.now())
+    ? announcementForDomain(tenantConfig?.navigation?.announcement, config?.domain)
     : null;
 
   return announcement ? (
-    <aside
-      data-app-chrome
-      aria-label="Announcement"
-      className="border-b border-border bg-primary/10 px-4 py-2 text-center text-sm text-foreground"
-    >
-      {announcement.message}
-    </aside>
+    <AnnouncementBanner message={announcement.message} until={announcement.until} />
   ) : null;
 }
 
