@@ -6,8 +6,9 @@ import {
   ExclamationTriangleIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import type { FC, ReactNode } from "react";
+import { type FC, type ReactNode, useEffect } from "react";
 import { KycStatusBadgeWithActions } from "@/components/KycStatusBadgeWithActions";
+import { useUserProfiles } from "@/store/userProfiles";
 import type { IFundingApplication, ProgramWithFormSchema } from "@/types/funding-platform";
 import type { KycStatusResponse } from "@/types/kyc";
 import { formatApplicationStatus } from "@/utilities/application-status";
@@ -41,6 +42,28 @@ const statusIcons: Record<string, typeof ClockIcon> = {
   resubmitted: ClockIcon,
 };
 
+/**
+ * The email of the account that submitted the application. The form's email
+ * can belong to someone else, so it is only used when that account has none.
+ * Nothing is returned until the account has been looked up.
+ */
+function useSubmitterEmail({
+  ownerAddress,
+  applicantEmail,
+}: Pick<IFundingApplication, "ownerAddress" | "applicantEmail">): string | undefined {
+  const owner = ownerAddress?.toLowerCase();
+  const account = useUserProfiles((state) => (owner ? state.profiles[owner] : undefined));
+  const populateProfiles = useUserProfiles((state) => state.populateProfiles);
+
+  useEffect(() => {
+    if (owner) populateProfiles([owner]);
+  }, [owner, populateProfiles]);
+
+  if (!owner) return applicantEmail || undefined;
+  if (!account?.isTried) return undefined;
+  return account.email || applicantEmail || undefined;
+}
+
 export interface ApplicationHeaderProps {
   application: IFundingApplication;
   program?: ProgramWithFormSchema;
@@ -69,6 +92,7 @@ export const ApplicationHeader: FC<ApplicationHeaderProps> = ({
 }) => {
   const StatusIcon = statusIcons[application.status] || ClockIcon;
   const projectTitle = getProjectTitle(application);
+  const submittedBy = useSubmitterEmail(application);
 
   return (
     <div
@@ -110,12 +134,10 @@ export const ApplicationHeader: FC<ApplicationHeaderProps> = ({
 
         {/* Metadata row */}
         <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-4 text-sm">
-          {application.applicantEmail && (
+          {submittedBy && (
             <div className="min-w-0">
               <dt className="text-xs text-gray-500 dark:text-gray-400">Submitted by</dt>
-              <dd className="mt-1 break-all text-gray-900 dark:text-gray-200">
-                {application.applicantEmail}
-              </dd>
+              <dd className="mt-1 break-all text-gray-900 dark:text-gray-200">{submittedBy}</dd>
             </div>
           )}
           <div>
