@@ -16,7 +16,15 @@
  * actual values come from PrivyBridgeUpdater at runtime.
  */
 import type { ConnectedWallet, User } from "@privy-io/react-auth";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  startTransition,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { toShadowBridge } from "@/utilities/auth/shadow-bridge";
 import { readShadowSession } from "@/utilities/auth/shadow-session";
 
@@ -92,7 +100,12 @@ export function PrivyBridgeProvider({ children }: { children: ReactNode }) {
   const [shadowValue, setShadowValue] = useState<PrivyBridgeValue | null>(null);
   useEffect(() => {
     const session = readShadowSession();
-    if (session) setShadowValue({ ...PRIVY_BRIDGE_DEFAULTS, ...toShadowBridge(session) });
+    if (!session) return;
+    // A transition lets React finish hydrating the page before the tab turns
+    // into the shadowed user; an urgent update here races the hydration.
+    startTransition(() => {
+      setShadowValue({ ...PRIVY_BRIDGE_DEFAULTS, ...toShadowBridge(session) });
+    });
   }, []);
 
   return (
